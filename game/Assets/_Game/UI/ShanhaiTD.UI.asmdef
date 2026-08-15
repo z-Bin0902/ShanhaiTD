@@ -1,0 +1,21 @@
+{
+  "name": "ShanhaiTD.UI",
+  "rootNamespace": "ShanhaiTD.UI",
+  "references": [
+    "ShanhaiTD.Presentation",
+    "ShanhaiTD.Content",
+    "ShanhaiTD.Meta",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.InputSystem.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

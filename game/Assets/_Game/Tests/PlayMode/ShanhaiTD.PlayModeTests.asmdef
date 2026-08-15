@@ -1,0 +1,24 @@
+{
+  "name": "ShanhaiTD.PlayModeTests",
+  "rootNamespace": "ShanhaiTD.Tests.PlayMode",
+  "references": [
+    "ShanhaiTD.Core",
+    "ShanhaiTD.Content",
+    "ShanhaiTD.Battle",
+    "ShanhaiTD.Meta",
+    "ShanhaiTD.Presentation",
+    "ShanhaiTD.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

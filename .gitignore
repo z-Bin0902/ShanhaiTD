@@ -1,0 +1,61 @@
+# Unity generated
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Aa]rtifacts/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# IDE generated
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS generated
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Build and signing artifacts
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+*.mobileprovision
+*.p12
+*.cer
+*.dSYM.zip
+*.symbols.zip
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+secrets/
+
+# Unity 6 incremental build cache
+.utmp/
+
+# Tool-local state (Freebuff desktop database, agent working plans)
+.freebuff/
+.zcode/
+
+# Local Git LFS object cache mirror (real storage lives in .git/lfs)
+lfs/

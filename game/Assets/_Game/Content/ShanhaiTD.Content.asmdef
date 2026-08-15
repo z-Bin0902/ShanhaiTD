@@ -1,0 +1,16 @@
+{
+  "name": "ShanhaiTD.Content",
+  "rootNamespace": "ShanhaiTD.Content",
+  "references": [
+    "ShanhaiTD.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

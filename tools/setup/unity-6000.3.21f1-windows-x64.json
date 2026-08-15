@@ -1,0 +1,149 @@
+{
+  "editorVersion": "6000.3.21f1",
+  "changeset": "c02631ffc030",
+  "platform": "WINDOWS",
+  "architecture": "X86_64",
+  "defaultInstallPath": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.21f1",
+  "components": [
+    {
+      "id": "editor",
+      "fileName": "UnitySetup64-6000.3.21f1.exe",
+      "url": "https://download.unity3d.com/download_unity/c02631ffc030/Windows64EditorInstaller/UnitySetup64-6000.3.21f1.exe",
+      "size": 4092408560,
+      "hashAlgorithm": "MD5",
+      "hash": "0b7e4574fd3acc06b5306ed6cc72078a",
+      "hashSource": "Unity release manifest integrity",
+      "installKind": "silentExe",
+      "silentArguments": "/S /D={UNITY_PATH}"
+    },
+    {
+      "id": "android",
+      "fileName": "UnitySetup-Android-Support-for-Editor-6000.3.21f1.exe",
+      "url": "https://download.unity3d.com/download_unity/c02631ffc030/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-6000.3.21f1.exe",
+      "size": 1543783160,
+      "hashAlgorithm": "MD5",
+      "hash": "bb328edd0579f29abd704d12b5405f22",
+      "hashSource": "Unity release manifest integrity",
+      "installKind": "silentExe",
+      "silentArguments": "/S /D={UNITY_PATH}"
+    },
+    {
+      "id": "android-open-jdk-17.0.18+8",
+      "fileName": "jdk17.0.18-8_15e8817d1f5db6db3571ebe7430ef37f7fa8e60e8ff6f3e18ca1cb4c29f78774.zip",
+      "url": "https://download.unity3d.com/download_unity/open-jdk/open-jdk-win-x64/jdk17.0.18-8_15e8817d1f5db6db3571ebe7430ef37f7fa8e60e8ff6f3e18ca1cb4c29f78774.zip",
+      "size": 118110508,
+      "hashAlgorithm": "SHA256",
+      "hash": "15e8817d1f5db6db3571ebe7430ef37f7fa8e60e8ff6f3e18ca1cb4c29f78774",
+      "hashSource": "Project-pinned content identifier from Unity's official filename; the release manifest integrity field itself is empty, so the downloaded file must independently match this SHA-256 before installation",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK"
+    },
+    {
+      "id": "android-sdk-ndk-tools",
+      "fileName": "1_5312bb398affd0d94b90d3780976e1a162aa91944ef6bb40c8feb10ad6cc360d.zip",
+      "url": "https://download.unity3d.com/download_unity/android-sdk-tools/1_5312bb398affd0d94b90d3780976e1a162aa91944ef6bb40c8feb10ad6cc360d.zip",
+      "size": 166,
+      "hashAlgorithm": "None",
+      "hash": "",
+      "hashSource": "Unity manifest integrity is empty",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK"
+    },
+    {
+      "id": "android-ndk-r27c",
+      "fileName": "android-ndk-r27c-windows.zip",
+      "url": "https://dl.google.com/android/repository/android-ndk-r27c-windows.zip",
+      "size": 781511249,
+      "hashAlgorithm": "SHA1",
+      "hash": "ac5f7762764b1f15341094e148ad4f847d050c38",
+      "hashSource": "Google repository2-3.xml",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/NDK",
+      "renameFrom": "android-ndk-r27c",
+      "renameTo": "."
+    },
+    {
+      "id": "cmake-3.22.1",
+      "fileName": "cmake-3.22.1-windows.zip",
+      "url": "https://dl.google.com/android/repository/cmake-3.22.1-windows.zip",
+      "size": 16116742,
+      "hashAlgorithm": "SHA1",
+      "hash": "292778f32a7d5183e1c49c7897b870653f2d2c1b",
+      "hashSource": "Google repository2-3.xml",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/cmake/cmake",
+      "renameFrom": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/cmake/cmake",
+      "renameTo": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/cmake/3.22.1"
+    },
+    {
+      "id": "android-sdk-build-tools-36.0.0",
+      "fileName": "build-tools_r36_windows.zip",
+      "url": "https://dl.google.com/android/repository/build-tools_r36_windows.zip",
+      "size": 58699878,
+      "hashAlgorithm": "SHA1",
+      "hash": "f16ccffd34de8790dede813a6c7d8e2c11a27b50",
+      "hashSource": "Google repository2-3.xml",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools",
+      "renameFrom": "android-16",
+      "renameTo": "36.0.0"
+    },
+    {
+      "id": "android-sdk-platform-tools-36.0.0",
+      "fileName": "platform-tools_r36.0.0-win.zip",
+      "url": "https://dl.google.com/android/repository/platform-tools_r36.0.0-win.zip",
+      "size": 7138784,
+      "hashAlgorithm": "SHA1",
+      "hash": "18bb505f9fbfbdf1e44fca4d794e74e01b63d30e",
+      "hashSource": "Google historical repository XML, cross-checked against the current Google file size",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK"
+    },
+    {
+      "id": "android-sdk-platforms-34",
+      "fileName": "platform-34-ext7_r02.zip",
+      "url": "https://dl.google.com/android/repository/platform-34-ext7_r02.zip",
+      "size": 63180079,
+      "hashAlgorithm": "SHA1",
+      "hash": "f09b07da8aea238a81b71d6fedb815e13aa13e58",
+      "hashSource": "Google repository2-3.xml",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platforms"
+    },
+    {
+      "id": "android-sdk-platforms-35",
+      "fileName": "platform-35_r01.zip",
+      "url": "https://dl.google.com/android/repository/platform-35_r01.zip",
+      "size": 64281654,
+      "hashAlgorithm": "SHA1",
+      "hash": "c84ed39cecaeec13bc06c67639fcf86734013d98",
+      "hashSource": "Google historical repository XML, cross-checked against the current Google file size",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platforms"
+    },
+    {
+      "id": "android-sdk-platforms-36",
+      "fileName": "platform-36_r02.zip",
+      "url": "https://dl.google.com/android/repository/platform-36_r02.zip",
+      "size": 65878410,
+      "hashAlgorithm": "SHA1",
+      "hash": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576",
+      "hashSource": "Google repository2-3.xml",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platforms"
+    },
+    {
+      "id": "android-sdk-command-line-tools-16.0",
+      "fileName": "commandlinetools-win-12266719_latest.zip",
+      "url": "https://dl.google.com/android/repository/commandlinetools-win-12266719_latest.zip",
+      "size": 143481958,
+      "hashAlgorithm": "SHA384",
+      "hash": "dc7eaad109a2bea0f2afcf30f4bf00b183bdc86b78d70fceaff258a9c95163665b0a1de4760b8abb201060ce89c3259e",
+      "hashSource": "Unity release manifest integrity; Google SHA-1 is 32787c10f55911fd109848906b1275723e79f659",
+      "installKind": "zip",
+      "destination": "{UNITY_PATH}/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/cmdline-tools",
+      "renameFrom": "cmdline-tools",
+      "renameTo": "16.0"
+    }
+  ]
+}

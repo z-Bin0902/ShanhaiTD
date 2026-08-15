@@ -1,0 +1,24 @@
+{
+  "name": "ShanhaiTD.Foundation.EditModeTests",
+  "rootNamespace": "ShanhaiTD.Tests.EditMode",
+  "references": [
+    "ShanhaiTD.Core",
+    "ShanhaiTD.Content",
+    "ShanhaiTD.Battle",
+    "ShanhaiTD.Meta"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
