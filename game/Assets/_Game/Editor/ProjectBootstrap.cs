@@ -25,8 +25,8 @@ namespace ShanhaiTD.Editor
         public const string CompanyName = "Shanhai Tower Defense";
         public const string ProductName = "Shanhai TD";
         public const string BundleIdentifier = "com.shanhaitd.prototype";
-        public const string BundleVersion = "0.0.1-p0";
-        public const int BundleVersionCode = 1;
+        public const string BundleVersion = "0.0.8-p7";
+        public const int BundleVersionCode = 8;
         public const string BootScenePath = "Assets/_Game/Scenes/Boot.unity";
 
         // This is the single source of truth for both Editor Build Settings and
@@ -37,8 +37,8 @@ namespace ShanhaiTD.Editor
         };
 
         private const string ProjectSettingsAssetPath = "ProjectSettings/ProjectSettings.asset";
-        private const string BuildFileName = "ShanhaiTD-P0-0.0.1.apk";
-        private const string EmulatorBuildFileName = "ShanhaiTD-P0-Emulator-ARM64-0.0.1.apk";
+        private const string BuildFileName = "ShanhaiTD-P7-0.0.8.apk";
+        private const string EmulatorBuildFileName = "ShanhaiTD-P7-Emulator-ARM64-0.0.8.apk";
         private const string AndroidPlayerRoot =
             @"C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor\Data\PlaybackEngines\AndroidPlayer";
         private const string AndroidSdkLongRoot = AndroidPlayerRoot + @"\SDK";
@@ -58,6 +58,91 @@ namespace ShanhaiTD.Editor
         /// <summary>
         /// Applies all deterministic P0 editor and Android player settings.
         /// </summary>
+        /// <summary>
+        /// Imports every PNG under Assets/_Game/Resources/Art as a single-sprite 2D/UI
+        /// texture so it can be loaded at runtime with Resources.Load&lt;Sprite&gt;. Keeps the
+        /// default import otherwise (sRGB, no mipmaps for UI sprites, texture compression).
+        /// </summary>
+        public static void ConfigureArtTextureImports()
+        {
+            var artRoot = "Assets/_Game/Resources/Art";
+            if (!AssetDatabase.IsValidFolder(artRoot))
+            {
+                return;
+            }
+
+            var changed = false;
+            foreach (var path in AssetDatabase.FindAssets("t:Texture2D", new[] { artRoot }))
+            {
+                var assetPath = AssetDatabase.GUIDToAssetPath(path);
+                // Offline production imports own their fixed pivots, alpha and compression.
+                if (assetPath.Contains("/Art/Production/")) continue;
+                if (!assetPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (importer == null)
+                {
+                    continue;
+                }
+
+                // Walk frames are sampled directly as Texture2D materials. Enforce a
+                // single, uncompressed texture for them; stale multi-sprite slicing and
+                // platform compression can otherwise make frame swaps flash or show
+                // partial atlas rectangles on Android.
+                var isWalkFrame = assetPath.IndexOf("_walk_", StringComparison.OrdinalIgnoreCase) >= 0;
+                var importChanged = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importChanged = true;
+                }
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importChanged = true;
+                }
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    importChanged = true;
+                }
+                var targetCompression = isWalkFrame
+                    ? TextureImporterCompression.Uncompressed
+                    : TextureImporterCompression.Compressed;
+                if (importer.textureCompression != targetCompression)
+                {
+                    importer.textureCompression = targetCompression;
+                    importChanged = true;
+                }
+                if (isWalkFrame)
+                {
+                    var androidSettings = importer.GetPlatformTextureSettings("Android");
+                    if (!androidSettings.overridden ||
+                        androidSettings.textureCompression != TextureImporterCompression.Uncompressed)
+                    {
+                        androidSettings.overridden = true;
+                        androidSettings.textureCompression = TextureImporterCompression.Uncompressed;
+                        importer.SetPlatformTextureSettings(androidSettings);
+                        importChanged = true;
+                    }
+                }
+                if (importChanged)
+                {
+                    importer.SaveAndReimport();
+                    changed = true;
+                    Debug.Log($"[Bootstrap] Art texture import normalized: {assetPath}");
+                }
+            }
+
+            if (changed)
+            {
+                AssetDatabase.SaveAssets();
+            }
+        }
+
         public static void ConfigureProject()
         {
             ConfigureAndroidSdkPath();
@@ -125,6 +210,14 @@ namespace ShanhaiTD.Editor
             CreateBootScene();
         }
 
+        public static void PrepareAndroidBuild()
+        {
+            ConfigureProject();
+            ConfigureArtTextureImports();
+            CreateBootScene();
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>
         /// Read-only command-line entry point for checking the scene and build
         /// contracts. Intended for Unity's -executeMethod argument.
@@ -149,11 +242,13 @@ namespace ShanhaiTD.Editor
         /// Produces the Android P0 development APK. A failed build always throws so
         /// command-line automation receives a non-successful Unity process result.
         /// </summary>
+        [MenuItem("ShanhaiTD/Build Android Development APK")]
         public static void BuildAndroidDevelopment()
         {
             try
             {
                 ConfigureProject();
+                ConfigureArtTextureImports();
                 CreateBootScene();
                 BuildAndroidDevelopmentApk(BuildFileName);
             }

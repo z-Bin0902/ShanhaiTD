@@ -2,7 +2,8 @@
   "name": "ShanhaiTD.Editor",
   "rootNamespace": "ShanhaiTD.Editor",
   "references": [
-    "ShanhaiTD.Runtime"
+    "ShanhaiTD.Runtime",
+    "Unity.2D.Sprite.Editor"
   ],
   "includePlatforms": [
     "Editor"

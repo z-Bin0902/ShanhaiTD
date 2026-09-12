@@ -3,7 +3,8 @@
   "rootNamespace": "ShanhaiTD.Presentation",
   "references": [
     "ShanhaiTD.Battle",
-    "ShanhaiTD.Content"
+    "ShanhaiTD.Content",
+    "ShanhaiTD.Core"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

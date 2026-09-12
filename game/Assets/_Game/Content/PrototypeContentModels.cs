@@ -154,6 +154,106 @@ namespace ShanhaiTD.Content
             && value <= 1f;
     }
 
+    /// <summary>
+    /// A discrete coordinate in the authored level grid. The grid is a data-space aid rather
+    /// than a visible overlay: rendering still uses normalized coordinates so the illustrated
+    /// map remains clean, while paths, pads and future blockers can share exact cell anchors.
+    /// </summary>
+    public readonly struct GridPoint : IEquatable<GridPoint>
+    {
+        public GridPoint(int x, int y)
+        {
+            if (x < 0 || y < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(GridPoint),
+                    "A grid coordinate cannot be negative.");
+            }
+
+            X = x;
+            Y = y;
+        }
+
+        public int X { get; }
+
+        public int Y { get; }
+
+        public bool Equals(GridPoint other) => X == other.X && Y == other.Y;
+
+        public override bool Equals(object obj) => obj is GridPoint other && Equals(other);
+
+        public override int GetHashCode() => (X * 397) ^ Y;
+
+        public static bool operator ==(GridPoint left, GridPoint right) => left.Equals(right);
+
+        public static bool operator !=(GridPoint left, GridPoint right) => !left.Equals(right);
+    }
+
+    /// <summary>Logical grid used by an authored map. Coordinates are snapped only when requested.</summary>
+    public sealed class LevelGrid
+    {
+        public const int DefaultColumns = 64;
+        public const int DefaultRows = 36;
+
+        public static readonly LevelGrid Continuous = new LevelGrid(DefaultColumns, DefaultRows, false);
+        public static readonly LevelGrid Battlefield = new LevelGrid(DefaultColumns, DefaultRows, true);
+
+        public LevelGrid(int columns, int rows, bool snapCoordinates = true)
+        {
+            if (columns < 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(columns));
+            }
+
+            if (rows < 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(rows));
+            }
+
+            Columns = columns;
+            Rows = rows;
+            SnapCoordinates = snapCoordinates;
+        }
+
+        public int Columns { get; }
+
+        public int Rows { get; }
+
+        public bool SnapCoordinates { get; }
+
+        public GridPoint ToGrid(NormalizedPoint point)
+        {
+            return new GridPoint(
+                Clamp((int)Math.Round(point.X * (Columns - 1), MidpointRounding.AwayFromZero), 0, Columns - 1),
+                Clamp((int)Math.Round(point.Y * (Rows - 1), MidpointRounding.AwayFromZero), 0, Rows - 1));
+        }
+
+        public NormalizedPoint ToNormalized(GridPoint point)
+        {
+            if (point.X >= Columns || point.Y >= Rows)
+            {
+                throw new ArgumentOutOfRangeException(nameof(point), "The grid point is outside this level grid.");
+            }
+
+            return new NormalizedPoint(
+                (float)point.X / (Columns - 1),
+                (float)point.Y / (Rows - 1));
+        }
+
+        public NormalizedPoint Snap(NormalizedPoint point) => ToNormalized(ToGrid(point));
+
+        public bool IsOnGrid(NormalizedPoint point)
+        {
+            var snapped = Snap(point);
+            return Math.Abs(snapped.X - point.X) < 0.000001f
+                && Math.Abs(snapped.Y - point.Y) < 0.000001f;
+        }
+
+        private static int Clamp(int value, int min, int max)
+        {
+            return value < min ? min : value > max ? max : value;
+        }
+    }
+
     /// <summary>Immutable combat and economy values for one tower role.</summary>
     public sealed class TowerDefinition
     {
@@ -475,7 +575,7 @@ namespace ShanhaiTD.Content
             IEnumerable<WaveDefinition> waves)
             : this(id, displayName, storyLine, startingGold, startingLives,
                 new[] { new PrototypePath(new ContentId(id.Value + ".path-main"), "主路", path) },
-                buildSites, waves)
+                buildSites, waves, null)
         {
         }
 
@@ -487,7 +587,8 @@ namespace ShanhaiTD.Content
             int startingLives,
             IEnumerable<PrototypePath> paths,
             IEnumerable<NormalizedPoint> buildSites,
-            IEnumerable<WaveDefinition> waves)
+            IEnumerable<WaveDefinition> waves,
+            LevelGrid grid = null)
         {
             if (!id.IsValid)
             {
@@ -548,6 +649,29 @@ namespace ShanhaiTD.Content
                 }
             }
 
+            Grid = grid ?? LevelGrid.Continuous;
+            if (Grid.SnapCoordinates)
+            {
+                var snappedPaths = new List<PrototypePath>(pathCopy.Count);
+                for (var index = 0; index < pathCopy.Count; index++)
+                {
+                    var source = pathCopy[index];
+                    var snappedPoints = new List<NormalizedPoint>(source.Points.Count);
+                    for (var pointIndex = 0; pointIndex < source.Points.Count; pointIndex++)
+                    {
+                        snappedPoints.Add(Grid.Snap(source.Points[pointIndex]));
+                    }
+
+                    snappedPaths.Add(new PrototypePath(source.Id, source.DisplayName, snappedPoints));
+                }
+
+                pathCopy = snappedPaths;
+                for (var index = 0; index < buildSiteCopy.Count; index++)
+                {
+                    buildSiteCopy[index] = Grid.Snap(buildSiteCopy[index]);
+                }
+            }
+
             // Every spawn must reference an existing route.
             for (var waveIndex = 0; waveIndex < waveCopy.Count; waveIndex++)
             {
@@ -581,6 +705,8 @@ namespace ShanhaiTD.Content
         public int StartingGold { get; }
 
         public int StartingLives { get; }
+
+        public LevelGrid Grid { get; }
 
         public IReadOnlyList<PrototypePath> Paths => _paths;
 

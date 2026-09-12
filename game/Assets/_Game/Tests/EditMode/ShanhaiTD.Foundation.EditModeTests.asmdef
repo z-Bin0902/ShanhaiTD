@@ -5,7 +5,10 @@
     "ShanhaiTD.Core",
     "ShanhaiTD.Content",
     "ShanhaiTD.Battle",
-    "ShanhaiTD.Meta"
+    "ShanhaiTD.Meta",
+    "ShanhaiTD.UI",
+    "ShanhaiTD.Presentation",
+    "ShanhaiTD.Editor"
   ],
   "includePlatforms": [
     "Editor"

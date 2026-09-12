@@ -118,14 +118,39 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(level.DisplayName, Is.EqualTo("卷角驿"));
             Assert.That(level.StoryLine, Does.Contain("空白"));
             Assert.That(level.StartingLives, Is.EqualTo(20));
-            Assert.That(level.Path.Count, Is.GreaterThanOrEqualTo(10));
-            Assert.That(level.BuildSites.Count, Is.EqualTo(10));
+            Assert.That(level.Paths.All(path => path.Points.Count >= 10), Is.True);
+            Assert.That(level.BuildSites.Count, Is.EqualTo(17));
+            Assert.That(level.Grid.Columns, Is.EqualTo(64));
+            Assert.That(level.Grid.Rows, Is.EqualTo(36));
+            Assert.That(level.Grid.SnapCoordinates, Is.False,
+                "Pixel-calibrated road and pad coordinates must not be moved by the coarse logical grid.");
             Assert.That(level.Paths.Count, Is.EqualTo(2));
             Assert.That(level.Waves.Count, Is.EqualTo(10));
-            Assert.That(level.Path.First().X, Is.LessThan(0.1f));
-            Assert.That(level.Path.Last().X, Is.GreaterThan(0.9f));
-            Assert.That(level.Path.Select(point => point.Y).Max() - level.Path.Select(point => point.Y).Min(),
-                Is.GreaterThan(0.4f));
+            Assert.That(level.Paths.All(path => path.Points.First().X < 0.1f), Is.True);
+            // Both routes end at the painted stone gate arch (~0.90), not past it.
+            Assert.That(level.Paths.All(path => path.Points.Last().X >= 0.85f), Is.True);
+            Assert.That(Math.Abs(level.Paths[0].Points.First().Y - level.Paths[1].Points.First().Y),
+                Is.GreaterThan(0.3f), "两条路线应从不同入口形成分路压力。 ");
+            Assert.That(level.Paths[0].Points.Last(), Is.EqualTo(level.Paths[1].Points.Last()),
+                "两条路线应在卷角驿山门前汇流。 ");
+            Assert.That(level.Paths[0].Points, Does.Contain(new NormalizedPoint(0.56f, 0.705f)),
+                "南线必须沿溪桥后的下方道路转弯，不能穿过中央草地。 ");
+            Assert.That(level.Paths[1].Points, Does.Contain(new NormalizedPoint(0.40f, 0.255f)),
+                "北线必须沿上方山墙道路中心行进。 ");
+            var sharedTail = level.Paths[0].Points.Skip(level.Paths[0].Points.Count - 4).ToArray();
+            Assert.That(level.Paths[1].Points.Skip(level.Paths[1].Points.Count - 4), Is.EqualTo(sharedTail),
+                "两路在汇流后必须严格共用同一段山门中心线。 ");
+            Assert.That(level.BuildSites.Contains(new NormalizedPoint(0.3708f, 0.2359f)), Is.False,
+                "道路中心的圆斑不是石台，不能成为塔位。 ");
+            Assert.That(level.BuildSites.Contains(new NormalizedPoint(0.1687f, 0.3475f)), Is.False);
+            Assert.That(level.BuildSites.Contains(new NormalizedPoint(0.0921f, 0.8172f)), Is.False);
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.4438f, 0.2253f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.2237f, 0.2742f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.4940f, 0.6312f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.7081f, 0.6408f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.3828f, 0.7396f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.6089f, 0.7439f)));
+            Assert.That(level.BuildSites, Does.Contain(new NormalizedPoint(0.2028f, 0.8278f)));
         }
 
         [Test]

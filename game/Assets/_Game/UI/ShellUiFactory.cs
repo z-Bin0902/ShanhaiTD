@@ -26,6 +26,7 @@ namespace ShanhaiTD.UI
         private static Font _sharedFont;
         private static Sprite _whiteSprite;
         private static Sprite _circleSprite;
+        private static Sprite _ringSprite;
 
         public static Font SharedFont
         {
@@ -54,6 +55,9 @@ namespace ShanhaiTD.UI
         public static Sprite WhiteSprite => _whiteSprite ??= CreateSolidSprite("Shell White", Color.white);
 
         public static Sprite CircleSprite => _circleSprite ??= CreateCircleSprite();
+
+        /// <summary>Annulus (donut) used as a glowing seam around a cut-out map piece.</summary>
+        public static Sprite RingSprite => _ringSprite ??= CreateRingSprite();
 
         /// <summary>Creates the overlay canvas that hosts the main menu and campaign map.</summary>
         public static RectTransform CreateShellCanvas(string rootName)
@@ -240,6 +244,41 @@ namespace ShanhaiTD.UI
                     var distance = Vector2.Distance(new Vector2(x, y), new Vector2(radius, radius));
                     var alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(radius + 0.5f - distance) * 255f);
                     pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite CreateRingSprite()
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Shell Ring",
+                hideFlags = HideFlags.DontSave,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[size * size];
+            var radius = (size - 1) * 0.5f;
+            var inner = radius * 0.62f;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var distance = Vector2.Distance(new Vector2(x, y), new Vector2(radius, radius));
+                    var alpha = 0f;
+                    if (distance <= radius + 0.5f && distance >= inner - 0.5f)
+                    {
+                        var outer = Mathf.Clamp01(radius + 0.5f - distance) * 2f;
+                        var edge = Mathf.Clamp01(distance - (inner - 0.5f)) * 2f;
+                        alpha = Mathf.Min(outer, edge);
+                    }
+
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
 

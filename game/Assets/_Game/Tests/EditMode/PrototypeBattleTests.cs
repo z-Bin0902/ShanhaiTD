@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using ShanhaiTD.Battle;
 using ShanhaiTD.Content;
@@ -75,21 +76,108 @@ namespace ShanhaiTD.Tests.EditMode
         }
 
         [Test]
-        public void SheBing_SlowsEveryEnemyInsideItsRange()
+        public void SheBing_FieldsThreeGuardsThatBlockThreeGroundEnemies()
         {
             var level = CreateLevel(
                 startingGold: PrototypeBattle.GetTowerCost(TowerArchetype.SheBing),
-                spawns: new[] { Spawn(EnemyArchetype.MoKui, 0) });
+                spawns: new[]
+                {
+                    Spawn(EnemyArchetype.MoKui, 0),
+                    Spawn(EnemyArchetype.MoKui, 0),
+                    Spawn(EnemyArchetype.MoKui, 0),
+                    Spawn(EnemyArchetype.MoKui, 0)
+                });
             var normal = new PrototypeBattle(level);
-            var slowed = new PrototypeBattle(level);
-            slowed.TryBuildTower(0, TowerArchetype.SheBing);
+            var defended = new PrototypeBattle(level);
+            defended.TryBuildTower(0, TowerArchetype.SheBing);
             normal.TryStartNextWave();
-            slowed.TryStartNextWave();
+            defended.TryStartNextWave();
 
             normal.Tick();
-            slowed.Tick();
+            defended.Tick();
 
-            Assert.That(slowed.Enemies[0].PathProgress, Is.LessThan(normal.Enemies[0].PathProgress));
+            Assert.That(defended.Guards.Count, Is.EqualTo(PrototypeBattle.GuardsPerBarracks));
+            Assert.That(defended.Guards.Select(guard => guard.Id).Distinct().Count(), Is.EqualTo(3));
+            Assert.That(defended.Guards.Select(guard => guard.SlotIndex), Is.EquivalentTo(new[] { 0, 1, 2 }));
+            Assert.That(defended.Guards.Select(guard => guard.RallyPosition).Distinct().Count(), Is.EqualTo(3));
+            Assert.That(defended.Guards.Count(guard => guard.IsEngaged), Is.EqualTo(3));
+            Assert.That(defended.Enemies.Count(enemy => enemy.PathProgress == 0f), Is.EqualTo(3),
+                "Each guard blocks one ground enemy at its contact point.");
+            Assert.That(defended.Enemies.Count(enemy => enemy.PathProgress > 0f), Is.EqualTo(1),
+                "A fourth enemy must pass when all three guards are occupied.");
+            Assert.That(normal.Enemies.All(enemy => enemy.PathProgress > 0f), Is.True);
+            Assert.That(defended.Enemies.Take(3).All(enemy => enemy.Health < enemy.MaxHealth), Is.True);
+        }
+
+        [Test]
+        public void SheBing_DoesNotBlockFlyingMoYa()
+        {
+            var battle = new PrototypeBattle(CreateLevel(
+                startingGold: PrototypeBattle.GetTowerCost(TowerArchetype.SheBing),
+                spawns: new[] { Spawn(EnemyArchetype.MoYa, 0) }));
+            battle.TryBuildTower(0, TowerArchetype.SheBing);
+            battle.TryStartNextWave();
+
+            battle.Tick();
+
+            Assert.That(battle.Guards.All(guard => !guard.IsEngaged), Is.True);
+            Assert.That(battle.Enemies[0].PathProgress, Is.GreaterThan(0f));
+            Assert.That(battle.Enemies[0].Health, Is.EqualTo(battle.Enemies[0].MaxHealth));
+        }
+
+        [Test]
+        public void SheBing_UpgradePreservesGuardsAndSellingRemovesThem()
+        {
+            var buildCost = PrototypeBattle.GetTowerCost(TowerArchetype.SheBing);
+            var upgradeCost = PrototypeContent.GetTowerStats(TowerArchetype.SheBing, 1).UpgradeCost;
+            var battle = new PrototypeBattle(CreateLevel(startingGold: buildCost + upgradeCost));
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SheBing), Is.True);
+            var originalIds = battle.Guards.Select(guard => guard.Id).ToArray();
+            var originalRally = battle.Guards.Select(guard => guard.RallyPosition).ToArray();
+            var originalHealth = battle.Guards[0].MaxHealth;
+            var originalDamage = battle.Guards[0].AttackDamage;
+
+            Assert.That(battle.TryUpgradeTower(0), Is.True);
+
+            Assert.That(battle.Guards.Select(guard => guard.Id), Is.EqualTo(originalIds));
+            Assert.That(battle.Guards.Select(guard => guard.RallyPosition), Is.EqualTo(originalRally));
+            Assert.That(battle.Guards.All(guard => guard.Level == 2), Is.True);
+            Assert.That(battle.Guards[0].MaxHealth, Is.GreaterThan(originalHealth));
+            Assert.That(battle.Guards[0].AttackDamage, Is.GreaterThan(originalDamage));
+
+            Assert.That(battle.SellTower(0), Is.GreaterThanOrEqualTo(0));
+            Assert.That(battle.Guards, Is.Empty);
+        }
+
+        [Test]
+        public void SheBing_FallenGuardRespawnsOnTheSameStableStateObject()
+        {
+            var battle = new PrototypeBattle(CreateLevel(
+                startingGold: PrototypeBattle.GetTowerCost(TowerArchetype.SheBing),
+                spawns: new[] { Spawn(EnemyArchetype.JiaXiao, 0) }));
+            battle.TryBuildTower(0, TowerArchetype.SheBing);
+            battle.TryStartNextWave();
+            battle.Tick();
+            var guard = battle.Guards.Single(candidate => candidate.IsEngaged);
+            var guardId = guard.Id;
+
+            for (var tick = 0; tick < 400 && guard.IsAlive; tick++)
+            {
+                battle.Tick();
+            }
+
+            Assert.That(guard.IsAlive, Is.False, "A heavy enemy should eventually defeat its blocker.");
+            Assert.That(guard.RespawnRemainingTicks, Is.GreaterThan(0));
+            var respawnTicks = guard.RespawnRemainingTicks;
+            for (var tick = 0; tick < respawnTicks; tick++)
+            {
+                battle.Tick();
+            }
+
+            Assert.That(guard.IsAlive, Is.True);
+            Assert.That(guard.Health, Is.EqualTo(guard.MaxHealth));
+            Assert.That(guard.Id, Is.EqualTo(guardId));
+            Assert.That(battle.Guards.Single(candidate => candidate.Id == guardId), Is.SameAs(guard));
         }
 
         [Test]
@@ -136,6 +224,113 @@ namespace ShanhaiTD.Tests.EditMode
         }
 
         [Test]
+        public void CombatEvents_TowerFireHitAndDeathStayOrderedUntilExplicitlyConsumed()
+        {
+            var battle = new PrototypeBattle(CreateLevel(
+                startingGold: PrototypeBattle.GetTowerCost(TowerArchetype.JiNu),
+                spawns: new[] { Spawn(EnemyArchetype.MoKui, 0) }));
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.JiNu), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+
+            battle.Tick();
+
+            Assert.That(
+                battle.CombatEvents.Select(combatEvent => combatEvent.Kind),
+                Is.EqualTo(new[]
+                {
+                    PrototypeCombatEventKind.TowerFired,
+                    PrototypeCombatEventKind.EnemyHit
+                }));
+            var fired = battle.CombatEvents[0];
+            Assert.That(fired.TickNumber, Is.EqualTo(1));
+            Assert.That(fired.TowerSiteIndex, Is.Zero);
+            Assert.That(fired.TowerKind, Is.EqualTo(TowerArchetype.JiNu));
+            Assert.That(fired.TargetEntityId, Is.EqualTo(battle.Enemies[0].Id));
+            Assert.That(fired.SourcePosition, Is.EqualTo(battle.Level.BuildSites[0]));
+            Assert.That(fired.Damage, Is.GreaterThan(0));
+            Assert.That(fired.Range, Is.EqualTo(PrototypeContent.GetTowerStats(TowerArchetype.JiNu, 1).Range));
+
+            battle.Tick();
+            Assert.That(battle.CombatEvents.Count, Is.EqualTo(2), "Tick must not discard unconsumed events.");
+            battle.ClearCombatEvents();
+            Assert.That(battle.CombatEvents, Is.Empty);
+
+            while (battle.Enemies[0].IsAlive)
+            {
+                battle.Tick();
+            }
+
+            var pending = battle.CombatEvents.ToArray();
+            Assert.That(pending.Length, Is.GreaterThanOrEqualTo(3));
+            Assert.That(
+                pending.Skip(pending.Length - 3).Select(combatEvent => combatEvent.Kind),
+                Is.EqualTo(new[]
+                {
+                    PrototypeCombatEventKind.TowerFired,
+                    PrototypeCombatEventKind.EnemyHit,
+                    PrototypeCombatEventKind.EnemyDied
+                }));
+            Assert.That(pending[pending.Length - 1].TargetEntityId, Is.EqualTo(battle.Enemies[0].Id));
+
+            var consumed = battle.ConsumeCombatEvents();
+
+            Assert.That(consumed, Is.EqualTo(pending));
+            Assert.That(battle.CombatEvents, Is.Empty);
+        }
+
+        [Test]
+        public void CombatEvents_SoldierExchangeReportsAttacksHitsAndSoldierDeathInOrder()
+        {
+            var battle = new PrototypeBattle(CreateLevel(
+                startingGold: PrototypeBattle.GetTowerCost(TowerArchetype.SheBing),
+                spawns: new[] { Spawn(EnemyArchetype.JiaXiao, 0) }));
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SheBing), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+
+            battle.Tick();
+
+            var guard = battle.Guards.Single(candidate => candidate.IsEngaged);
+            var enemy = battle.Enemies.Single();
+            Assert.That(
+                battle.CombatEvents.Select(combatEvent => combatEvent.Kind),
+                Is.EqualTo(new[]
+                {
+                    PrototypeCombatEventKind.SoldierAttacked,
+                    PrototypeCombatEventKind.EnemyHit,
+                    PrototypeCombatEventKind.EnemyCounterattacked,
+                    PrototypeCombatEventKind.SoldierHit
+                }));
+            Assert.That(battle.CombatEvents[0].SourceEntityId, Is.EqualTo(guard.Id));
+            Assert.That(battle.CombatEvents[0].TargetEntityId, Is.EqualTo(enemy.Id));
+            Assert.That(battle.CombatEvents[2].SourceEntityId, Is.EqualTo(enemy.Id));
+            Assert.That(battle.CombatEvents[2].TargetEntityId, Is.EqualTo(guard.Id));
+            battle.ClearCombatEvents();
+
+            for (var tick = 0; tick < 400 && guard.IsAlive; tick++)
+            {
+                battle.Tick();
+            }
+
+            Assert.That(guard.IsAlive, Is.False);
+            var pending = battle.CombatEvents.ToArray();
+            Assert.That(pending.Length, Is.GreaterThanOrEqualTo(3));
+            var deathEventIndex = Array.FindIndex(
+                pending,
+                combatEvent => combatEvent.Kind == PrototypeCombatEventKind.SoldierDied
+                    && combatEvent.TargetEntityId == guard.Id);
+            Assert.That(deathEventIndex, Is.GreaterThanOrEqualTo(2));
+            Assert.That(
+                pending.Skip(deathEventIndex - 2).Take(3).Select(combatEvent => combatEvent.Kind),
+                Is.EqualTo(new[]
+                {
+                    PrototypeCombatEventKind.EnemyCounterattacked,
+                    PrototypeCombatEventKind.SoldierHit,
+                    PrototypeCombatEventKind.SoldierDied
+                }));
+            Assert.That(pending[deathEventIndex].TargetPosition, Is.EqualTo(pending[deathEventIndex - 1].TargetPosition));
+        }
+
+        [Test]
         public void ReachingZeroLives_ImmediatelyDefeatsTheBattle()
         {
             var battle = new PrototypeBattle(CreateLevel(
@@ -165,7 +360,8 @@ namespace ShanhaiTD.Tests.EditMode
             var first = new PrototypeBattle(level, seed: 0xC0FFEEu);
             var second = new PrototypeBattle(level, seed: 0xC0FFEEu);
             Assert.That(first.TryBuildTower(0, TowerArchetype.SiLing), Is.EqualTo(second.TryBuildTower(0, TowerArchetype.SiLing)));
-            Assert.That(first.TryBuildTower(1, TowerArchetype.JiNu), Is.EqualTo(second.TryBuildTower(1, TowerArchetype.JiNu)));
+            Assert.That(first.TryBuildTower(1, TowerArchetype.SheBing),
+                Is.EqualTo(second.TryBuildTower(1, TowerArchetype.SheBing)));
             Assert.That(first.TryStartNextWave(), Is.EqualTo(second.TryStartNextWave()));
 
             for (var tick = 0; tick < 500; tick++)
@@ -238,6 +434,7 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(first.Outcome, Is.EqualTo(second.Outcome));
             Assert.That(first.Enemies.Count, Is.EqualTo(second.Enemies.Count));
             Assert.That(first.Towers.Count, Is.EqualTo(second.Towers.Count));
+            Assert.That(first.Guards.Count, Is.EqualTo(second.Guards.Count));
 
             for (var index = 0; index < first.Enemies.Count; index++)
             {
@@ -253,6 +450,27 @@ namespace ShanhaiTD.Tests.EditMode
                 Assert.That(first.Towers[index].SiteIndex, Is.EqualTo(second.Towers[index].SiteIndex));
                 Assert.That(first.Towers[index].Kind, Is.EqualTo(second.Towers[index].Kind));
                 Assert.That(first.Towers[index].CooldownRemainingTicks, Is.EqualTo(second.Towers[index].CooldownRemainingTicks));
+            }
+
+            for (var index = 0; index < first.Guards.Count; index++)
+            {
+                Assert.That(first.Guards[index].Id, Is.EqualTo(second.Guards[index].Id));
+                Assert.That(first.Guards[index].SiteIndex, Is.EqualTo(second.Guards[index].SiteIndex));
+                Assert.That(first.Guards[index].SlotIndex, Is.EqualTo(second.Guards[index].SlotIndex));
+                Assert.That(first.Guards[index].Level, Is.EqualTo(second.Guards[index].Level));
+                Assert.That(first.Guards[index].PathIndex, Is.EqualTo(second.Guards[index].PathIndex));
+                Assert.That(first.Guards[index].RallyPathProgress, Is.EqualTo(second.Guards[index].RallyPathProgress));
+                Assert.That(first.Guards[index].RallyPosition, Is.EqualTo(second.Guards[index].RallyPosition));
+                Assert.That(first.Guards[index].Position, Is.EqualTo(second.Guards[index].Position));
+                Assert.That(first.Guards[index].Health, Is.EqualTo(second.Guards[index].Health));
+                Assert.That(first.Guards[index].MaxHealth, Is.EqualTo(second.Guards[index].MaxHealth));
+                Assert.That(first.Guards[index].IsAlive, Is.EqualTo(second.Guards[index].IsAlive));
+                Assert.That(first.Guards[index].IsEngaged, Is.EqualTo(second.Guards[index].IsEngaged));
+                Assert.That(first.Guards[index].RespawnRemainingTicks,
+                    Is.EqualTo(second.Guards[index].RespawnRemainingTicks));
+                Assert.That(first.Guards[index].TargetEnemyId, Is.EqualTo(second.Guards[index].TargetEnemyId));
+                Assert.That(first.Guards[index].AttackCooldownRemainingTicks,
+                    Is.EqualTo(second.Guards[index].AttackCooldownRemainingTicks));
             }
         }
     }

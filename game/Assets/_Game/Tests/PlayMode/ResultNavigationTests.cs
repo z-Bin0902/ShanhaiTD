@@ -89,8 +89,12 @@ namespace ShanhaiTD.Tests.PlayMode
 
         private static void RunToVictory(PrototypeBattle rules)
         {
+            // Two towers per role with wave-aware placement (mirrors BalanceSmokeTests):
+            // a single tower per role stacked on the first pads can no longer clear the
+            // dual-route level, and this test needs a genuinely won battle.
             var commander = new Commander(rules,
-                new[] { TowerArchetype.SiLing, TowerArchetype.SuiHuo, TowerArchetype.JiNu, TowerArchetype.SheBing });
+                new[] { TowerArchetype.SiLing, TowerArchetype.SuiHuo, TowerArchetype.JiNu, TowerArchetype.SheBing },
+                copiesPerKind: 2);
             var guard = 0;
             while (rules.Outcome == PrototypeBattleOutcome.InProgress && guard < 200000)
             {
@@ -157,12 +161,14 @@ namespace ShanhaiTD.Tests.PlayMode
             private readonly PrototypeBattle _battle;
             private readonly TowerArchetype[] _buildOrder;
             private readonly TowerArchetype[] _upgradePriority;
+            private readonly int _copiesPerKind;
 
-            public Commander(PrototypeBattle battle, TowerArchetype[] buildOrder)
+            public Commander(PrototypeBattle battle, TowerArchetype[] buildOrder, int copiesPerKind = 1)
             {
                 _battle = battle;
                 _buildOrder = buildOrder;
                 _upgradePriority = buildOrder;
+                _copiesPerKind = copiesPerKind;
             }
 
             public void SpendAll()
@@ -177,7 +183,7 @@ namespace ShanhaiTD.Tests.PlayMode
                 for (var i = 0; i < _buildOrder.Length; i++)
                 {
                     var kind = _buildOrder[i];
-                    if (HasTowerOfKind(kind))
+                    if (CountTowersOfKind(kind) >= _copiesPerKind)
                     {
                         continue;
                     }
@@ -215,11 +221,81 @@ namespace ShanhaiTD.Tests.PlayMode
                 return false;
             }
 
-            private bool HasTowerOfKind(TowerArchetype kind)
+            private int CountTowersOfKind(TowerArchetype kind)
             {
+                var count = 0;
                 for (var i = 0; i < _battle.Towers.Count; i++)
                 {
                     if (_battle.Towers[i].Kind == kind)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+
+            // Placement mirrors how a player reacts to what the battle shows:
+            // waves 1-3 travel the south route only (hold that entry), wave 5 onward
+            // splits across both routes (consolidate the shared gate approach, then
+            // reinforce the north line before the split arrives).
+            private int FindEmptySite()
+            {
+                var wave = _battle.CurrentWaveNumber;
+                var gate = _battle.Level.Paths[0].Points[_battle.Level.Paths[0].Points.Count - 1];
+
+                var best = -1;
+                var bestScore = float.MinValue;
+                for (var site = 0; site < _battle.Level.BuildSites.Count; site++)
+                {
+                    if (IsOccupied(site))
+                    {
+                        continue;
+                    }
+
+                    float score;
+                    if (wave <= 3)
+                    {
+                        // Early waves: hold the southern entry, prefer pads nearer the
+                        // gate so early towers stay useful once routes merge.
+                        var holdsSouth = NearestRoute(site) == 0 ? 10f : 0f;
+                        score = holdsSouth - DistanceToGate(site, gate) * 0.1f;
+                    }
+                    else if (wave == 4)
+                    {
+                        // Just before the split: consolidate on the shared approach.
+                        score = -DistanceToGate(site, gate) * 10f + NearestTowerDistance(site) * 0.01f;
+                    }
+                    else
+                    {
+                        // Split waves: reinforce the north line, spread within it.
+                        var holdsNorth = NearestRoute(site) == 1 ? 10f : 0f;
+                        score = holdsNorth + NearestTowerDistance(site) * 0.01f;
+                    }
+
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = site;
+                    }
+                }
+
+                return best;
+            }
+
+            private float DistanceToGate(int site, NormalizedPoint gate)
+            {
+                var point = _battle.Level.BuildSites[site];
+                var deltaX = (double)gate.X - point.X;
+                var deltaY = (double)gate.Y - point.Y;
+                return (float)System.Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+            }
+
+            private bool IsOccupied(int site)
+            {
+                for (var i = 0; i < _battle.Towers.Count; i++)
+                {
+                    if (_battle.Towers[i].SiteIndex == site)
                     {
                         return true;
                     }
@@ -228,27 +304,54 @@ namespace ShanhaiTD.Tests.PlayMode
                 return false;
             }
 
-            private int FindEmptySite()
+            /// <summary>Index of the route whose sampled points come nearest to this pad.</summary>
+            private int NearestRoute(int site)
             {
-                for (var site = 0; site < _battle.Level.BuildSites.Count; site++)
+                var point = _battle.Level.BuildSites[site];
+                var bestRoute = 0;
+                var bestDistance = float.MaxValue;
+                for (var pathIndex = 0; pathIndex < _battle.Level.Paths.Count; pathIndex++)
                 {
-                    var occupied = false;
-                    for (var i = 0; i < _battle.Towers.Count; i++)
+                    var points = _battle.Level.Paths[pathIndex].Points;
+                    for (var pointIndex = 0; pointIndex < points.Count; pointIndex++)
                     {
-                        if (_battle.Towers[i].SiteIndex == site)
+                        var deltaX = (double)points[pointIndex].X - point.X;
+                        var deltaY = (double)points[pointIndex].Y - point.Y;
+                        var distance = (float)System.Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+                        if (distance < bestDistance)
                         {
-                            occupied = true;
-                            break;
+                            bestDistance = distance;
+                            bestRoute = pathIndex;
                         }
-                    }
-
-                    if (!occupied)
-                    {
-                        return site;
                     }
                 }
 
-                return -1;
+                return bestRoute;
+            }
+
+            private float NearestTowerDistance(int site)
+            {
+                const float noTowers = 999f;
+                if (_battle.Towers.Count == 0)
+                {
+                    return noTowers;
+                }
+
+                var point = _battle.Level.BuildSites[site];
+                var nearest = float.MaxValue;
+                for (var i = 0; i < _battle.Towers.Count; i++)
+                {
+                    var towerPoint = _battle.Level.BuildSites[_battle.Towers[i].SiteIndex];
+                    var deltaX = (double)towerPoint.X - point.X;
+                    var deltaY = (double)towerPoint.Y - point.Y;
+                    var distance = (float)System.Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+                    if (distance < nearest)
+                    {
+                        nearest = distance;
+                    }
+                }
+
+                return nearest;
             }
         }
     }
