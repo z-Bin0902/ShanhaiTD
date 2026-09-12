@@ -1,0 +1,623 @@
+fileFormatVersion: 2
+guid: 5e8275d5545e2874c8889f3b1fff98e9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4950850679789214020
+    second: EnemyWalkP7_0
+  - first:
+      213: -2705453616811520854
+    second: EnemyWalkP7_1
+  - first:
+      213: 6874140974176422073
+    second: EnemyWalkP7_2
+  - first:
+      213: -4675856091590793841
+    second: EnemyWalkP7_3
+  - first:
+      213: -3136828573492506195
+    second: EnemyWalkP7_4
+  - first:
+      213: 8237520954130541655
+    second: EnemyWalkP7_5
+  - first:
+      213: 3341959977253646296
+    second: EnemyWalkP7_6
+  - first:
+      213: -818903999726834455
+    second: EnemyWalkP7_7
+  - first:
+      213: 4449547531269411872
+    second: EnemyWalkP7_8
+  - first:
+      213: 7597283859069633364
+    second: EnemyWalkP7_9
+  - first:
+      213: -9082656390748096332
+    second: EnemyWalkP7_10
+  - first:
+      213: 220712919626825141
+    second: EnemyWalkP7_11
+  - first:
+      213: -2821841620148058080
+    second: EnemyWalkP7_12
+  - first:
+      213: 5586533437191524926
+    second: EnemyWalkP7_13
+  - first:
+      213: 3998235870129755638
+    second: EnemyWalkP7_14
+  - first:
+      213: 5799555641223108465
+    second: EnemyWalkP7_15
+  - first:
+      213: 1356384544736684697
+    second: EnemyWalkP7_16
+  - first:
+      213: 8006686546759242631
+    second: sprite_enemy_mokui_walk_0
+  - first:
+      213: 5513186678673621294
+    second: sprite_enemy_mokui_walk_1
+  - first:
+      213: 8560740207515824846
+    second: sprite_enemy_mokui_walk_2
+  - first:
+      213: 7764698251673566118
+    second: sprite_enemy_mokui_walk_3
+  - first:
+      213: 6130967592106192258
+    second: sprite_enemy_shanzao_walk_0
+  - first:
+      213: -2281338603443261567
+    second: sprite_enemy_shanzao_walk_1
+  - first:
+      213: 4374805232483181704
+    second: sprite_enemy_shanzao_walk_2
+  - first:
+      213: -533882870669413404
+    second: sprite_enemy_shanzao_walk_3
+  - first:
+      213: 1234738269401822650
+    second: sprite_enemy_jiaxiao_walk_0
+  - first:
+      213: -1194832866409438325
+    second: sprite_enemy_jiaxiao_walk_1
+  - first:
+      213: -8013791605728319729
+    second: sprite_enemy_jiaxiao_walk_2
+  - first:
+      213: 1983356956310599198
+    second: sprite_enemy_jiaxiao_walk_3
+  - first:
+      213: -6630220603458562848
+    second: sprite_enemy_jiyuan_walk_0
+  - first:
+      213: 4663469028091191622
+    second: sprite_enemy_jiyuan_walk_1
+  - first:
+      213: 4796183397104875571
+    second: sprite_enemy_jiyuan_walk_2
+  - first:
+      213: 1721012699240317592
+    second: sprite_enemy_jiyuan_walk_3
+  - first:
+      213: 1633808127602968736
+    second: sprite_enemy_moya_walk_0
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 61cc284ba8c2b503b5c71b40399a7edb
+      internalID: 8006686546759242631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49db8fe44bdcd88830b9691f6095518a
+      internalID: 5513186678673621294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1139ad6c4c07add6f0da452d81af67d4
+      internalID: 8560740207515824846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 651de5184da259fe0c2632893fec1efe
+      internalID: 7764698251673566118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f419fe1fd532732d429e1ffc1fdc5c1
+      internalID: 6130967592106192258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22d6b1b4ffcdc0f186d36e7365d2743c
+      internalID: -2281338603443261567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76d33bd34d963139dab988ca53cc72a0
+      internalID: 4374805232483181704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 900803d32d9a283eba7d365baa8a2a82
+      internalID: -533882870669413404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiaxiao_walk_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 21c3ec6eb2f78cadfaf670d1b7738068
+      internalID: 1234738269401822650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiaxiao_walk_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 190bac8a841c708e0e9f4e7f42ea8347
+      internalID: -1194832866409438325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiaxiao_walk_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf5d345c901b6d0f68e7b8b23f25ac6a
+      internalID: -8013791605728319729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiaxiao_walk_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9dcf81b5eabc51744db8c2e7fd07286
+      internalID: 1983356956310599198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiyuan_walk_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f96f507ed009ee703baf43d694ac59c
+      internalID: -6630220603458562848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiyuan_walk_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71d4fd65a3d262d5207136458343b685
+      internalID: 4663469028091191622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiyuan_walk_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 648152163a97dc3ee75455c099284b42
+      internalID: 4796183397104875571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_jiyuan_walk_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98ed1f3ba232d85b85a975818263aa67
+      internalID: 1721012699240317592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_moya_walk_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 730fa3b3e4834b874d80b4ebe05903e4
+      internalID: 1633808127602968736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e4d9f487dfa72b46abaa1f1c1a9ab13
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sprite_enemy_jiaxiao_walk_0: 1234738269401822650
+      sprite_enemy_jiaxiao_walk_1: -1194832866409438325
+      sprite_enemy_jiaxiao_walk_2: -8013791605728319729
+      sprite_enemy_jiaxiao_walk_3: 1983356956310599198
+      sprite_enemy_jiyuan_walk_0: -6630220603458562848
+      sprite_enemy_jiyuan_walk_1: 4663469028091191622
+      sprite_enemy_jiyuan_walk_2: 4796183397104875571
+      sprite_enemy_jiyuan_walk_3: 1721012699240317592
+      sprite_enemy_mokui_walk_0: 8006686546759242631
+      sprite_enemy_mokui_walk_1: 5513186678673621294
+      sprite_enemy_mokui_walk_2: 8560740207515824846
+      sprite_enemy_mokui_walk_3: 7764698251673566118
+      sprite_enemy_moya_walk_0: 1633808127602968736
+      sprite_enemy_shanzao_walk_0: 6130967592106192258
+      sprite_enemy_shanzao_walk_1: -2281338603443261567
+      sprite_enemy_shanzao_walk_2: 4374805232483181704
+      sprite_enemy_shanzao_walk_3: -533882870669413404
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

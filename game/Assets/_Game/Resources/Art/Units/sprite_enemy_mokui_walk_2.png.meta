@@ -1,0 +1,1326 @@
+fileFormatVersion: 2
+guid: aac6b460494a96a40b85f18f5573ea09
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -239954402020892652
+    second: sprite_enemy_mokui_walk_2_0
+  - first:
+      213: 1697695143673688685
+    second: sprite_enemy_mokui_walk_2_1
+  - first:
+      213: 4927765887956876065
+    second: sprite_enemy_mokui_walk_2_2
+  - first:
+      213: -801635386120275502
+    second: sprite_enemy_mokui_walk_2_3
+  - first:
+      213: -2682660596870125896
+    second: sprite_enemy_mokui_walk_2_4
+  - first:
+      213: -7598189710320539710
+    second: sprite_enemy_mokui_walk_2_5
+  - first:
+      213: -6400092707043501482
+    second: sprite_enemy_mokui_walk_2_6
+  - first:
+      213: -6809998494076068711
+    second: sprite_enemy_mokui_walk_2_7
+  - first:
+      213: -3171211234976883107
+    second: sprite_enemy_mokui_walk_2_8
+  - first:
+      213: 5009956584914273329
+    second: sprite_enemy_mokui_walk_2_9
+  - first:
+      213: 6998489206045756023
+    second: sprite_enemy_mokui_walk_2_10
+  - first:
+      213: 5573957014710125519
+    second: sprite_enemy_mokui_walk_2_11
+  - first:
+      213: 1787697712977825299
+    second: sprite_enemy_mokui_walk_2_12
+  - first:
+      213: -1270625429436583619
+    second: sprite_enemy_mokui_walk_2_13
+  - first:
+      213: -3044905636680113773
+    second: sprite_enemy_mokui_walk_2_14
+  - first:
+      213: -6789029875216824808
+    second: sprite_enemy_mokui_walk_2_15
+  - first:
+      213: -4282254364804099359
+    second: sprite_enemy_mokui_walk_2_16
+  - first:
+      213: 7735774258451439264
+    second: sprite_enemy_mokui_walk_2_17
+  - first:
+      213: 4550148854068376563
+    second: sprite_enemy_mokui_walk_2_18
+  - first:
+      213: -4810160755343594306
+    second: sprite_enemy_mokui_walk_2_19
+  - first:
+      213: -5466915880175933329
+    second: sprite_enemy_mokui_walk_2_20
+  - first:
+      213: -4445499150854457809
+    second: sprite_enemy_mokui_walk_2_21
+  - first:
+      213: -6230180334255537542
+    second: sprite_enemy_mokui_walk_2_22
+  - first:
+      213: 6684002202680312635
+    second: sprite_enemy_mokui_walk_2_23
+  - first:
+      213: 4896631648921987985
+    second: sprite_enemy_mokui_walk_2_24
+  - first:
+      213: -6731713388471023841
+    second: sprite_enemy_mokui_walk_2_25
+  - first:
+      213: -5238240582631818097
+    second: sprite_enemy_mokui_walk_2_26
+  - first:
+      213: -8795157439679746267
+    second: sprite_enemy_mokui_walk_2_27
+  - first:
+      213: 5948294099634293731
+    second: sprite_enemy_mokui_walk_2_28
+  - first:
+      213: -4811842299425386198
+    second: sprite_enemy_mokui_walk_2_29
+  - first:
+      213: 8579334046760656687
+    second: sprite_enemy_mokui_walk_2_30
+  - first:
+      213: 1702491929116962893
+    second: sprite_enemy_mokui_walk_2_31
+  - first:
+      213: -2778773693883879318
+    second: sprite_enemy_mokui_walk_2_32
+  - first:
+      213: 7677726837236649010
+    second: sprite_enemy_mokui_walk_2_33
+  - first:
+      213: 8970706210662289754
+    second: sprite_enemy_mokui_walk_2_34
+  - first:
+      213: 2084716474762000126
+    second: sprite_enemy_mokui_walk_2_35
+  - first:
+      213: 4389493412011506564
+    second: sprite_enemy_mokui_walk_2_36
+  - first:
+      213: -1491618521608232688
+    second: sprite_enemy_mokui_walk_2_37
+  - first:
+      213: -6311470825386377550
+    second: sprite_enemy_mokui_walk_2_38
+  - first:
+      213: 2533607469206221243
+    second: sprite_enemy_mokui_walk_2_39
+  - first:
+      213: -34232662503552321
+    second: sprite_enemy_mokui_walk_2_40
+  - first:
+      213: -5456153876268694925
+    second: sprite_enemy_mokui_walk_2_41
+  - first:
+      213: 2412151866134594771
+    second: sprite_enemy_mokui_walk_2_42
+  - first:
+      213: -3812860390307369707
+    second: sprite_enemy_mokui_walk_2_43
+  - first:
+      213: -3047233433766469470
+    second: sprite_enemy_mokui_walk_2_44
+  - first:
+      213: -9086657151645234205
+    second: sprite_enemy_mokui_walk_2_45
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_0
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 231
+        width: 38
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 410e0412eb28bacf0800000000000000
+      internalID: -239954402020892652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_1
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 260
+        width: 10
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6273970dbc6f8710800000000000000
+      internalID: 1697695143673688685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_2
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 263
+        width: 20
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12bf4f777f0f26440800000000000000
+      internalID: 4927765887956876065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_3
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 231
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d9fae21dd400e4f0800000000000000
+      internalID: -801635386120275502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_4
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 232
+        width: 11
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b66e96866645cad0800000000000000
+      internalID: -2682660596870125896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_5
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 215
+        width: 18
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c7e05427becd8690800000000000000
+      internalID: -7598189710320539710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_6
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 182
+        width: 56
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65a9a13979d4e27a0800000000000000
+      internalID: -6400092707043501482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_7
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 237
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99c96a753760e71a0800000000000000
+      internalID: -6809998494076068711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_8
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 209
+        width: 51
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5e997ffe289df3d0800000000000000
+      internalID: -3171211234976883107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_9
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 202
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 134c1f758f0f68540800000000000000
+      internalID: 5009956584914273329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_10
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 224
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77a43c27ad0af1160800000000000000
+      internalID: 6998489206045756023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_11
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 212
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc3081f6f5caa5d40800000000000000
+      internalID: 5573957014710125519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_12
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 199
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31e42db299d2fc810800000000000000
+      internalID: 1787697712977825299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_13
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 172
+        width: 48
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d31badb67e4dd5ee0800000000000000
+      internalID: -1270625429436583619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_14
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 216
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 391e81fb4725eb5d0800000000000000
+      internalID: -3044905636680113773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_15
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 213
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 816cf2e5c4588c1a0800000000000000
+      internalID: -6789029875216824808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_16
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 221
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e25cf3f7506294c0800000000000000
+      internalID: -4282254364804099359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_17
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 199
+        width: 20
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0aedb91c3bdfa5b60800000000000000
+      internalID: 7735774258451439264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_18
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 103
+        width: 61
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f375e96640652f30800000000000000
+      internalID: 4550148854068376563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_19
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 175
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebc68314740ee3db0800000000000000
+      internalID: -4810160755343594306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_20
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 178
+        width: 29
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f68eb21d8fc9124b0800000000000000
+      internalID: -5466915880175933329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_21
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 170
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f26f408531a6e42c0800000000000000
+      internalID: -4445499150854457809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_22
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 156
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a720312bef3f989a0800000000000000
+      internalID: -6230180334255537542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_23
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 168
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3340b8079852cc50800000000000000
+      internalID: 6684002202680312635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_24
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 106
+        width: 56
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19b2eed8a8454f340800000000000000
+      internalID: 4896631648921987985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_25
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 151
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f17817ed6562492a0800000000000000
+      internalID: -6731713388471023841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_26
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 163
+        width: 13
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8cf13881f70e47b0800000000000000
+      internalID: -5238240582631818097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_27
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 157
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52f214848e251f580800000000000000
+      internalID: -8795157439679746267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_28
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 136
+        width: 16
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eb014cd7f59c8250800000000000000
+      internalID: 5948294099634293731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_29
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 130
+        width: 56
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a211d834ce6e83db0800000000000000
+      internalID: -4811842299425386198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_30
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 120
+        width: 25
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2f559a3cdaef0770800000000000000
+      internalID: 8579334046760656687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_31
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 85
+        width: 93
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d407cfba36770a710800000000000000
+      internalID: 1702491929116962893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_32
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 143
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a60f9d84c00df69d0800000000000000
+      internalID: -2778773693883879318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_33
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 84
+        width: 19
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23c49ff41e3cc8a60800000000000000
+      internalID: 7677726837236649010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_34
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 80
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a519aee05c95e7c70800000000000000
+      internalID: 8970706210662289754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_35
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 96
+        width: 24
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef6f797a6966eec10800000000000000
+      internalID: 2084716474762000126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_36
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 54
+        width: 33
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48bfcde600d9aec30800000000000000
+      internalID: 4389493412011506564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_37
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 39
+        width: 93
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 011e5278bd4bc4be0800000000000000
+      internalID: -1491618521608232688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_38
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 80
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2be7a9259b62968a0800000000000000
+      internalID: -6311470825386377550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_39
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 36
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb13052d19e292320800000000000000
+      internalID: 2533607469206221243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_40
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 19
+        width: 27
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fba82c72391668ff0800000000000000
+      internalID: -34232662503552321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_41
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 37
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 372422d15f8d744b0800000000000000
+      internalID: -5456153876268694925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_42
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 27
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d48f35975fa97120800000000000000
+      internalID: 2412151866134594771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_43
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 13
+        width: 25
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51d62992daff51bc0800000000000000
+      internalID: -3812860390307369707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_44
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 23
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a0e7a0465d06b5d0800000000000000
+      internalID: -3047233433766469470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_mokui_walk_2_45
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 12
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eb4c68b675b5e180800000000000000
+      internalID: -9086657151645234205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sprite_enemy_mokui_walk_2_0: -239954402020892652
+      sprite_enemy_mokui_walk_2_1: 1697695143673688685
+      sprite_enemy_mokui_walk_2_10: 6998489206045756023
+      sprite_enemy_mokui_walk_2_11: 5573957014710125519
+      sprite_enemy_mokui_walk_2_12: 1787697712977825299
+      sprite_enemy_mokui_walk_2_13: -1270625429436583619
+      sprite_enemy_mokui_walk_2_14: -3044905636680113773
+      sprite_enemy_mokui_walk_2_15: -6789029875216824808
+      sprite_enemy_mokui_walk_2_16: -4282254364804099359
+      sprite_enemy_mokui_walk_2_17: 7735774258451439264
+      sprite_enemy_mokui_walk_2_18: 4550148854068376563
+      sprite_enemy_mokui_walk_2_19: -4810160755343594306
+      sprite_enemy_mokui_walk_2_2: 4927765887956876065
+      sprite_enemy_mokui_walk_2_20: -5466915880175933329
+      sprite_enemy_mokui_walk_2_21: -4445499150854457809
+      sprite_enemy_mokui_walk_2_22: -6230180334255537542
+      sprite_enemy_mokui_walk_2_23: 6684002202680312635
+      sprite_enemy_mokui_walk_2_24: 4896631648921987985
+      sprite_enemy_mokui_walk_2_25: -6731713388471023841
+      sprite_enemy_mokui_walk_2_26: -5238240582631818097
+      sprite_enemy_mokui_walk_2_27: -8795157439679746267
+      sprite_enemy_mokui_walk_2_28: 5948294099634293731
+      sprite_enemy_mokui_walk_2_29: -4811842299425386198
+      sprite_enemy_mokui_walk_2_3: -801635386120275502
+      sprite_enemy_mokui_walk_2_30: 8579334046760656687
+      sprite_enemy_mokui_walk_2_31: 1702491929116962893
+      sprite_enemy_mokui_walk_2_32: -2778773693883879318
+      sprite_enemy_mokui_walk_2_33: 7677726837236649010
+      sprite_enemy_mokui_walk_2_34: 8970706210662289754
+      sprite_enemy_mokui_walk_2_35: 2084716474762000126
+      sprite_enemy_mokui_walk_2_36: 4389493412011506564
+      sprite_enemy_mokui_walk_2_37: -1491618521608232688
+      sprite_enemy_mokui_walk_2_38: -6311470825386377550
+      sprite_enemy_mokui_walk_2_39: 2533607469206221243
+      sprite_enemy_mokui_walk_2_4: -2682660596870125896
+      sprite_enemy_mokui_walk_2_40: -34232662503552321
+      sprite_enemy_mokui_walk_2_41: -5456153876268694925
+      sprite_enemy_mokui_walk_2_42: 2412151866134594771
+      sprite_enemy_mokui_walk_2_43: -3812860390307369707
+      sprite_enemy_mokui_walk_2_44: -3047233433766469470
+      sprite_enemy_mokui_walk_2_45: -9086657151645234205
+      sprite_enemy_mokui_walk_2_5: -7598189710320539710
+      sprite_enemy_mokui_walk_2_6: -6400092707043501482
+      sprite_enemy_mokui_walk_2_7: -6809998494076068711
+      sprite_enemy_mokui_walk_2_8: -3171211234976883107
+      sprite_enemy_mokui_walk_2_9: 5009956584914273329
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

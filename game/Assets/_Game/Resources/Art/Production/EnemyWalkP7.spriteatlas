@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: EnemyWalkP7
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 0
+      compressionQuality: 0
+      maxTextureSize: 0
+      textureCompression: 0
+      filterMode: 1
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings:
+    - serializedVersion: 4
+      m_BuildTarget: DefaultTexturePlatform
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 4
+      m_TextureCompression: 0
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 0
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    - serializedVersion: 4
+      m_BuildTarget: Android
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: 4
+      m_TextureCompression: 0
+      m_CompressionQuality: 50
+      m_CrunchedCompression: 0
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 1
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 0
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 2800000, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys:
+    - 5e8275d5545e2874c8889f3b1fff98e9: -533882870669413404
+    - 5e8275d5545e2874c8889f3b1fff98e9: 4374805232483181704
+    - 5e8275d5545e2874c8889f3b1fff98e9: -2281338603443261567
+    - 5e8275d5545e2874c8889f3b1fff98e9: 6130967592106192258
+    - 5e8275d5545e2874c8889f3b1fff98e9: 1633808127602968736
+    - 5e8275d5545e2874c8889f3b1fff98e9: 4663469028091191622
+    - 5e8275d5545e2874c8889f3b1fff98e9: -6630220603458562848
+    - 5e8275d5545e2874c8889f3b1fff98e9: 1721012699240317592
+    - 5e8275d5545e2874c8889f3b1fff98e9: 4796183397104875571
+    - 5e8275d5545e2874c8889f3b1fff98e9: 8560740207515824846
+    - 5e8275d5545e2874c8889f3b1fff98e9: 7764698251673566118
+    - 5e8275d5545e2874c8889f3b1fff98e9: 8006686546759242631
+    - 5e8275d5545e2874c8889f3b1fff98e9: 5513186678673621294
+    - 5e8275d5545e2874c8889f3b1fff98e9: -8013791605728319729
+    - 5e8275d5545e2874c8889f3b1fff98e9: 1983356956310599198
+    - 5e8275d5545e2874c8889f3b1fff98e9: 1234738269401822650
+    - 5e8275d5545e2874c8889f3b1fff98e9: -1194832866409438325
+  m_MasterAtlas: {fileID: 0}
+  m_PackedSprites:
+  - {fileID: -533882870669413404, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 4374805232483181704, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: -2281338603443261567, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 6130967592106192258, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 1633808127602968736, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 4663469028091191622, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: -6630220603458562848, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 1721012699240317592, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 4796183397104875571, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 8560740207515824846, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 7764698251673566118, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 8006686546759242631, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 5513186678673621294, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: -8013791605728319729, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 1983356956310599198, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: 1234738269401822650, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  - {fileID: -1194832866409438325, guid: 5e8275d5545e2874c8889f3b1fff98e9, type: 3}
+  m_PackedSpriteNamesToIndex:
+  - sprite_enemy_shanzao_walk_3
+  - sprite_enemy_shanzao_walk_2
+  - sprite_enemy_shanzao_walk_1
+  - sprite_enemy_shanzao_walk_0
+  - sprite_enemy_moya_walk_0
+  - sprite_enemy_jiyuan_walk_1
+  - sprite_enemy_jiyuan_walk_0
+  - sprite_enemy_jiyuan_walk_3
+  - sprite_enemy_jiyuan_walk_2
+  - sprite_enemy_mokui_walk_2
+  - sprite_enemy_mokui_walk_3
+  - sprite_enemy_mokui_walk_0
+  - sprite_enemy_mokui_walk_1
+  - sprite_enemy_jiaxiao_walk_2
+  - sprite_enemy_jiaxiao_walk_3
+  - sprite_enemy_jiaxiao_walk_0
+  - sprite_enemy_jiaxiao_walk_1
+  m_RenderDataMap: {}
+  m_Tag: EnemyWalkP7
+  m_IsVariant: 0

@@ -1,0 +1,1534 @@
+fileFormatVersion: 2
+guid: 04b23185414d49e49926028f33e09932
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3344079057661097737
+    second: sprite_enemy_shanzao_walk_2_0
+  - first:
+      213: -2820759738650357701
+    second: sprite_enemy_shanzao_walk_2_1
+  - first:
+      213: 4431346870864624099
+    second: sprite_enemy_shanzao_walk_2_2
+  - first:
+      213: -8552760062840432753
+    second: sprite_enemy_shanzao_walk_2_3
+  - first:
+      213: -7647969033917247728
+    second: sprite_enemy_shanzao_walk_2_4
+  - first:
+      213: -4399941630504288619
+    second: sprite_enemy_shanzao_walk_2_5
+  - first:
+      213: -5935737112947694232
+    second: sprite_enemy_shanzao_walk_2_6
+  - first:
+      213: 6880894141896876765
+    second: sprite_enemy_shanzao_walk_2_7
+  - first:
+      213: -8300292878388700808
+    second: sprite_enemy_shanzao_walk_2_8
+  - first:
+      213: 6200224393386840960
+    second: sprite_enemy_shanzao_walk_2_9
+  - first:
+      213: 2006681064632380381
+    second: sprite_enemy_shanzao_walk_2_10
+  - first:
+      213: 659790600195478017
+    second: sprite_enemy_shanzao_walk_2_11
+  - first:
+      213: 6580085934110091314
+    second: sprite_enemy_shanzao_walk_2_12
+  - first:
+      213: 8592567604140899717
+    second: sprite_enemy_shanzao_walk_2_13
+  - first:
+      213: 7740309056306922016
+    second: sprite_enemy_shanzao_walk_2_14
+  - first:
+      213: 6677143495958960238
+    second: sprite_enemy_shanzao_walk_2_15
+  - first:
+      213: -5064077177702186540
+    second: sprite_enemy_shanzao_walk_2_16
+  - first:
+      213: 2637061456000887015
+    second: sprite_enemy_shanzao_walk_2_17
+  - first:
+      213: -9034157053874468253
+    second: sprite_enemy_shanzao_walk_2_18
+  - first:
+      213: 6085131366634589920
+    second: sprite_enemy_shanzao_walk_2_19
+  - first:
+      213: -2748670888254531345
+    second: sprite_enemy_shanzao_walk_2_20
+  - first:
+      213: 9014797555398056148
+    second: sprite_enemy_shanzao_walk_2_21
+  - first:
+      213: 2784139196840638571
+    second: sprite_enemy_shanzao_walk_2_22
+  - first:
+      213: 6369880817409883742
+    second: sprite_enemy_shanzao_walk_2_23
+  - first:
+      213: -1728233117824365774
+    second: sprite_enemy_shanzao_walk_2_24
+  - first:
+      213: 458348466174987664
+    second: sprite_enemy_shanzao_walk_2_25
+  - first:
+      213: 3475295302679937125
+    second: sprite_enemy_shanzao_walk_2_26
+  - first:
+      213: -6884531105090644055
+    second: sprite_enemy_shanzao_walk_2_27
+  - first:
+      213: 734510492215248200
+    second: sprite_enemy_shanzao_walk_2_28
+  - first:
+      213: -6371979349410743198
+    second: sprite_enemy_shanzao_walk_2_29
+  - first:
+      213: -2312743806251426152
+    second: sprite_enemy_shanzao_walk_2_30
+  - first:
+      213: -8272425177888809216
+    second: sprite_enemy_shanzao_walk_2_31
+  - first:
+      213: -5492502319643439378
+    second: sprite_enemy_shanzao_walk_2_32
+  - first:
+      213: -6659133160430373573
+    second: sprite_enemy_shanzao_walk_2_33
+  - first:
+      213: -7402656471903329809
+    second: sprite_enemy_shanzao_walk_2_34
+  - first:
+      213: 6888924733336611534
+    second: sprite_enemy_shanzao_walk_2_35
+  - first:
+      213: 28767115778521228
+    second: sprite_enemy_shanzao_walk_2_36
+  - first:
+      213: -3840381091339459352
+    second: sprite_enemy_shanzao_walk_2_37
+  - first:
+      213: 1737004691031745110
+    second: sprite_enemy_shanzao_walk_2_38
+  - first:
+      213: 6924400502330010789
+    second: sprite_enemy_shanzao_walk_2_39
+  - first:
+      213: 8782098056294553262
+    second: sprite_enemy_shanzao_walk_2_40
+  - first:
+      213: 5999137423895145496
+    second: sprite_enemy_shanzao_walk_2_41
+  - first:
+      213: 1368887871302667363
+    second: sprite_enemy_shanzao_walk_2_42
+  - first:
+      213: 2639566203372213983
+    second: sprite_enemy_shanzao_walk_2_43
+  - first:
+      213: -13478641862635856
+    second: sprite_enemy_shanzao_walk_2_44
+  - first:
+      213: -1457053893066160787
+    second: sprite_enemy_shanzao_walk_2_45
+  - first:
+      213: -5012687717378603953
+    second: sprite_enemy_shanzao_walk_2_46
+  - first:
+      213: -3791164971088776971
+    second: sprite_enemy_shanzao_walk_2_47
+  - first:
+      213: -1624738929693823650
+    second: sprite_enemy_shanzao_walk_2_48
+  - first:
+      213: -1577012430963486263
+    second: sprite_enemy_shanzao_walk_2_49
+  - first:
+      213: 7954355836873488707
+    second: sprite_enemy_shanzao_walk_2_50
+  - first:
+      213: 5873193241640741261
+    second: sprite_enemy_shanzao_walk_2_51
+  - first:
+      213: 832063502154931312
+    second: sprite_enemy_shanzao_walk_2_52
+  - first:
+      213: 2955101485626022359
+    second: sprite_enemy_shanzao_walk_2_53
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 243
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90776bc6f2e886e20800000000000000
+      internalID: 3344079057661097737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_1
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 182
+        width: 98
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b30950576f5aad8d0800000000000000
+      internalID: -2820759738650357701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_2
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 288
+        width: 31
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e9bc62308e4f7d30800000000000000
+      internalID: 4431346870864624099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_3
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 290
+        width: 22
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f879f3d890e7e4980800000000000000
+      internalID: -8552760062840432753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_4
+      rect:
+        serializedVersion: 2
+        x: 152
+        y: 267
+        width: 14
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01fcc203fa4fcd590800000000000000
+      internalID: -7647969033917247728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_5
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 263
+        width: 41
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59eb651266440f2c0800000000000000
+      internalID: -4399941630504288619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_6
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 262
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86566ae6b8600ada0800000000000000
+      internalID: -5935737112947694232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_7
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 262
+        width: 13
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd264d8f3c8dd7f50800000000000000
+      internalID: 6880894141896876765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_8
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 254
+        width: 16
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 879dfeb9a9f6fcc80800000000000000
+      internalID: -8300292878388700808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_9
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 269
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 083d88f4c3f9b0650800000000000000
+      internalID: 6200224393386840960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_10
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 238
+        width: 35
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddb6ae2ebc929db10800000000000000
+      internalID: 2006681064632380381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_11
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 251
+        width: 19
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1021bce1e0c082900800000000000000
+      internalID: 659790600195478017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_12
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 193
+        width: 12
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2382d265b49215b50800000000000000
+      internalID: 6580085934110091314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_13
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 208
+        width: 26
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58df859e5beee3770800000000000000
+      internalID: 8592567604140899717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_14
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 233
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 022c9e8a31a1b6b60800000000000000
+      internalID: 7740309056306922016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_15
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 223
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6891fee1aaf9ac50800000000000000
+      internalID: 6677143495958960238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_16
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 219
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d106e333a8c8b9b0800000000000000
+      internalID: -5064077177702186540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_17
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 201
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e8aec72c69b89420800000000000000
+      internalID: 2637061456000887015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_18
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 241
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36a09b6460a30a280800000000000000
+      internalID: -9034157053874468253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_19
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 225
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ee87dfccbab27450800000000000000
+      internalID: 6085131366634589920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_20
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 231
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe89125e362cad9d0800000000000000
+      internalID: -2748670888254531345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_21
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 218
+        width: 32
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d89f8b3d9efa1d70800000000000000
+      internalID: 9014797555398056148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_22
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 202
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b687de839df33a620800000000000000
+      internalID: 2784139196840638571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_23
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 110
+        width: 71
+        height: 131
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5e7a47badc566850800000000000000
+      internalID: 6369880817409883742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_24
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 193
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23b430bc2251408e0800000000000000
+      internalID: -1728233117824365774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_25
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 198
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09d84b560816c5600800000000000000
+      internalID: 458348466174987664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_26
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 192
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56042d53aaaba3030800000000000000
+      internalID: 3475295302679937125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_27
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 180
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a7d1fb8f6b3570a0800000000000000
+      internalID: -6884531105090644055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_28
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 139
+        width: 66
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 845894ca661813a00800000000000000
+      internalID: 734510492215248200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_29
+      rect:
+        serializedVersion: 2
+        x: 107
+        y: 187
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26c7f3aba8e2297a0800000000000000
+      internalID: -6371979349410743198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_30
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 186
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89e16ebf2cb77efd0800000000000000
+      internalID: -2312743806251426152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_31
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 161
+        width: 27
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00f90f04121723d80800000000000000
+      internalID: -8272425177888809216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_32
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 179
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eeec4a5ad36b6c3b0800000000000000
+      internalID: -5492502319643439378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_33
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 130
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b35f5841ca10693a0800000000000000
+      internalID: -6659133160430373573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_34
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 135
+        width: 34
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe1a4f5e82b744990800000000000000
+      internalID: -7402656471903329809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_35
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 114
+        width: 47
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eca6eeebb806a9f50800000000000000
+      internalID: 6888924733336611534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_36
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 128
+        width: 8
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c88f0351a83366000800000000000000
+      internalID: 28767115778521228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_37
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 143
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e4a590aeb934bac0800000000000000
+      internalID: -3840381091339459352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_38
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 60
+        width: 38
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 652622e30941b1810800000000000000
+      internalID: 1737004691031745110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_39
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 69
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5acaaefd199681060800000000000000
+      internalID: 6924400502330010789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_40
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 68
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea6d51417a740e970800000000000000
+      internalID: 8782098056294553262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_41
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 67
+        width: 23
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81ca506c3b7314350800000000000000
+      internalID: 5999137423895145496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_42
+      rect:
+        serializedVersion: 2
+        x: 77
+        y: 53
+        width: 82
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36c065a24444ff210800000000000000
+      internalID: 1368887871302667363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_43
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 75
+        width: 25
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd690291a7f91a420800000000000000
+      internalID: 2639566203372213983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_44
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 66
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0be09b32f3d10dff0800000000000000
+      internalID: -13478641862635856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_45
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 63
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d65013d343187cbe0800000000000000
+      internalID: -1457053893066160787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_46
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 54
+        width: 40
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f444fa3541b5f6ab0800000000000000
+      internalID: -5012687717378603953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_47
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 57
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f079559b83136bc0800000000000000
+      internalID: -3791164971088776971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_48
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 66
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5de9da3d84c379e0800000000000000
+      internalID: -1624738929693823650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_49
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 58
+        width: 35
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c1db06ac835d1ae0800000000000000
+      internalID: -1577012430963486263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_50
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 55
+        width: 21
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34936e95d7c836e60800000000000000
+      internalID: 7954355836873488707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_51
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 0
+        width: 127
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d89a831c226c18150800000000000000
+      internalID: 5873193241640741261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_52
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 0
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07c1384c8551c8b00800000000000000
+      internalID: 832063502154931312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sprite_enemy_shanzao_walk_2_53
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 0
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d9d7f5f421a20920800000000000000
+      internalID: 2955101485626022359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sprite_enemy_shanzao_walk_2_0: 3344079057661097737
+      sprite_enemy_shanzao_walk_2_1: -2820759738650357701
+      sprite_enemy_shanzao_walk_2_10: 2006681064632380381
+      sprite_enemy_shanzao_walk_2_11: 659790600195478017
+      sprite_enemy_shanzao_walk_2_12: 6580085934110091314
+      sprite_enemy_shanzao_walk_2_13: 8592567604140899717
+      sprite_enemy_shanzao_walk_2_14: 7740309056306922016
+      sprite_enemy_shanzao_walk_2_15: 6677143495958960238
+      sprite_enemy_shanzao_walk_2_16: -5064077177702186540
+      sprite_enemy_shanzao_walk_2_17: 2637061456000887015
+      sprite_enemy_shanzao_walk_2_18: -9034157053874468253
+      sprite_enemy_shanzao_walk_2_19: 6085131366634589920
+      sprite_enemy_shanzao_walk_2_2: 4431346870864624099
+      sprite_enemy_shanzao_walk_2_20: -2748670888254531345
+      sprite_enemy_shanzao_walk_2_21: 9014797555398056148
+      sprite_enemy_shanzao_walk_2_22: 2784139196840638571
+      sprite_enemy_shanzao_walk_2_23: 6369880817409883742
+      sprite_enemy_shanzao_walk_2_24: -1728233117824365774
+      sprite_enemy_shanzao_walk_2_25: 458348466174987664
+      sprite_enemy_shanzao_walk_2_26: 3475295302679937125
+      sprite_enemy_shanzao_walk_2_27: -6884531105090644055
+      sprite_enemy_shanzao_walk_2_28: 734510492215248200
+      sprite_enemy_shanzao_walk_2_29: -6371979349410743198
+      sprite_enemy_shanzao_walk_2_3: -8552760062840432753
+      sprite_enemy_shanzao_walk_2_30: -2312743806251426152
+      sprite_enemy_shanzao_walk_2_31: -8272425177888809216
+      sprite_enemy_shanzao_walk_2_32: -5492502319643439378
+      sprite_enemy_shanzao_walk_2_33: -6659133160430373573
+      sprite_enemy_shanzao_walk_2_34: -7402656471903329809
+      sprite_enemy_shanzao_walk_2_35: 6888924733336611534
+      sprite_enemy_shanzao_walk_2_36: 28767115778521228
+      sprite_enemy_shanzao_walk_2_37: -3840381091339459352
+      sprite_enemy_shanzao_walk_2_38: 1737004691031745110
+      sprite_enemy_shanzao_walk_2_39: 6924400502330010789
+      sprite_enemy_shanzao_walk_2_4: -7647969033917247728
+      sprite_enemy_shanzao_walk_2_40: 8782098056294553262
+      sprite_enemy_shanzao_walk_2_41: 5999137423895145496
+      sprite_enemy_shanzao_walk_2_42: 1368887871302667363
+      sprite_enemy_shanzao_walk_2_43: 2639566203372213983
+      sprite_enemy_shanzao_walk_2_44: -13478641862635856
+      sprite_enemy_shanzao_walk_2_45: -1457053893066160787
+      sprite_enemy_shanzao_walk_2_46: -5012687717378603953
+      sprite_enemy_shanzao_walk_2_47: -3791164971088776971
+      sprite_enemy_shanzao_walk_2_48: -1624738929693823650
+      sprite_enemy_shanzao_walk_2_49: -1577012430963486263
+      sprite_enemy_shanzao_walk_2_5: -4399941630504288619
+      sprite_enemy_shanzao_walk_2_50: 7954355836873488707
+      sprite_enemy_shanzao_walk_2_51: 5873193241640741261
+      sprite_enemy_shanzao_walk_2_52: 832063502154931312
+      sprite_enemy_shanzao_walk_2_53: 2955101485626022359
+      sprite_enemy_shanzao_walk_2_6: -5935737112947694232
+      sprite_enemy_shanzao_walk_2_7: 6880894141896876765
+      sprite_enemy_shanzao_walk_2_8: -8300292878388700808
+      sprite_enemy_shanzao_walk_2_9: 6200224393386840960
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
