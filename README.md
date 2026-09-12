@@ -2,7 +2,7 @@
 
 一款以《山海经》为第一部文化母体，采用手工关卡、四塔双分支、可移动英雄与机制型首领的横屏单机塔防游戏。
 
-当前阶段：P0 D2 基础层。Unity Android 工具链已完整验证，首个 Development APK 已构建，30 Hz 战斗基础层与自动测试已落地；Xiaomi 17 尚未连接 ADB，因此真机安装与启动仍待完成。M1 游戏外壳（主菜单 → 南山地图 → 卷角驿 → 返回）、M2 结算与临时进度（胜负统一结算、1–3 卷印、胜利解锁下一节点、会话内进度）与 M3 战斗内容（塔三级升级、出售返还、5 类敌人、10 波、波次补给）已实现并通过自动测试。可玩的塔防关卡、剧情内容与可上架成品均尚未完成。
+当前阶段：M0 表现管线收尾（P7 构建已产出），下一步是 P7 真机验收与 8 人盲测（P0 退出闸门）。M1 游戏外壳、M2 统一结算、M3 战斗内容、M4 平衡、M5 双路径见下文基线；M6 按手绘背景完成视觉对齐与平衡重校；M0 表现管线落地了战斗事件时间线、塔动作、锚点、特效池、敌人行走图集与去人物塔基的离线烘焙，并新增版本化战役存档（替代会话内进度）。可玩的完整章节、英雄、首领、剧情内容与可上架成品均尚未完成。
 
 ## 当前可验证基线（2026-08-10）
 
@@ -42,10 +42,26 @@
 - 新增[地图美术 AI 生成提示词](docs/MAP_ART_PROMPTS.zh-CN.md)，供外部 AI 生成南山战役背景与卷角驿战斗背景（背景层，道路/塔位/敌人由程序绘制）。
 - 验证：批量编译通过；EditMode 63 项、PlayMode 6 项测试全绿；Boot 场景、Android 构建流程未改动。
 
+## M6 视觉对齐与平衡重校基线（2026-08-22）
+
+- 接入 AI 生成的手绘背景后按画作重校：塔位 16 → 12 逐一对应画中石台；双线终点收在山门拱门（~0.90, 0.43）；北线按画作重新采样；战役地图背景按画作宽高比 contain（letterbox）。
+- 平衡重校：黄金场景指挥官改为波次感知选位（1–3 波守南、4 波收山门、5 波起补北）；减速不低于基础速度 50%；燧火半径 0.12→0.16、冷却 30→26。
+- 已知待调：无溅射阵容仍可满完整度通关（穿甲锁场后 DPS 过剩），留给盲测数据驱动。
+- 验证：EditMode 71 项（69 过 / 2 批处理无图形设备忽略 / 0 失败）、PlayMode 6/6 全绿。详细决策见 `docs/DECISIONS.zh-CN.md`。
+
+## M0 表现管线基线（2026-09-06，P7）
+
+- 表现链路：`PrototypeBattle` 每个 tick 产生不可变事件，`CombatVisualTimeline` 按 Windup → Release → Flight → Impact 排程；`TowerActionRig` 采样动作并从 `MuzzleAnchor` 发射；`PresentationAnchors` 统一脚底/身体/头顶/塔基/炮口锚点；`CombatFeedbackLayer` 容量上限特效池。逻辑与表现分离，暂停冻结时间线，重开清空延迟事件。详见 `docs/M0_PIPELINE.zh-CN.md`。
+- 美术管线：菜单 `ShanhaiTD/Bake M0 Battle Art` 离线烘焙 `EnemyWalkP7` 图集（17 帧）与四塔去人物塔基（Base / FrontOccluder 两层）；源素材保留在 `ArtSource/TowerBases`。
+- 版本化本地存档：`CampaignProgressStore` / `CampaignPersistenceController` 落地，进度不再仅存于会话内。
+- 模型工作台：`ModelWorkshop` / ModelPreview 场景 / `ModelLayerDiagnostic`，配套单位建模规格书 `docs/MODEL_BRIEFS.zh-CN.md`。
+- 构建与部署脚本化：`tools/android/Build-P0Android.ps1`（源码指纹锁定 + 产物校验）与 `Deploy-LatestP0ToDevice.ps1`；P7 身份 `com.shanhaitd.prototype` / `0.0.8-p7` / code 8。
+- 状态：P7 APK 已构建（2026-09-06）；真机部署验收与 8 人盲测待完成。
+
 ## 仓库布局
 
 - `game/`：正式 Unity 6.3 LTS Universal 2D 工程；
-- `docs/`：产品、玩法、剧情、技术与发行文档；
+- `docs/`：产品、玩法、剧情、技术与发行文档；内容系统与可建模形象规格见 `BUILDING_SYSTEM` / `MAP_SYSTEM` / `MISSION_SYSTEM` / `MODEL_BRIEFS`；
 - `tools/`：环境安装、校验与后续构建工具；
 - `artifacts/`：本地构建与验证产物，不作为 Unity 工程目录。
 

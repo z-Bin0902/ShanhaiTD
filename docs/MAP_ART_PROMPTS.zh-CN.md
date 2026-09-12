@@ -16,30 +16,48 @@
 ## 1. 南山战役地图（章节选关背景）
 
 用途：游戏"南山·青丘失字"选关页的整屏背景（横屏 16:9，参考 1920×1080）。
-这里 7 个关卡节点（圆点 + 名称）会程序化地放在画面上，所以**中下部要留出可供放置节点的相对均匀区域**，避免把节点压在复杂山体上导致看不清。
+**视角要求：2.5D 斜向下（约 45° 俯角），有纵深、体积与光影，不是平面画卷。**
+7 个关卡节点（圆点 + 名称）会程序化地叠加在**画进地形里的地标**上，所以每个地标小而清晰、剪影独特、周围地形平缓，让节点看起来是地图的一部分而非浮层。
+
+### 七处地标（由近到远，沿山路）
+
+| 关卡 | 地标形象 |
+| --- | --- |
+| 卷角驿 | 近山脚下的汉式小驿亭 |
+| 招摇草坡 | 一片缓坡草甸 |
+| 迷榖林 | 一小片迷榖树林 |
+| 杻阳水口 | 溪流汇入的水口 |
+| 鹿蜀谣谷 | 一处回音山谷 |
+| 青丘三岔 | 一个三岔路口 |
+| 九尾归丘 | 远处雾气中的青丘丘台 |
 
 ### 中文提示词
 
 ```
-中国神话风格横向长卷插画背景，青绿山水画风（石青、石绿、宣纸米白基调）。
-画面表现《山海经》南山第一段的山域：连绵青绿山峦从左向右展开，
-前景是山路与驿道，点缀古树（迷榖树）、溪流与淡淡山雾；
-天空留白疏朗，少量淡墨远山与飞鸟。
-色调以石青石绿为主，仅有极少量赭红点缀表示微小的"墨蚀"痕迹；
-整体安静、秩序、可探索，不要战斗感。
-横屏 16:9 构图，中下部留出相对平坦干净的空白区域便于放置界面节点。
-无文字、无印章、无UI、无水印、无现代元素。细腻手绘感，高分辨率。
+中国神话风格的 2.5D 斜向下视角战役大地图，青绿山水基调（石青、石绿、宣纸米白）。
+镜头从高空以约 45 度俯角斜看南山山域，画面有明确的纵深和体积感：
+近景是斜向展开的驿道与土地，中景是起伏的青绿山峦与谷地，远景淡墨群山隐入雾中；
+阳光从侧上方打来，山体有柔和的体积阴影，树木、岩石带立体高光。
+沿山路由近到远依次点缀七处地标（都不画文字，只画形象）：
+一座汉式小驿亭立在近山脚下、一片缓坡草甸、一小片迷榖树林、
+一道溪流汇入的水口、一处回音山谷、一个三岔路口、以及远处雾气中的青丘丘台。
+每个地标小而清晰、有自身独特剪影，供游戏在其上叠加关卡节点；
+地标周围的地形相对平缓干净，方便放置界面元素。
+色调以石青石绿为主，仅极少量赭红点缀表示微小的"墨蚀"痕迹；
+整体安静、秩序、可探索，不要战斗感，不要文字、印章、UI、水印、现代元素。
+细腻手绘 + 体积感渲染，高分辨率，横屏 16:9。
 ```
 
 ### English prompt (copy-ready)
 
 ```
-Chinese-mythology horizontal scroll-painting background, blue-green landscape (qinglu shanshui) in shiqing/stone-green and rice-paper beige palette. Depict the first stretch of the Southern Mountains from the Classic of Mountains and Seas: layered blue-green ridges unfolding from left to right, a mountain road with an old post-road in the foreground, scattered ancient trees, a clear brook and thin mountain mist. Generous negative space in the sky, a few pale-ink distant peaks and birds. Overall calm, orderly, exploratory mood, no combat feeling. Horizontal 16:9 composition; leave the lower-middle band relatively flat and clean for UI nodes. No text, no seals, no UI, no watermark, no modern elements. Delicate hand-painted look, high resolution.
+2.5D isometric-style campaign map of a mythical Chinese mountain range in blue-green landscape (qinglu shanshui) palette, shiqing/stone-green and rice-paper beige. Camera looks down at roughly 45 degrees with strong depth, volume and soft directional shading: a post-road and open land in the near foreground slanting diagonally, rolling blue-green ridges and valleys in the midground, pale-ink distant peaks fading into mist, sunlight from the upper side casting soft volumetric shadows on terrain, trees and rocks. Along the mountain road from near to far, place seven small landmarks with distinct silhouettes (no text): a small Han-style courier pavilion at the foot of the near hill, a gentle grassy slope, a small grove of sacred trees, a water gap where a brook joins the river, a small echo valley, a three-way fork, and a misty mound of Qingqiu in the far distance. Each landmark sits on calm, relatively flat terrain so game UI nodes can be overlaid on top and read clearly. Palette dominated by shiqing/stone-green with only faint cinnabar cracks suggesting ink corruption. Serene, orderly, explorable; no combat feel. No text, no seals, no UI, no watermark, no modern elements. Delicate hand-painted look with volumetric shading, high resolution, horizontal 16:9.
 ```
 
 ### 变体选项
-- 需要更"卷轴"感：把 `horizontal scroll-painting` 改为 `long handscroll (shoujuan) with soft vertical folding creases`。
+- 需要更"卷轴"感：把 `2.5D isometric-style` 改为 `2.5D with long handscroll (shoujuan) creases at the edges`。
 - 需要更多山雾：加入 `layered mist between the ridges`，并把 `mist` 权重提高。
+- 地标更突出：把 `small landmarks` 改为 `distinct landmarks with warm accent roofs`（让驿站/丘台更容易被节点覆盖时看清）。
 
 ## 2. 卷角驿战斗背景（战斗地图背景层）
 
