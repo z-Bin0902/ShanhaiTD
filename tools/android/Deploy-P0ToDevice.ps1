@@ -6,6 +6,16 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Compatibility entry point only. The historical implementation below pins an old
+# APK hash/version; always delegate to the manifest-verified latest deployment chain
+# so invoking this familiar script can never reinstall a stale P0 package.
+$latestDeployScript = Join-Path $PSScriptRoot 'Deploy-LatestP0ToDevice.ps1'
+if (-not (Test-Path -LiteralPath $latestDeployScript -PathType Leaf)) {
+    throw "最新安全部署脚本不存在：$latestDeployScript"
+}
+& $latestDeployScript
+exit $LASTEXITCODE
+
 $workspaceRoot = [System.IO.Path]::GetFullPath('E:\War_With_Nan').TrimEnd('\')
 $expectedScriptPath = Join-Path $workspaceRoot 'tools\android\Deploy-P0ToDevice.ps1'
 $currentScriptPath = [System.IO.Path]::GetFullPath($MyInvocation.MyCommand.Path)
@@ -20,7 +30,7 @@ $javaPath = Join-Path $javaHome 'bin\java.exe'
 
 $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
 $apkPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-0.0.1.apk'
-$expectedApkSha256 = '5C4BD30D1383DB7584402856BE5B9DC2633AC7ED65429AE53F533F99BFC35CE4'
+$expectedApkSha256 = '597528D36AC685C623728D451600362DC5C5FF809D8B804B2884A215FFEB21FA'
 $deviceInfoPath = Join-Path $artifactDirectory 'device-info.txt'
 $packageName = 'com.shanhaitd.prototype'
 $activityName = 'com.unity3d.player.UnityPlayerGameActivity'
