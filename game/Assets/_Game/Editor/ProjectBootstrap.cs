@@ -25,8 +25,8 @@ namespace ShanhaiTD.Editor
         public const string CompanyName = "Shanhai Tower Defense";
         public const string ProductName = "Shanhai TD";
         public const string BundleIdentifier = "com.shanhaitd.prototype";
-        public const string BundleVersion = "0.0.8-p7";
-        public const int BundleVersionCode = 8;
+        public const string BundleVersion = "0.0.9-p11";
+        public const int BundleVersionCode = 11;
         public const string BootScenePath = "Assets/_Game/Scenes/Boot.unity";
 
         // This is the single source of truth for both Editor Build Settings and
@@ -37,8 +37,8 @@ namespace ShanhaiTD.Editor
         };
 
         private const string ProjectSettingsAssetPath = "ProjectSettings/ProjectSettings.asset";
-        private const string BuildFileName = "ShanhaiTD-P7-0.0.8.apk";
-        private const string EmulatorBuildFileName = "ShanhaiTD-P7-Emulator-ARM64-0.0.8.apk";
+        private const string BuildFileName = "ShanhaiTD-p11-0.0.9.apk";
+        private const string EmulatorBuildFileName = "ShanhaiTD-p11-Emulator-ARM64-0.0.9.apk";
         private const string AndroidPlayerRoot =
             @"C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor\Data\PlaybackEngines\AndroidPlayer";
         private const string AndroidSdkLongRoot = AndroidPlayerRoot + @"\SDK";

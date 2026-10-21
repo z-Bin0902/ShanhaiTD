@@ -2,7 +2,7 @@
 
 一款以《山海经》为第一部文化母体，采用手工关卡、四塔双分支、可移动英雄与机制型首领的横屏单机塔防游戏。
 
-当前阶段：第二关「招摇草坡」玩法原型已接入，向 Kingdom Rush 式完整体验推进；最新源码尚未生成新 APK，已有 P7 包不包含可靠性修补及第二关。M1 游戏外壳、M2 统一结算、M3 战斗内容、M4 平衡、M5 双路径见下文基线；M6 按手绘背景完成视觉对齐与平衡重校；M0 表现管线落地了战斗事件时间线、塔动作、锚点、特效池、敌人行走图集与去人物塔基的离线烘焙，并新增版本化战役存档（替代会话内进度）。第二关尚未试玩验收；完整章节、英雄、首领、完整剧情与可上架成品均尚未完成。
+当前阶段：第二关「招摇草坡」玩法原型已接入，向 Kingdom Rush 式完整体验推进。**2026-10-21 已产出包含第二关的 `0.0.9-p11` 包（`artifacts/android/ShanhaiTD-p11-0.0.9.apk`，83.4 MB，`versionCode` 11），但尚未真机安装与整局试玩。** M1 游戏外壳、M2 统一结算、M3 战斗内容、M4 平衡、M5 双路径见下文基线；M6 按手绘背景完成视觉对齐与平衡重校；M0 表现管线落地了战斗事件时间线、塔动作、锚点、特效池、敌人行走图集与去人物塔基的离线烘焙，并新增版本化战役存档（替代会话内进度）。第二关尚未试玩验收；完整章节、英雄、首领、完整剧情与可上架成品均尚未完成。版本与验收状态以 [变更记录](CHANGELOG.md) 为准。
 
 ## 第二关玩法原型（2026-09-27）
 
@@ -29,7 +29,7 @@
 ## 当前可验证基线（2026-08-10）
 
 - Unity 6.3 LTS `6000.3.21f1` 及配套 Android 工具链已通过只校验模式复核；
-- P0 D2 Development 包：`artifacts/android/ShanhaiTD-P0-0.0.1.apk`（59,776,056 字节）；
+- P0 D2 Development 包：`artifacts/android/ShanhaiTD-P0-0.0.1.apk`（59,776,056 字节；该文件名后来被后续构建覆盖，当前磁盘上同名文件为 108 MB，原始指纹以 `docs/DECISIONS.zh-CN.md` 记录为准）；
 - SHA-256：`474643BB62155A036008734E5B5B75E1CECAB72913AF921136F16FECF18C9070`；
 - APK 已通过 V2 签名、zipalign 与 aapt2 检查，包名 `com.shanhaitd.prototype`，支持 API 26–36 / arm64-v8a；
 - D2 Foundation 的 10 项 EditMode 测试全部通过；Boot 场景和构建白名单的只读契约校验通过；
@@ -66,7 +66,7 @@
 
 ## M6 视觉对齐与平衡重校基线（2026-08-22）
 
-- 接入 AI 生成的手绘背景后按画作重校：塔位 16 → 12 逐一对应画中石台；双线终点收在山门拱门（~0.90, 0.43）；北线按画作重新采样；战役地图背景按画作宽高比 contain（letterbox）。
+- 接入 AI 生成的手绘背景后按画作重校：塔位 16 → 12 逐一对应画中石台；双线终点收在山门拱门（~0.90, 0.43）；北线按画作重新采样；战役地图背景按画作宽高比 contain（letterbox）。**该数字已被后续修补推翻：下半幅另有 5 座画中石台在 P7 前补登记，第一关现为 17 个塔位（见 `PrototypeContent.CreateLevelOne`）。**
 - 平衡重校：黄金场景指挥官改为波次感知选位（1–3 波守南、4 波收山门、5 波起补北）；减速不低于基础速度 50%；燧火半径 0.12→0.16、冷却 30→26。
 - 已知待调：无溅射阵容仍可满完整度通关（穿甲锁场后 DPS 过剩），留给盲测数据驱动。
 - 验证：EditMode 71 项（69 过 / 2 批处理无图形设备忽略 / 0 失败）、PlayMode 6/6 全绿。详细决策见 `docs/DECISIONS.zh-CN.md`。
@@ -123,6 +123,7 @@
 
 ## 文档
 
+- [变更记录](CHANGELOG.md)（版本身份、每个切片的验收状态与未完成项）
 - [既有共识与边界](docs/CONSENSUS.zh-CN.md)
 - [产品定义](docs/PRODUCT_BRIEF.zh-CN.md)
 - [核心玩法规格](docs/GAMEPLAY_SPEC.zh-CN.md)
@@ -137,5 +138,19 @@
 - [市场、商业化与发行约束](docs/MARKET_AND_PUBLISHING.zh-CN.md)
 - [关键决策记录](docs/DECISIONS.zh-CN.md)
 - [地图美术 AI 生成提示词](docs/MAP_ART_PROMPTS.zh-CN.md)
+- 内容系统规格：[建筑与工事](docs/BUILDING_SYSTEM.zh-CN.md) · [地图](docs/MAP_SYSTEM.zh-CN.md) · [关卡任务](docs/MISSION_SYSTEM.zh-CN.md) · [可建模形象](docs/MODEL_BRIEFS.zh-CN.md)
+- 表现与美术记录：[M0 表现管线](docs/M0_PIPELINE.zh-CN.md) · [P8 视觉打磨](docs/VISUAL_POLISH_P8.zh-CN.md) · [P9 精品化](docs/QUALITY_P9.zh-CN.md) · [P10 墨傀](docs/VISUAL_POLISH_P10.zh-CN.md)
+- 提示词：[图像生成](docs/IMAGE_GEN_PROMPTS.zh-CN.md)
+
+## 工程校验入口
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\ci\Test-Project.ps1
+```
+
+默认做两件事：校验 `Packages/manifest.json` 与已移除包的清单，然后用 Unity 自带的 Roslyn 把
+`Core / Content / Battle / Meta / Presentation / UI` 依依赖顺序静态编译一遍，不需要启动编辑器。
+追加 `-RunEditModeTests` 跑 EditMode，追加 `-BuildAndroid` 出开发包；Unity 路径取 `-UnityPath`、
+环境变量 `UNITY_EDITOR` 或 Hub 默认目录。
 
 > 项目名、世界观名词与商业参数均为工作版本；在商标、商店重名和用户测试完成前不作为最终结论。

@@ -209,6 +209,13 @@ LFS 用于 PSD / PSB、AI / Clip、Blend / FBX、WAV / FLAC、视频和字体等
 - 本地 Preflight：导入 / 编译、内容校验、EditMode、Android 开发 APK；
 - 两周原型不让远程 CI 配置阻塞玩法，但必须能重复生成真机包。
 
+**已落地（2026-10）**：`tools/ci/Test-Project.ps1` 是上述 Preflight 的最小实现——校验
+`Packages/manifest.json`、用 Unity 自带 Roslyn 静态编译六个运行时程序集（不启动编辑器），
+可选 `-RunEditModeTests` 与 `-BuildAndroid`。路径从脚本位置与 `UNITY_EDITOR` 推导，不写死盘符。
+
+**未落地**：远程 CI（无 `.github`）、PlayMode 自动回归、内容校验器（关卡仍写在 C# 里）。
+本节其余描述属于目标形态。
+
 ### P1
 
 - PR / Windows：编译 → 全内容校验 → EditMode → 短 PlayMode → 平衡 Smoke；

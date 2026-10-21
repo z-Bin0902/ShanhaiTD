@@ -190,7 +190,13 @@ stateDiagram-v2
 
 ## 7. 战斗会话
 
-每次进入关卡创建新的 `BattleSession`：
+> **实现现状（2026-10 核对）**：线上运行的是 `PrototypeBattle`——单类、自持 tick 计数器、以
+> `PrototypeCombatEvent` 作为不可变表现事件。`BattleSession` / `BattleClock` /
+> `BattleCommandQueue` / `BattleEventBuffer` 目前只被测试引用，未接入 `FirstBattleController`。
+> 因此下文的会话树、命令队列与 30 Hz `BattleClock` 属于**目标形态**；在两者合并或删除骨架之前，
+> 修改战斗行为请以 `PrototypeBattle` 为准，不要照本节改代码。
+
+每进入关卡创建一个新的 `BattleSession`：
 
 ```text
 BattleSession

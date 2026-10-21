@@ -96,6 +96,27 @@
 
 验证：批量编译通过；EditMode 71 项（69 过 / 2 因批处理无图形设备忽略 / 0 失败）、PlayMode 6/6 全绿。
 
+## 工程清理记录（2026-10-21）
+
+本次不改变玩法，只处理「代码/仓库状态与文档不一致」的欠债。基线是 P10（tag `p10`）。
+
+| 决策 | 选择 | 原因 | 复核时点 |
+| --- | --- | --- | --- |
+| 版本保护 | 把 09-12 之后积压的 51 个文件按「表现 / 内容 / 外壳」拆成三个语义提交，并打 tag `p10` | 第二关与 P8–P10 全靠工作区保存，无任何版本可回退 | 每个切片完成即提交 |
+| 依赖精简 | 从 `Packages/manifest.json` 移除 13 个包：Unity AI（assistant / inference）、Timeline、Visual Scripting、多人中心、Collab、2D 动画族（animation / aseprite / psdimporter / spriteshape / tilemap / tilemap.extras / tooling） | 代码零引用、工程内无 `.anim`/`.playable`/`.vs`/`.tilemap`/PSD 资产；APK 由 76 MB 涨到 145 MB 与引入 Unity AI 包同期 | 每次出包对比体积 |
+| 保留 URP 与 2D Sprite | URP 17.3 与 `com.unity.2d.sprite` 继续保留 | `UniversalRP.asset` 挂在 QualitySettings，`BattlePaint.shader` 直接 include URP ShaderLibrary，`BattleArtBaker` 依赖 `UnityEditor.U2D.Sprites` | 换渲染管线时 |
+| 背景兜底 | 删除 `BattleBgData.cs` 里 656 KB 的 base64 PNG，改为资源缺失时 `LogError` 并退回程序化底纹 | 二进制进源码污染 diff 与编译输入；兜底会把「美术资源丢失」伪装成正常 | 换背景时 |
+| 重复素材 | 删除 `bg_juanjiao_v2.png`（2.6 MB） | `bg_juanjiao_v3` 已接管全部引用，v2 仅剩注释里的历史名 | 无 |
+| 校验入口 | 新增 `tools/ci/Test-Project.ps1`：manifest 校验 + Unity Roslyn 静态编译六个运行时程序集，可选 EditMode 与 Android 出包 | 文档写了流水线但仓库没有 CI；远程 CI 现阶段收益低于维护成本 | 引入第二名开发者时 |
+| 构建产物归档 | `artifacts/setup`（1.26 GB 安装缓存）与 282 个散落日志移出工作区到 `E:\War_With_Nan_archive` | 仓库体积与「证据」混在一起；只移动不删除 | 换机器时 |
+
+尚未处理（明确留待下一步，不假装已完成）：
+
+- `FirstBattleController` 仍有 4.2k 行、IMGUI 与模型层耦合，拆分需要 Unity 在场跑 PlayMode；
+- 关卡数据仍在 `PrototypeContent.cs`，未迁到 ScriptableObject，也没有内容校验器；
+- `BattleSession` / `BattleClock` 骨架仍未删除，已在 ARCHITECTURE 第 7 章标注为未启用；
+- 无远程 CI、无真机自动回归、无性能基准。
+
 ## 仍需项目负责人确认
 
 - Android 系统版本与是否 Root；

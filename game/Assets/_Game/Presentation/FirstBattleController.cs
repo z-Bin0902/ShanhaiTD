@@ -22,7 +22,7 @@ namespace ShanhaiTD.Presentation
         private const float FooterClearance = 58f;
         private const uint BattleSeed = 0x5A17u;
         private const string BattleBackgroundResource = "Art/Battle/bg_juanjiao_v3";
-        private const string LegacyBattleBackgroundResource = "Art/Battle/bg_juanjiao_v2";
+
 
         private static readonly Color DeepTeal = Hex(0x0B3A3B);
         private static readonly Color DeepTealLight = Hex(0x165052);
@@ -65,7 +65,6 @@ namespace ShanhaiTD.Presentation
         private Texture2D _roundedGoldTexture;
         private Texture2D[] _battleCornerMasks;
         private Texture2D _battleBgTexture;
-        private Texture2D _embeddedBattleBackground;
         private bool _debugBgLogged;
 
         private GUIStyle _titleStyle;
@@ -3830,7 +3829,7 @@ namespace ShanhaiTD.Presentation
         private void LoadBattleBackground(string resource)
         {
             // A new map must not inherit the previous map's art/roads. Resource textures
-            // are Unity-owned; only the embedded fallback is allocated by this controller.
+            // are Unity-owned and are never destroyed by this controller.
             _battleBgTexture = null;
             _debugBgLogged = false;
             if (string.IsNullOrWhiteSpace(resource))
@@ -3838,7 +3837,6 @@ namespace ShanhaiTD.Presentation
 
             try
             {
-                var loadedBackgroundResource = resource;
                 _battleBgTexture = Resources.Load<Texture2D>(resource);
                 if (_battleBgTexture == null)
                 {
@@ -3846,33 +3844,18 @@ namespace ShanhaiTD.Presentation
                     _battleBgTexture = backgroundSprite != null ? backgroundSprite.texture : null;
                 }
 
-                if (_battleBgTexture == null && resource == BattleBackgroundResource)
-                {
-                    _battleBgTexture = Resources.Load<Texture2D>(LegacyBattleBackgroundResource);
-                    loadedBackgroundResource = LegacyBattleBackgroundResource;
-                    if (_battleBgTexture != null)
-                    {
-                        Debug.LogWarning($"[BattleBg] Missing {BattleBackgroundResource}; " +
-                                         $"using legacy {LegacyBattleBackgroundResource}.");
-                    }
-                }
-
                 if (_battleBgTexture != null)
                 {
                     _battleBgTexture.filterMode = FilterMode.Bilinear;
-                    Debug.Log($"[BattleBg] Loaded {loadedBackgroundResource}: " +
+                    Debug.Log($"[BattleBg] Loaded {resource}: " +
                               $"{_battleBgTexture.width}x{_battleBgTexture.height}");
                 }
-                else if (resource == BattleBackgroundResource)
+                else
                 {
-                    if (_embeddedBattleBackground == null)
-                    {
-                        _embeddedBattleBackground = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                        _embeddedBattleBackground.LoadImage(BattleBgData.GetJuanJiaoBg());
-                        _embeddedBattleBackground.filterMode = FilterMode.Bilinear;
-                        _embeddedBattleBackground.Apply(false, true);
-                    }
-                    _battleBgTexture = _embeddedBattleBackground;
+                    // The level still runs on the programmatic wash; surface the missing
+                    // asset instead of silently shipping a stale map.
+                    Debug.LogError($"[BattleBg] Missing background resource '{resource}'. " +
+                                   "The battlefield falls back to the untextured wash.");
                 }
             }
             catch (Exception e)
@@ -4181,7 +4164,6 @@ namespace ShanhaiTD.Presentation
 
         private void OnDestroy()
         {
-            DestroyRuntimeTexture(_embeddedBattleBackground);
             TeardownModelLayer();
             DestroyRuntimeTexture(_whiteTexture);
             DestroyRuntimeTexture(_paperTexture);

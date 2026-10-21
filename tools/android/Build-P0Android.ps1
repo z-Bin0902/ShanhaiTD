@@ -6,19 +6,27 @@ param([switch] $BatchMode)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$workspaceRoot = [System.IO.Path]::GetFullPath('E:\War_With_Nan').TrimEnd('\')
+$workspaceRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')).TrimEnd('\')
 $expectedScriptPath = Join-Path $workspaceRoot 'tools\android\Build-P0Android.ps1'
 $currentScriptPath = [System.IO.Path]::GetFullPath($MyInvocation.MyCommand.Path)
 $commonScriptPath = Join-Path $workspaceRoot 'tools\android\BuildManifest.Common.ps1'
 $projectPath = Join-Path $workspaceRoot 'game'
 $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
-$apkPath = Join-Path $artifactDirectory 'ShanhaiTD-P7-0.0.8.apk'
+
+# 版本身份必须与 game/Assets/_Game/Editor/ProjectBootstrap.cs 的
+# BundleVersion / BundleVersionCode / BuildFileName 保持一致。
+$versionName = '0.0.9-p11'
+$versionCode = '11'
+$apkFileName = 'ShanhaiTD-p11-0.0.9.apk'
+$apkPath = Join-Path $artifactDirectory $apkFileName
 $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $buildLogPath = Join-Path $artifactDirectory 'build-latest.log'
 
 $unityVersion = '6000.3.21f1'
-$unityPath = "C:\Program Files\Unity\Hub\Editor\$unityVersion\Editor\Unity.exe"
-$androidPlayerRoot = "C:\Program Files\Unity\Hub\Editor\$unityVersion\Editor\Data\PlaybackEngines\AndroidPlayer"
+$unityPath = if ($env:UNITY_EDITOR) { $env:UNITY_EDITOR } else {
+    "C:\Program Files\Unity\Hub\Editor\$unityVersion\Editor\Unity.exe"
+}
+$androidPlayerRoot = Join-Path (Split-Path -Parent $unityPath) 'Data\PlaybackEngines\AndroidPlayer'
 $aapt2Path = Join-Path $androidPlayerRoot 'SDK\build-tools\36.0.0\aapt2.exe'
 $apksignerPath = Join-Path $androidPlayerRoot 'SDK\build-tools\36.0.0\apksigner.bat'
 $executeMethod = 'ShanhaiTD.Editor.ProjectBootstrap.BuildAndroidDevelopment'
@@ -100,7 +108,7 @@ function New-BuildManifest {
         status = $Status
         buildTarget = 'Android'
         artifactKind = 'apk'
-        artifactRelativePath = 'artifacts/android/ShanhaiTD-P7-0.0.8.apk'
+        artifactRelativePath = "artifacts/android/$apkFileName"
         apkSha256 = ''
         signingCertificateSha256 = ''
         apkSizeBytes = 0
@@ -138,7 +146,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '工作树存在空白错误，未开始构建。' }
     # Complete deterministic editor normalization BEFORE locking the source identity.
     Invoke-UnityStep -Method 'ShanhaiTD.Editor.ProjectBootstrap.PrepareAndroidBuild' `
-        -LogPath (Join-Path $artifactDirectory 'prepare-p7.log')
+        -LogPath (Join-Path $artifactDirectory 'prepare-build.log')
 
     $sourceState = Get-WorkspaceSourceState -WorkspaceRoot $workspaceRoot
     $buildSourceFingerprint = $sourceState.FingerprintSha256
@@ -153,7 +161,7 @@ try {
     Write-Host '[2/5] 核验 APK 文件与签名...' -ForegroundColor Cyan
     Assert-PlainFile -Path $apkPath -Description 'Android APK'
     if ((Get-Item -LiteralPath $apkPath).LastWriteTimeUtc -lt $buildStartedAt -or
-        (Get-Content -LiteralPath $buildLogPath -Raw) -notmatch '\[Build\] Android development APK created:.*ShanhaiTD-P7-0\.0\.8\.apk') {
+        (Get-Content -LiteralPath $buildLogPath -Raw) -notmatch ('\[Build\] Android development APK created:.*' + [regex]::Escape($apkFileName))) {
         throw '缺少本次新构建的 APK 和成功日志，拒绝复用旧产物。'
     }
     $signatureText = @(Invoke-CheckedNative `
@@ -181,9 +189,9 @@ try {
         throw '新 APK 缺少可核验的包名、版本号或启动 Activity。'
     }
     if ($packageMatch.Groups['package'].Value -ne 'com.shanhaitd.prototype' -or
-        $packageMatch.Groups['name'].Value -ne '0.0.8-p7' -or
-        $packageMatch.Groups['code'].Value -ne '8') {
-        throw "新 APK 身份不正确：$($packageMatch.Value)"
+        $packageMatch.Groups['name'].Value -ne $versionName -or
+        $packageMatch.Groups['code'].Value -ne $versionCode) {
+        throw "新 APK 身份不正确：$($packageMatch.Value)（期望 $versionName / $versionCode）"
     }
 
     Write-Host '[4/5] 计算 APK 与当前源码指纹...' -ForegroundColor Cyan

@@ -6,7 +6,7 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$workspaceRoot = [System.IO.Path]::GetFullPath('E:\War_With_Nan').TrimEnd('\')
+$workspaceRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')).TrimEnd('\')
 $expectedScriptPath = Join-Path $workspaceRoot 'tools\android\Deploy-LatestP0ToDevice.ps1'
 $currentScriptPath = [System.IO.Path]::GetFullPath($MyInvocation.MyCommand.Path)
 $commonScriptPath = Join-Path $workspaceRoot 'tools\android\BuildManifest.Common.ps1'
@@ -14,7 +14,14 @@ $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
 $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $deviceReportPath = Join-Path $artifactDirectory 'device-info-latest.txt'
 
-$unityEditorRoot = 'C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor'
+# 与 ProjectBootstrap.cs 和 Build-P0Android.ps1 保持同一份版本身份。
+$expectedVersionName = '0.0.9-p11'
+$expectedVersionCode = '11'
+$expectedApkRelativePath = 'artifacts/android/ShanhaiTD-p11-0.0.9.apk'
+
+$unityEditorRoot = if ($env:UNITY_EDITOR) { Split-Path -Parent $env:UNITY_EDITOR } else {
+    'C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor'
+}
 $androidPlayerRoot = Join-Path $unityEditorRoot 'Data\PlaybackEngines\AndroidPlayer'
 $adbPath = Join-Path $androidPlayerRoot 'SDK\platform-tools\adb.exe'
 $aapt2Path = Join-Path $androidPlayerRoot 'SDK\build-tools\36.0.0\aapt2.exe'
@@ -199,9 +206,9 @@ try {
     $versionCode = Get-RequiredManifestString -Manifest $manifest -PropertyName 'versionCode'
     $versionName = Get-RequiredManifestString -Manifest $manifest -PropertyName 'versionName'
     $activityName = Get-RequiredManifestString -Manifest $manifest -PropertyName 'launchActivity'
-    if ($packageName -ne 'com.shanhaitd.prototype' -or $versionName -ne '0.0.8-p7' -or
-        $versionCode -ne '8' -or $artifactRelativePath -ne 'artifacts/android/ShanhaiTD-P7-0.0.8.apk') {
-        throw '本轮只允许部署 P7 (0.0.8-p7 / 8)，旧版本不可部署。'
+    if ($packageName -ne 'com.shanhaitd.prototype' -or $versionName -ne $expectedVersionName -or
+        $versionCode -ne $expectedVersionCode -or $artifactRelativePath -ne $expectedApkRelativePath) {
+        throw "本轮只允许部署 $expectedVersionName / $expectedVersionCode（$expectedApkRelativePath），旧版本不可部署。"
     }
     if ($packageName -notmatch '^[A-Za-z0-9_.]+$' -or
         $activityName -notmatch '^[A-Za-z0-9_.$]+$' -or

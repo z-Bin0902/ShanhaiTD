@@ -1,0 +1,74 @@
+# 变更记录
+
+本文件只记录**可验收的节点**：每个条目标明版本身份、包含的内容、验证方式与未完成项。
+详细决策与过程记录仍见 `docs/`；此处不复述设计理由。
+
+版本身份规则：
+
+- 可玩切片的包名固定为 `com.shanhaitd.prototype`，版本形如 `0.0.<code>-p<slice>`；
+- 每次出包含新关卡、新表现层或玩家可见行为变化时，必须递增 `code`；
+- 只有真机整局跑通的包才允许写进「已验证」栏。
+
+---
+
+## [0.0.9-p11] 2026-10-21
+
+工程清理版：不新增玩法，只把「代码/仓库状态与文档不一致」的欠债清掉，并给出一个身份正确、可安装的包。
+
+清理与修复：
+
+- 依赖：`Packages/manifest.json` 移除 13 个零引用包（Unity AI assistant/inference、Timeline、
+  Visual Scripting、多人中心、Collab、2D 动画族 animation/aseprite/psdimporter/spriteshape/
+  tilemap/tilemap.extras/tooling）；URP 与 2D Sprite 因 `UniversalRP.asset`、`BattlePaint.shader`
+  与 `BattleArtBaker` 实际依赖而保留；
+- 体积：同一台机器、同一构建配置（Development + LZ4、IL2CPP/ARM64）下，开发包由 **141.5 MB 降到
+  83.4 MB（−41%）**，差异来自包与素材移除（`bg_juanjiao_v2` 2.6 MB、源码内 656 KB base64 兜底、
+  13 个未使用包的运行时代码与原生库）；
+- 素材：删除 `BattleBgData.cs` 的 base64 兜底与重复背景 `bg_juanjiao_v2.png`；背景资源缺失
+  改为 `LogError` + 程序化底纹，不再伪装成正常加载；
+- 版本：`BundleVersion` 0.0.8-p7 → **0.0.9-p11**，`code` 8 → 11，产物名
+  `ShanhaiTD-p11-0.0.9.apk`；构建/部署脚本的版本断言同步改为单一变量；
+- 工程：`tools/android/Build-P0Android.ps1`、`Deploy-LatestP0ToDevice.ps1` 的工作区与 Unity 路径
+  改为从脚本位置与 `UNITY_EDITOR` 推导，不再写死 `E:\War_With_Nan`；
+- 校验：新增 `tools/ci/Test-Project.ps1`（manifest 校验 + Unity Roslyn 静态编译六个运行时程序集，
+  可选 EditMode / Android 出包）；
+- 归档：`artifacts/setup`（1.26 GB 安装缓存）与 282 个散落日志移出工作区；
+- 版本保护：P8–P10 与第二关的 51 个文件补成三个语义提交，打 tag `p10`。
+
+验证边界：
+
+- 静态编译：`Core / Content / Battle / Meta / Presentation / UI` 全部通过（Unity 自带 Roslyn）；
+- 出包：Unity 6000.3.21f1 批处理构建成功，APK 由构建脚本自身的 `aapt2`/`apksigner` 校验；
+- **未做**：真机安装与整局试玩、EditMode/PlayMode 重跑（本次未改动规则代码，但包与素材变了，
+  测试结论不能直接外推到新包）、中文字体回退画面确认、第二关平衡试玩。
+
+## [p10] 2026-09-27
+
+- 内容：第二关「招摇草坡」接入（双路线、12 塔位、10 波、初始灵材 320），南山地图第 2 节点可玩；
+- 表现：P8 社兵八姿态与柔边接触阴影、P9 四塔底座与三姿态操作者、P10 墨傀 12 姿态与散墨死亡；
+- 音频：运行时合成 11 类战斗音与山风环境声（无第三方音频素材）；
+- 字体：菜单与战斗共用 `ChineseGameFont` 解析链（尚未内置可分发字体）；
+- 存档：`campaign-progress-v1.json` 版本化进度，主档校验失败回退 `.bak`；
+- 验证：EditMode 98 例、PlayMode 27 例通过（`artifacts/test-results/p10-playmode-verified.xml`）；
+- 未完成：真机整局验收、第二关试玩与平衡、字体回退画面检查。
+
+## [p7] 2026-09-12
+
+- 表现管线：`PrototypeBattle` 事件 → `CombatVisualTimeline`（Windup/Release/Flight/Impact）→ `TowerActionRig` + `CombatFeedbackLayer`；
+- 美术：离线烘焙 `EnemyWalkP7` 图集与四塔去人物塔基；
+- 模型工作台：`ModelWorkshop` / `ModelPreview` 场景 / `ModelLayerDiagnostic`；
+- 构建：`tools/android/Build-P0Android.ps1` 源码指纹 + 产物校验，`Deploy-LatestP0ToDevice.ps1` 真机部署；
+- 产物：`artifacts/android/ShanhaiTD-P7-0.0.8.apk`（145 MB，调试签名）；
+- 未完成：真机整局、8 人盲测。
+
+## [p0-p6] 2026-08-10 → 2026-09-06
+
+P0 灰盒到 M6 美术对齐的连续切片：
+
+- M1 外壳（主菜单 / 南山地图 / 战斗 / 结算四页闭环）；
+- M2 统一结算与星级（≥12 两枚、≥18 三枚）；
+- M3 塔三级升级、出售返还 70%、5 类敌人、10 波；
+- M4 首轮平衡（黄金场景：多阵容可通关、单塔必败）；
+- M5 双路径（南线 + 北线）与结算返回修复；
+- M6 手绘背景接入后的塔位重校与 letterbox 对齐；
+- 产物：`ShanhaiTD-P0-0.0.1.apk` → `ShanhaiTD-P6-0.0.7.apk`。
