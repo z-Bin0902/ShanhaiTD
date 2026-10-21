@@ -372,6 +372,58 @@ namespace ShanhaiTD.Tests.EditMode
             }
         }
 
+        [TestCase(TowerArchetype.JiNu)]
+        [TestCase(TowerArchetype.SuiHuo)]
+        [TestCase(TowerArchetype.SiLing)]
+        public void DifferentLengthRoutes_TargetLeastRemainingDistanceNotHighestPercentage(TowerArchetype kind)
+        {
+            var battle = new PrototypeBattle(new PrototypeLevelDefinition(
+                new ContentId("test.exit-priority"), "Routes", "Different route lengths.", 1000, 20,
+                new[]
+                {
+                    new PrototypePath(new ContentId("test.short"), "Short",
+                        new[] { new NormalizedPoint(0.6f, 0.5f), new NormalizedPoint(1f, 0.5f) }),
+                    new PrototypePath(new ContentId("test.long"), "Long",
+                        new[] { new NormalizedPoint(0.4f, 0.5f), new NormalizedPoint(1f, 0.5f) })
+                },
+                new[] { new NormalizedPoint(0.86f, 0.5f) },
+                new[] { new WaveDefinition("Wave", new[] {
+                    new EnemySpawnDefinition(EnemyArchetype.MoKui, 0, 1),
+                    new EnemySpawnDefinition(EnemyArchetype.MoKui, 45, 0) }) },
+                LevelGrid.Continuous));
+            battle.TryStartNextWave();
+            for (var tick = 0; tick < 100; tick++) battle.Tick();
+
+            var onLongRoute = battle.Enemies.Single(enemy => enemy.PathIndex == 1);
+            var onShortRoute = battle.Enemies.Single(enemy => enemy.PathIndex == 0);
+            Assert.That(onLongRoute.PathProgress, Is.GreaterThan(onShortRoute.PathProgress));
+            Assert.That((1 - onShortRoute.PathProgress) * 0.4,
+                Is.LessThan((1 - onLongRoute.PathProgress) * 0.6));
+            Assert.That(battle.TryBuildTower(0, kind), Is.True);
+            battle.ClearCombatEvents();
+            battle.Tick();
+
+            var shot = battle.CombatEvents.Single(cue => cue.Kind == PrototypeCombatEventKind.TowerFired);
+            Assert.That(shot.TargetEntityId, Is.EqualTo(onShortRoute.Id),
+                "Both targets are in range; the one closer to the shared exit must take priority.");
+        }
+
+        [Test]
+        public void EqualRemainingDistance_TargetsLowerEntityIdDeterministically()
+        {
+            var battle = new PrototypeBattle(CreateLevel(startingGold: 80,
+                spawns: new[] { Spawn(EnemyArchetype.MoKui, 0), Spawn(EnemyArchetype.MoKui, 0) }));
+            battle.TryStartNextWave();
+            battle.Tick();
+            Assert.That(battle.Enemies[0].PathProgress, Is.EqualTo(battle.Enemies[1].PathProgress));
+            battle.TryBuildTower(0, TowerArchetype.JiNu);
+            battle.ClearCombatEvents();
+            battle.Tick();
+
+            var shot = battle.CombatEvents.Single(cue => cue.Kind == PrototypeCombatEventKind.TowerFired);
+            Assert.That(shot.TargetEntityId, Is.EqualTo(battle.Enemies[0].Id));
+        }
+
         private static PrototypeBattle CreateSingleTowerBattle(TowerArchetype tower, EnemyArchetype enemy)
         {
             var battle = new PrototypeBattle(CreateLevel(

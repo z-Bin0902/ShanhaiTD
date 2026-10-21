@@ -588,7 +588,9 @@ namespace ShanhaiTD.Content
             IEnumerable<PrototypePath> paths,
             IEnumerable<NormalizedPoint> buildSites,
             IEnumerable<WaveDefinition> waves,
-            LevelGrid grid = null)
+            LevelGrid grid = null,
+            string backgroundResource = null,
+            string tacticalHint = "先择塔落印，再启妖潮")
         {
             if (!id.IsValid)
             {
@@ -689,6 +691,8 @@ namespace ShanhaiTD.Content
             Id = id;
             DisplayName = displayName;
             StoryLine = storyLine;
+            BackgroundResource = backgroundResource;
+            TacticalHint = tacticalHint ?? string.Empty;
             StartingGold = startingGold;
             StartingLives = startingLives;
             _paths = pathCopy.AsReadOnly();
@@ -701,6 +705,11 @@ namespace ShanhaiTD.Content
         public string DisplayName { get; }
 
         public string StoryLine { get; }
+
+        /// <summary>Optional Resources path. No art means the roads/sites use the greybox view.</summary>
+        public string BackgroundResource { get; }
+
+        public string TacticalHint { get; }
 
         public int StartingGold { get; }
 

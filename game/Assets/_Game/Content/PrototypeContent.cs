@@ -2,7 +2,7 @@ using System;
 
 namespace ShanhaiTD.Content
 {
-    /// <summary>Authored data for the first playable tower-defense slice.</summary>
+    /// <summary>Authored battles and the South chapter catalogue.</summary>
     public static class PrototypeContent
     {
         public static PrototypeLevelDefinition CreateLevelOne()
@@ -274,12 +274,168 @@ namespace ShanhaiTD.Content
                 },
                 // The hidden grid remains available for authored blockers and lookup, but
                 // this painted map must keep its pixel-calibrated continuous coordinates.
-                grid: LevelGrid.Continuous);
+                grid: LevelGrid.Continuous,
+                backgroundResource: "Art/Battle/bg_juanjiao_v3",
+                tacticalHint: "守住山门；机弩对空、司灵破甲、燧火清群、社兵拦截。");
+        }
+
+        /// <summary>Second battle: a winding ridge and a short grassy trail share a late choke.</summary>
+        public static PrototypeLevelDefinition CreateLevelTwo()
+        {
+            var ridge = new PrototypePath(
+                new ContentId("path.south-01.zhaoyao-caopo.ridge"), "上路·石脊长径",
+                new[]
+                {
+                    new NormalizedPoint(0.03f, 0.27f),
+                    new NormalizedPoint(0.19f, 0.27f),
+                    new NormalizedPoint(0.30f, 0.20f),
+                    new NormalizedPoint(0.48f, 0.20f),
+                    new NormalizedPoint(0.54f, 0.32f),
+                    new NormalizedPoint(0.44f, 0.43f),
+                    new NormalizedPoint(0.49f, 0.53f),
+                    new NormalizedPoint(0.63f, 0.52f),
+                    new NormalizedPoint(0.71f, 0.41f),
+                    new NormalizedPoint(0.80f, 0.45f),
+                    new NormalizedPoint(0.79f, 0.59f),
+                    new NormalizedPoint(0.88f, 0.57f),
+                    new NormalizedPoint(0.95f, 0.49f)
+                });
+            var trail = new PrototypePath(
+                new ContentId("path.south-01.zhaoyao-caopo.trail"), "下路·草坡短径",
+                new[]
+                {
+                    new NormalizedPoint(0.03f, 0.77f),
+                    new NormalizedPoint(0.20f, 0.77f),
+                    new NormalizedPoint(0.32f, 0.66f),
+                    new NormalizedPoint(0.45f, 0.68f),
+                    new NormalizedPoint(0.56f, 0.76f),
+                    new NormalizedPoint(0.68f, 0.72f),
+                    new NormalizedPoint(0.79f, 0.59f),
+                    new NormalizedPoint(0.88f, 0.57f),
+                    new NormalizedPoint(0.95f, 0.49f)
+                });
+
+            return new PrototypeLevelDefinition(
+                new ContentId("level.south-01.zhaoyao-caopo"), "招摇草坡",
+                "村民循草坡短径撤往迷榖林，官图却将此路抹去。岑青留下一行校记：路仍有人行，不能只信卷上墨线。",
+                startingGold: 320, startingLives: 20,
+                paths: new[] { ridge, trail },
+                buildSites: new[]
+                {
+                    new NormalizedPoint(0.19f, 0.38f),
+                    new NormalizedPoint(0.32f, 0.31f),
+                    new NormalizedPoint(0.47f, 0.32f),
+                    new NormalizedPoint(0.62f, 0.34f),
+                    new NormalizedPoint(0.55f, 0.43f),
+                    new NormalizedPoint(0.72f, 0.51f),
+                    new NormalizedPoint(0.19f, 0.64f),
+                    new NormalizedPoint(0.35f, 0.77f),
+                    new NormalizedPoint(0.45f, 0.59f),
+                    new NormalizedPoint(0.59f, 0.64f),
+                    new NormalizedPoint(0.74f, 0.77f),
+                    new NormalizedPoint(0.86f, 0.70f)
+                },
+                waves: new[]
+                {
+                    new WaveDefinition("一·草间足迹",
+                        Repeated(EnemyArchetype.ShanZao, 8, 26, 1), fixedSupply: 24),
+                    new WaveDefinition("二·石脊墨影", new[]
+                    {
+                        Spawn(EnemyArchetype.MoKui, 0, 0), Spawn(EnemyArchetype.MoKui, 16, 0),
+                        Spawn(EnemyArchetype.MoKui, 16, 0), Spawn(EnemyArchetype.MoKui, 16, 0),
+                        Spawn(EnemyArchetype.ShanZao, 18, 1), Spawn(EnemyArchetype.MoKui, 14, 0),
+                        Spawn(EnemyArchetype.ShanZao, 18, 1), Spawn(EnemyArchetype.MoKui, 14, 0),
+                        Spawn(EnemyArchetype.MoKui, 16, 0), Spawn(EnemyArchetype.MoKui, 16, 0)
+                    }, fixedSupply: 28),
+                    new WaveDefinition("三·短径急行", new[]
+                    {
+                        Spawn(EnemyArchetype.JiYuan, 0, 1), Spawn(EnemyArchetype.ShanZao, 20, 1),
+                        Spawn(EnemyArchetype.JiYuan, 20, 1), Spawn(EnemyArchetype.ShanZao, 18, 1),
+                        Spawn(EnemyArchetype.MoKui, 18, 0), Spawn(EnemyArchetype.JiYuan, 18, 1),
+                        Spawn(EnemyArchetype.MoKui, 16, 0), Spawn(EnemyArchetype.JiYuan, 20, 1),
+                        Spawn(EnemyArchetype.ShanZao, 18, 1), Spawn(EnemyArchetype.JiYuan, 20, 1)
+                    }, fixedSupply: 32),
+                    new WaveDefinition("四·甲过石脊", new[]
+                    {
+                        Spawn(EnemyArchetype.JiaXiao, 0, 0), Spawn(EnemyArchetype.MoKui, 18, 0),
+                        Spawn(EnemyArchetype.MoKui, 16, 0), Spawn(EnemyArchetype.JiaXiao, 30, 0),
+                        Spawn(EnemyArchetype.ShanZao, 18, 1), Spawn(EnemyArchetype.JiYuan, 18, 1),
+                        Spawn(EnemyArchetype.JiaXiao, 30, 0), Spawn(EnemyArchetype.MoKui, 16, 0),
+                        Spawn(EnemyArchetype.ShanZao, 18, 1), Spawn(EnemyArchetype.MoKui, 16, 0)
+                    }, fixedSupply: 34),
+                    new WaveDefinition("五·鸦越草坡", new[]
+                    {
+                        Spawn(EnemyArchetype.MoYa, 0, 1), Spawn(EnemyArchetype.MoYa, 18, 1),
+                        Spawn(EnemyArchetype.MoKui, 14, 0), Spawn(EnemyArchetype.MoYa, 18, 0),
+                        Spawn(EnemyArchetype.JiYuan, 16, 1), Spawn(EnemyArchetype.MoYa, 18, 1),
+                        Spawn(EnemyArchetype.MoYa, 18, 0), Spawn(EnemyArchetype.ShanZao, 16, 1),
+                        Spawn(EnemyArchetype.MoYa, 18, 1), Spawn(EnemyArchetype.MoYa, 18, 0),
+                        Spawn(EnemyArchetype.JiYuan, 16, 1), Spawn(EnemyArchetype.MoYa, 18, 1)
+                    }, fixedSupply: 36),
+                    new WaveDefinition("六·上重下疾", new[]
+                    {
+                        Spawn(EnemyArchetype.JiaXiao, 0, 0), Spawn(EnemyArchetype.JiYuan, 16, 1),
+                        Spawn(EnemyArchetype.ShanZao, 14, 1), Spawn(EnemyArchetype.MoKui, 14, 0),
+                        Spawn(EnemyArchetype.JiaXiao, 26, 0), Spawn(EnemyArchetype.JiYuan, 16, 1),
+                        Spawn(EnemyArchetype.JiYuan, 16, 1), Spawn(EnemyArchetype.MoKui, 14, 0),
+                        Spawn(EnemyArchetype.JiaXiao, 26, 0), Spawn(EnemyArchetype.ShanZao, 14, 1),
+                        Spawn(EnemyArchetype.JiYuan, 16, 1), Spawn(EnemyArchetype.MoKui, 14, 0),
+                        Spawn(EnemyArchetype.JiYuan, 16, 1), Spawn(EnemyArchetype.ShanZao, 14, 1)
+                    }, fixedSupply: 40),
+                    // Reverse the roles: blindly following the previous wave's layout is risky.
+                    new WaveDefinition("七·墨潮换径", new[]
+                    {
+                        Spawn(EnemyArchetype.JiaXiao, 0, 1), Spawn(EnemyArchetype.JiYuan, 16, 0),
+                        Spawn(EnemyArchetype.MoKui, 14, 1), Spawn(EnemyArchetype.MoYa, 18, 0),
+                        Spawn(EnemyArchetype.JiaXiao, 26, 1), Spawn(EnemyArchetype.JiYuan, 16, 0),
+                        Spawn(EnemyArchetype.JiYuan, 16, 0), Spawn(EnemyArchetype.MoKui, 14, 1),
+                        Spawn(EnemyArchetype.JiaXiao, 26, 1), Spawn(EnemyArchetype.MoYa, 18, 0),
+                        Spawn(EnemyArchetype.JiYuan, 16, 0), Spawn(EnemyArchetype.MoKui, 14, 1),
+                        Spawn(EnemyArchetype.MoYa, 18, 0), Spawn(EnemyArchetype.ShanZao, 14, 1)
+                    }, fixedSupply: 44),
+                    new WaveDefinition("八·密影合流", new[]
+                    {
+                        Spawn(EnemyArchetype.JiaXiao, 0, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.MoKui, 12, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.ShanZao, 12, 0), Spawn(EnemyArchetype.JiaXiao, 24, 1),
+                        Spawn(EnemyArchetype.MoKui, 12, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.ShanZao, 12, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.JiaXiao, 24, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.MoKui, 12, 0), Spawn(EnemyArchetype.ShanZao, 12, 1),
+                        Spawn(EnemyArchetype.JiYuan, 14, 0), Spawn(EnemyArchetype.MoKui, 12, 1)
+                    }, fixedSupply: 46),
+                    new WaveDefinition("九·风急羽乱", new[]
+                    {
+                        Spawn(EnemyArchetype.MoYa, 0, 1), Spawn(EnemyArchetype.JiYuan, 14, 0),
+                        Spawn(EnemyArchetype.MoYa, 14, 0), Spawn(EnemyArchetype.JiYuan, 14, 1),
+                        Spawn(EnemyArchetype.MoYa, 14, 1), Spawn(EnemyArchetype.JiaXiao, 24, 0),
+                        Spawn(EnemyArchetype.MoYa, 14, 0), Spawn(EnemyArchetype.JiYuan, 14, 1),
+                        Spawn(EnemyArchetype.MoYa, 14, 1), Spawn(EnemyArchetype.JiYuan, 14, 0),
+                        Spawn(EnemyArchetype.JiaXiao, 24, 1), Spawn(EnemyArchetype.MoYa, 14, 0),
+                        Spawn(EnemyArchetype.JiYuan, 14, 1), Spawn(EnemyArchetype.MoYa, 14, 1),
+                        Spawn(EnemyArchetype.JiYuan, 14, 0), Spawn(EnemyArchetype.MoYa, 14, 0)
+                    }, fixedSupply: 50),
+                    new WaveDefinition("十·留路于卷", new[]
+                    {
+                        Spawn(EnemyArchetype.JiaXiao, 0, 0), Spawn(EnemyArchetype.MoKui, 12, 1),
+                        Spawn(EnemyArchetype.MoYa, 14, 0), Spawn(EnemyArchetype.JiYuan, 14, 1),
+                        Spawn(EnemyArchetype.JiaXiao, 22, 1), Spawn(EnemyArchetype.MoKui, 12, 0),
+                        Spawn(EnemyArchetype.ShanZao, 12, 1), Spawn(EnemyArchetype.MoYa, 14, 1),
+                        Spawn(EnemyArchetype.JiYuan, 14, 0), Spawn(EnemyArchetype.JiaXiao, 22, 0),
+                        Spawn(EnemyArchetype.MoKui, 12, 1), Spawn(EnemyArchetype.MoYa, 14, 0),
+                        Spawn(EnemyArchetype.ShanZao, 12, 0), Spawn(EnemyArchetype.JiYuan, 14, 1),
+                        Spawn(EnemyArchetype.JiaXiao, 22, 1), Spawn(EnemyArchetype.MoKui, 12, 0),
+                        Spawn(EnemyArchetype.MoYa, 14, 1), Spawn(EnemyArchetype.JiYuan, 14, 0),
+                        Spawn(EnemyArchetype.MoKui, 12, 1), Spawn(EnemyArchetype.JiYuan, 14, 1)
+                    }, fixedSupply: 54)
+                },
+                grid: LevelGrid.Continuous,
+                tacticalHint: "下路短、上路曲折；第七波重甲换至下路，留意波前敌情。");
         }
 
         /// <summary>
-        /// First-chapter catalogue for the campaign map. Only the first node is playable
-        /// in this build; the rest are locked previews that must never fabricate empty
+        /// First-chapter catalogue for the campaign map. The first two nodes are playable
+        /// in this build; the rest are previews that must never fabricate empty
         /// paths or fake waves.
         /// </summary>
         public static CampaignChapterDefinition CreateSouthChapterCatalog()
@@ -296,7 +452,7 @@ namespace ShanhaiTD.Content
                     new CampaignNodeDefinition(new ContentId("level.south-01.juanjiao-yi"), "卷角驿",
                         new NormalizedPoint(0.253f, 0.825f), order: 1, isPlayable: true),
                     new CampaignNodeDefinition(new ContentId("level.south-01.zhaoyao-caopo"), "招摇草坡",
-                        new NormalizedPoint(0.208f, 0.489f), order: 2, isPlayable: false),
+                        new NormalizedPoint(0.208f, 0.489f), order: 2, isPlayable: true),
                     new CampaignNodeDefinition(new ContentId("level.south-01.migu-lin"), "迷榖林",
                         new NormalizedPoint(0.471f, 0.590f), order: 3, isPlayable: false),
                     new CampaignNodeDefinition(new ContentId("level.south-01.niuyang-shuikou"), "杻阳水口",
@@ -312,7 +468,7 @@ namespace ShanhaiTD.Content
 
         /// <summary>
         /// Returns the authored battle for a level id, or false when the current build
-        /// offers no playable content for it. Locked catalogue nodes always fail here.
+        /// offers no playable content for it. Player unlock state is checked by the flow.
         /// </summary>
         public static bool TryCreateLevel(ContentId levelId, out PrototypeLevelDefinition level)
         {
@@ -322,8 +478,24 @@ namespace ShanhaiTD.Content
                 return true;
             }
 
+            if (levelId == new ContentId("level.south-01.zhaoyao-caopo"))
+            {
+                level = CreateLevelTwo();
+                return true;
+            }
+
             level = null;
             return false;
+        }
+
+        public static string GetCampaignLevelTitle(ContentId levelId)
+        {
+            foreach (var node in CreateSouthChapterCatalog().Nodes)
+            {
+                if (node.LevelId == levelId)
+                    return $"第{node.Order}关 · {node.DisplayName}";
+            }
+            return levelId.Value;
         }
 
         public static TowerDefinition GetTowerDefinition(TowerArchetype kind)

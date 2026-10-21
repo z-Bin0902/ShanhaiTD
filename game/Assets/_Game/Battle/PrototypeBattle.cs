@@ -892,9 +892,7 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                if (best == null
-                    || candidate.PathProgress > best.PathProgress
-                    || (candidate.PathProgress.Equals(best.PathProgress) && candidate.Id.CompareTo(best.Id) < 0))
+                if (HasExitPriority(candidate, best))
                 {
                     best = candidate;
                 }
@@ -1063,15 +1061,26 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                if (best == null
-                    || candidate.PathProgress > best.PathProgress
-                    || (candidate.PathProgress.Equals(best.PathProgress) && candidate.Id.CompareTo(best.Id) < 0))
+                if (HasExitPriority(candidate, best))
                 {
                     best = candidate;
                 }
             }
 
             return best;
+        }
+
+        private bool HasExitPriority(PrototypeEnemyState candidate, PrototypeEnemyState current)
+        {
+            if (current == null) return true;
+
+            // Route percentages cannot be compared across roads of different lengths.
+            // Use the authoritative travelled distance, not its rounded display fraction.
+            var candidateRemaining = _pathLengths[candidate.PathIndex] - candidate.TravelledDistance;
+            var currentRemaining = _pathLengths[current.PathIndex] - current.TravelledDistance;
+            var difference = candidateRemaining - currentRemaining;
+            return difference < -DistanceEpsilon
+                || (Math.Abs(difference) <= DistanceEpsilon && candidate.Id.CompareTo(current.Id) < 0);
         }
 
         private void ApplySplashDamage(

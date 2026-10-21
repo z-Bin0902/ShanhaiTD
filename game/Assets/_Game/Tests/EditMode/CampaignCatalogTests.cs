@@ -19,18 +19,20 @@ namespace ShanhaiTD.Tests.EditMode
         }
 
         [Test]
-        public void SouthChapter_OnlyTheFirstNodeIsPlayable()
+        public void SouthChapter_FirstTwoNodesArePlayable()
         {
             var chapter = PrototypeContent.CreateSouthChapterCatalog();
             var playable = chapter.Nodes.Where(node => node.IsPlayable).ToList();
 
-            Assert.That(playable.Count, Is.EqualTo(1));
+            Assert.That(playable.Count, Is.EqualTo(2));
             Assert.That(playable[0].LevelId, Is.EqualTo(new ContentId("level.south-01.juanjiao-yi")));
             Assert.That(playable[0].DisplayName, Is.EqualTo("卷角驿"));
+            Assert.That(playable[1].LevelId, Is.EqualTo(new ContentId("level.south-01.zhaoyao-caopo")));
+            Assert.That(playable[1].DisplayName, Is.EqualTo("招摇草坡"));
         }
 
         [Test]
-        public void TryCreateLevel_ResolvesOnlyThePlayableNode()
+        public void TryCreateLevel_ResolvesOnlyPlayableNodes()
         {
             var chapter = PrototypeContent.CreateSouthChapterCatalog();
 
