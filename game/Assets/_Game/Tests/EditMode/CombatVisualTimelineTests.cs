@@ -234,7 +234,7 @@ namespace ShanhaiTD.Tests.EditMode
         private static PrototypeCombatEvent Cue(PrototypeCombatEventKind cue, TowerArchetype? tower,
             int tick, int site, ulong id, ulong sourceId = 0) => (PrototypeCombatEvent)Activator.CreateInstance(
                 typeof(PrototypeCombatEvent), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, new object[] { cue, tick, new EntityId(sourceId), new EntityId(id), site, tower,
+                null, new object[] { cue, tick, sourceId == 0 ? EntityId.None : new EntityId(sourceId), new EntityId(id), site, tower,
                     new NormalizedPoint(0.2f, 0.5f), new NormalizedPoint(0.4f, 0.5f), 10, 0.3f, 0.1f }, null);
     }
 }
