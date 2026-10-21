@@ -78,7 +78,7 @@
 - 版本化本地存档：`CampaignProgressStore` / `CampaignPersistenceController` 落地，进度不再仅存于会话内。
 - 模型工作台：`ModelWorkshop` / ModelPreview 场景 / `ModelLayerDiagnostic`，配套单位建模规格书 `docs/MODEL_BRIEFS.zh-CN.md`。
 - 构建与部署脚本化：`tools/android/Build-P0Android.ps1`（源码指纹锁定 + 产物校验）与 `Deploy-LatestP0ToDevice.ps1`；P7 身份 `com.shanhaitd.prototype` / `0.0.8-p7` / code 8。
-- 状态：P7 APK 已构建（2026-09-06）；真机部署验收与 8 人盲测待完成。
+- 状态：P7 APK 已构建（文件时间戳 2026-09-12，141.5 MB，调试签名；已被 0.0.9-p11 取代）；真机部署验收与 8 人盲测仍未完成。
 
 ## 当前优先项：P8 战斗视觉打磨（2026-09-27）
 
