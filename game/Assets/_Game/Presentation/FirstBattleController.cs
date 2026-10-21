@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using ShanhaiTD.Battle;
 using ShanhaiTD.Content;
 using ShanhaiTD.Core;
@@ -66,6 +67,7 @@ namespace ShanhaiTD.Presentation
         private Texture2D[] _battleCornerMasks;
         private Texture2D _battleBgTexture;
         private bool _debugBgLogged;
+        private bool _layoutLogged;
 
         private GUIStyle _titleStyle;
         private GUIStyle _inkTitleStyle;
@@ -73,6 +75,7 @@ namespace ShanhaiTD.Presentation
         private GUIStyle _hudStrongStyle;
         private GUIStyle _bodyStyle;
         private GUIStyle _bodyCenteredStyle;
+        private GUIStyle _storyStyle;
         private GUIStyle _smallStyle;
         private GUIStyle _smallLightStyle;
         private GUIStyle _buttonStyle;
@@ -381,6 +384,13 @@ namespace ShanhaiTD.Presentation
             var battleViewportRect = ComputeBattleViewportRect();
             var mapRect = ComputeMapProjectionRect(battleViewportRect);
 
+            if (!_layoutLogged)
+            {
+                _layoutLogged = true;
+                LogInput($"layout {Screen.width}x{Screen.height} safe={safe} scale={scale:F2} " +
+                         $"map={mapRect} sites={_level.BuildSites.Count}");
+            }
+
             // Both the empty-site picker and the built-tower panel occupy this rectangle.
             // Mask it in either state so invisible map-site buttons cannot steal its clicks.
             _activeTowerPanelRect = _selectedSiteIndex >= 0
@@ -418,9 +428,9 @@ namespace ShanhaiTD.Presentation
                 DrawStoryCard(safe, scale);
             }
 
-            // Let all real controls consume MouseDown first. Any remaining press on plain
-            // battlefield ground closes the tower selection and its range overlay.
-            HandleBattlefieldBlankClick(battleViewportRect, mapRect, hudRect, scale);
+            // Site selection and blank-click dismissal run last, so any control drawn above
+            // (HUD, tower panel, story card) consumes the release first.
+            HandleBattlefieldPointer(battleViewportRect, mapRect, hudRect, scale);
         }
 
         private void DrawBackgroundWash(Rect safe, float scale)
@@ -812,7 +822,6 @@ namespace ShanhaiTD.Presentation
             for (var siteIndex = 0; siteIndex < _level.BuildSites.Count; siteIndex++)
             {
                 var center = MapPoint(_level.BuildSites[siteIndex], rect);
-                var hitRect = BuildSiteHitRect(center, scale);
                 var selected = siteIndex == _selectedSiteIndex;
 
                 if (TryGetTowerAt(siteIndex, out var tower))
@@ -876,43 +885,68 @@ namespace ShanhaiTD.Presentation
                             60f * scale, 60f * scale), "+", _towerGlyphStyle);
                     }
                 }
-
-                if (!_activeTowerPanelRect.Overlaps(hitRect) && GUI.Button(hitRect, GUIContent.none, GUIStyle.none))
-                {
-                    _selectedSiteIndex = _selectedSiteIndex == siteIndex ? -1 : siteIndex;
-                }
             }
         }
 
-        private void HandleBattlefieldBlankClick(Rect battleViewportRect, Rect mapRect, Rect hudRect, float scale)
+        private void HandleBattlefieldPointer(Rect battleViewportRect, Rect mapRect, Rect hudRect, float scale)
         {
             var currentEvent = Event.current;
-            if (_selectedSiteIndex < 0 || _showStory || _paused || currentEvent == null ||
-                currentEvent.type != EventType.MouseDown || !battleViewportRect.Contains(currentEvent.mousePosition) ||
-                hudRect.Contains(currentEvent.mousePosition) ||
-                _activeTowerPanelRect.Contains(currentEvent.mousePosition))
+            if (currentEvent == null || currentEvent.type != EventType.MouseUp || currentEvent.button != 0 ||
+                _showStory || _paused || _level == null)
             {
                 return;
             }
 
-            for (var siteIndex = 0; siteIndex < _level.BuildSites.Count; siteIndex++)
+            var pointer = currentEvent.mousePosition;
+            if (!battleViewportRect.Contains(pointer) || hudRect.Contains(pointer) ||
+                _activeTowerPanelRect.Contains(pointer))
             {
-                var center = MapPoint(_level.BuildSites[siteIndex], mapRect);
-                if (BuildSiteHitRect(center, scale).Contains(currentEvent.mousePosition))
+                return;
+            }
+
+            var hitRadius = SiteHitRadius * scale;
+            var nearestIndex = -1;
+            var nearestDistance = float.MaxValue;
+            var sites = _level.BuildSites;
+            for (var siteIndex = 0; siteIndex < sites.Count; siteIndex++)
+            {
+                var center = MapPoint(sites[siteIndex], mapRect);
+                var distance = Vector2.Distance(pointer, center);
+                if (distance < nearestDistance)
                 {
-                    return;
+                    nearestDistance = distance;
+                    nearestIndex = siteIndex;
                 }
             }
 
-            _selectedSiteIndex = -1;
-            currentEvent.Use();
+            if (nearestDistance > hitRadius)
+            {
+                nearestIndex = -1;
+            }
+
+            LogInput($"click {pointer.x:F0},{pointer.y:F0} nearest={nearestIndex} " +
+                     $"d={nearestDistance:F0} radius={hitRadius:F0} selected={_selectedSiteIndex}");
+
+            if (nearestIndex >= 0)
+            {
+                _selectedSiteIndex = _selectedSiteIndex == nearestIndex ? -1 : nearestIndex;
+                currentEvent.Use();
+                return;
+            }
+
+            if (_selectedSiteIndex >= 0)
+            {
+                _selectedSiteIndex = -1;
+                currentEvent.Use();
+            }
         }
 
-        private static Rect BuildSiteHitRect(Vector2 center, float scale)
-        {
-            var hitSize = 82f * scale;
-            return new Rect(center.x - hitSize * 0.5f, center.y - hitSize * 0.5f, hitSize, hitSize);
-        }
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private static void LogInput(string message) => Debug.Log("[Input] " + message);
+
+        /// <summary>Half-width of the site hit radius, in reference pixels (touch is imprecise).</summary>
+        private const float SiteHitRadius = 66f;
 
         private void DrawTowerPicker(Rect fieldRect, float scale)
         {
@@ -941,7 +975,9 @@ namespace ShanhaiTD.Presentation
                 DrawTowerChoiceArt(choiceRect, kind, definition.DisplayName, definition.Cost, affordable, scale);
                 if (clicked)
                 {
-                    if (_battle.TryBuildTower(_selectedSiteIndex, kind))
+                    var built = _battle.TryBuildTower(_selectedSiteIndex, kind);
+                    LogInput($"picker {kind} on site {_selectedSiteIndex} built={built} gold={_battle.Gold}");
+                    if (built)
                     {
                         CelebrateConstruction(_selectedSiteIndex, false);
                         ShowNotice($"{definition.DisplayName} 已落印");
@@ -1053,10 +1089,13 @@ namespace ShanhaiTD.Presentation
             GUI.Label(new Rect(card.x + 142f * scale, card.y + 88f * scale,
                 card.width - 190f * scale, 35f * scale), "第一章 · 青丘失字", _smallStyle);
 
-            GUI.Label(new Rect(card.x + 54f * scale, card.y + 135f * scale,
-                card.width - 108f * scale, 100f * scale), _level.StoryLine, _bodyCenteredStyle);
-            GUI.Label(new Rect(card.x + 54f * scale, card.y + 242f * scale,
-                card.width - 108f * scale, 62f * scale), _level.TacticalHint, _smallStyle);
+            var storyRect = new Rect(card.x + 54f * scale, card.y + 133f * scale,
+                card.width - 108f * scale, 108f * scale);
+            var storyFontSize = Mathf.Max(12, Mathf.RoundToInt(26f * scale));
+            var storyCharsPerLine = ChineseTextLayout.CharsPerLine(storyRect.width, storyFontSize);
+            GUI.Label(storyRect, ChineseTextLayout.WrapLines(_level.StoryLine, storyCharsPerLine), _storyStyle);
+            GUI.Label(new Rect(card.x + 54f * scale, card.y + 244f * scale,
+                card.width - 108f * scale, 60f * scale), _level.TacticalHint, _smallStyle);
 
             var buttonRect = new Rect(card.center.x - 125f * scale, card.yMax - 91f * scale,
                 250f * scale, 54f * scale);
@@ -3605,6 +3644,7 @@ namespace ShanhaiTD.Presentation
             _selectedSiteIndex = -1;
             _showStory = showStory;
             _notice = string.Empty;
+            _layoutLogged = false;
             _lastTowerCooldowns = new int[_level.BuildSites.Count];
             _attackFlashUntil = new double[_level.BuildSites.Count];
             for (var i = 0; i < _lastTowerCooldowns.Length; i++)
@@ -4052,6 +4092,12 @@ namespace ShanhaiTD.Presentation
             _hudStrongStyle = LabelStyle(font, Mathf.RoundToInt(22f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleLeft);
             _bodyStyle = LabelStyle(font, Mathf.RoundToInt(29f * scale), Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
             _bodyCenteredStyle = LabelStyle(font, Mathf.RoundToInt(31f * scale), Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // Story prose is hard-wrapped by WrapCjk, so the style must not wrap on its own:
+            // IMGUI's wrap measures CJK bold glyphs narrower than they render and lets a
+            // centred line bleed outside the card on wide screens.
+            _storyStyle = LabelStyle(font, Mathf.RoundToInt(26f * scale), Ink, FontStyle.Normal, TextAnchor.MiddleCenter);
+            _storyStyle.wordWrap = false;
+            _storyStyle.clipping = TextClipping.Clip;
             _smallStyle = LabelStyle(font, Mathf.RoundToInt(18f * scale), MutedInk, FontStyle.Normal, TextAnchor.MiddleCenter);
             _smallLightStyle = LabelStyle(font, Mathf.RoundToInt(16f * scale), new Color(Paper.r, Paper.g, Paper.b, 0.72f), FontStyle.Normal, TextAnchor.MiddleLeft);
             _enemyStyle = LabelStyle(font, Mathf.RoundToInt(20f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleCenter);

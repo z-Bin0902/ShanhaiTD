@@ -417,7 +417,8 @@ namespace ShanhaiTD.UI
             }
 
             _cardTitle.text = $"第{node.Order}关 · {node.DisplayName}";
-            _cardStory.text = level.StoryLine;
+            _cardStory.text = ShanhaiTD.Presentation.ChineseTextLayout.WrapLines(
+                level.StoryLine, ShanhaiTD.Presentation.ChineseTextLayout.CharsPerLine(600f, 26));
             _cardEnemies.text = "当前敌情：" + BuildEnemyPreview(level);
             _dim.SetActive(true);
             _levelCard.gameObject.SetActive(true);
@@ -454,7 +455,12 @@ namespace ShanhaiTD.UI
 
             _cardStory = ShellUiFactory.CreateText(
                 _levelCard, "CardStory", string.Empty, 26, ShellUiFactory.Ink, TextAnchor.MiddleCenter);
-            ShellUiFactory.Place(_cardStory.rectTransform, new Vector2(0f, 46f), new Vector2(600f, 90f));
+            // Story lines are ~40 CJK characters. uGUI's own wrapping puts the trailing
+            // punctuation at the start of the next line, and without wrapping the centred
+            // text runs outside the card; wrap explicitly and keep the style unwrapped.
+            _cardStory.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _cardStory.verticalOverflow = VerticalWrapMode.Overflow;
+            ShellUiFactory.Place(_cardStory.rectTransform, new Vector2(0f, 44f), new Vector2(600f, 96f));
 
             _cardEnemies = ShellUiFactory.CreateText(
                 _levelCard, "CardEnemies", string.Empty, 24, ShellUiFactory.MutedInk, TextAnchor.MiddleCenter);

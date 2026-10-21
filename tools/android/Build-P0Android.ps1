@@ -1,7 +1,10 @@
 #Requires -Version 5.1
 
 [CmdletBinding()]
-param([switch] $BatchMode)
+param(
+    [switch] $BatchMode,
+    [switch] $Incremental
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -15,9 +18,9 @@ $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
 
 # 版本身份必须与 game/Assets/_Game/Editor/ProjectBootstrap.cs 的
 # BundleVersion / BundleVersionCode / BuildFileName 保持一致。
-$versionName = '0.0.9-p11'
-$versionCode = '11'
-$apkFileName = 'ShanhaiTD-p11-0.0.9.apk'
+$versionName = '0.0.9-p12'
+$versionCode = '12'
+$apkFileName = 'ShanhaiTD-p12-0.0.9.apk'
 $apkPath = Join-Path $artifactDirectory $apkFileName
 $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $buildLogPath = Join-Path $artifactDirectory 'build-latest.log'
@@ -144,6 +147,18 @@ try {
     $env:JAVA_HOME = Join-Path $androidPlayerRoot 'OpenJDK'
     & git -C $workspaceRoot diff --check
     if ($LASTEXITCODE -ne 0) { throw '工作树存在空白错误，未开始构建。' }
+
+    # Unity 6.3's incremental Gradle step can pack data.unity3d twice, which turns an
+    # 83 MB development APK into 130 MB without changing a single asset. Start from a
+    # clean Gradle project unless the caller explicitly accepts an incremental build.
+    if (-not $Incremental) {
+        $gradleProject = Join-Path $projectPath 'Library\Bee\Android\Prj\IL2CPP\Gradle'
+        if (Test-Path -LiteralPath $gradleProject) {
+            Write-Host '[0/5] 清理 Gradle 中间工程（避免重复打包 data.unity3d）...' -ForegroundColor Cyan
+            Remove-Item -LiteralPath $gradleProject -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     # Complete deterministic editor normalization BEFORE locking the source identity.
     Invoke-UnityStep -Method 'ShanhaiTD.Editor.ProjectBootstrap.PrepareAndroidBuild' `
         -LogPath (Join-Path $artifactDirectory 'prepare-build.log')
