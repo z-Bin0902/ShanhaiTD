@@ -54,6 +54,10 @@ namespace ShanhaiTD.Tests.PlayMode
             yield return null;
             Assert.That(flow.State, Is.EqualTo(AppFlowState.CampaignMap), "Back button must return to the map.");
             Assert.That(battle.enabled, Is.False, "Battle must be stopped after returning.");
+            flow.ShowMainMenu();
+            var scrollCount = GameObject.Find("ScrollCount").GetComponent<Text>();
+            Assert.That(scrollCount.text, Is.EqualTo("卷印  " +
+                CampaignProgressStore.CalculateTotalStars(flow.Progress, PrototypeContent.CreateSouthChapterCatalog())));
         }
 
         [UnityTest]

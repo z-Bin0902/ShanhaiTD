@@ -103,9 +103,10 @@ namespace ShanhaiTD.Tests.PlayMode
                 yield return null; yield return null;
                 var currentMeshes = Resources.FindObjectsOfTypeAll<Mesh>().Count(m =>
                     m.name.StartsWith("Tower Rig") || m.name.StartsWith("Shared Disc") ||
-                    m.name.StartsWith("Guard") || m.name.Contains("Portrait_") || m.name.StartsWith("Battle Ground"));
+                    m.name.StartsWith("Guard") || m.name.StartsWith("P9 Crew Pose") || m.name.Contains("Portrait_") || m.name.StartsWith("Battle Ground"));
                 var currentTextureBytes = Resources.FindObjectsOfTypeAll<Texture>().Where(t =>
-                    t.name.Contains("EnemyWalkP7") || t.name.Contains("tower_") || t.name == "Battle Model RT")
+                    t.name.Contains("EnemyWalkP7") || t.name == "enemy_mokui_p10" ||
+                    t.name.Contains("tower_") || t.name == "Battle Model RT")
                     .Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
                 if (cycle == 0) { meshCount = currentMeshes; textureBytes = currentTextureBytes; }
                 else
@@ -159,7 +160,7 @@ namespace ShanhaiTD.Tests.PlayMode
             {
                 fx.SpawnProjectile(Vector3.zero, Vector3.one, CombatFeedbackLayer.ProjectileStyle.Arrow,
                     Color.white, target: target.transform);
-                Assert.That(fx.ActiveCount, Is.EqualTo(1));
+                Assert.That(fx.ActiveCount, Is.EqualTo(5), "Projectile, three trail samples and muzzle flash.");
                 Object.Destroy(target); yield return null;
                 Assert.DoesNotThrow(() => fx.Tick(0.1f));
                 fx.Tick(1f); Assert.That(fx.ActiveCount, Is.Zero);
@@ -216,6 +217,45 @@ namespace ShanhaiTD.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PaintedGuard_PosesAndLayeredEffectsUseOnlyTheBattleClock()
+        {
+            var shader = Resources.Load<Shader>("Art/Production/BattlePaint");
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(shader.isSupported, Is.True);
+            var material = new Material(shader);
+            material.mainTexture = Resources.Load<Texture2D>("Art/Production/guard_spear_p8");
+            Assert.That(material.mainTexture, Is.Not.Null);
+            var host = new GameObject("P8 guard pose fixture");
+            var guard = host.AddComponent<PaintedGuardAnimator>();
+            var fx = new CombatFeedbackLayer(_host.transform, 8);
+            try
+            {
+                guard.Initialize(material);
+                guard.Sample(1f, 10f, false, 0f, false, 0f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.Zero);
+                guard.Sample(1f, 0.05f, false, 0f, false, 0f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.EqualTo(4));
+                guard.Sample(1f, 0.11f, false, 0f, false, 0f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.EqualTo(5));
+                guard.Sample(1f, 0.22f, false, 0f, false, 0f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.EqualTo(6));
+                guard.Sample(1f, 10f, false, 0f, true, 0.2f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.EqualTo(7));
+                guard.Sample(1f, 10f, false, 0f, false, 0f, 0.46f);
+                Assert.That(guard.CurrentPose, Is.Zero, "Respawn restores the idle card.");
+                for (var i = 0; i < 20; i++) fx.SpawnImpact(Vector3.zero, Color.yellow, 0.7f, true);
+                Assert.That(fx.ActiveCount, Is.InRange(1, 8));
+                var count = fx.ActiveCount;
+                fx.Tick(0f);
+                Assert.That(fx.ActiveCount, Is.EqualTo(count));
+                fx.Tick(1f);
+                Assert.That(fx.ActiveCount, Is.Zero);
+            }
+            finally { fx.Dispose(); Object.Destroy(host); Object.Destroy(material); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator CaptureProductionBattle_ForVisualReview()
         {
             var level = PrototypeContent.CreateLevelOne();
@@ -231,6 +271,9 @@ namespace ShanhaiTD.Tests.PlayMode
             var camera = _host.GetComponentInChildren<Camera>();
             var ground = Field<GameObject>("_modelGround").GetComponent<MeshRenderer>();
             ground.enabled = true;
+            // The capture-only backdrop must precede transparent actors, just as the
+            // normal UI backdrop does; distance sorting can otherwise paint over them.
+            ground.sortingOrder = -100;
             ground.sharedMaterial.SetTexture("_MainTex", Resources.Load<Texture2D>("Art/Battle/bg_juanjiao_v3"));
             camera.Render();
             var rt = Field<RenderTexture>("_modelRt");
@@ -239,7 +282,7 @@ namespace ShanhaiTD.Tests.PlayMode
             try
             {
                 image.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); image.Apply();
-                var output = System.IO.Path.GetFullPath("../artifacts/test-results/m0-battle-review.png");
+                var output = System.IO.Path.GetFullPath("../artifacts/test-results/p10-battle-review.png");
                 System.IO.File.WriteAllBytes(output, image.EncodeToPNG());
             }
             finally { RenderTexture.active = previous; Object.Destroy(image); }

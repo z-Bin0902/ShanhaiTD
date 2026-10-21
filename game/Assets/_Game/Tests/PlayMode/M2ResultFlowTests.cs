@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using ShanhaiTD.Battle;
 using ShanhaiTD.Content;
@@ -7,6 +8,7 @@ using ShanhaiTD.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace ShanhaiTD.Tests.PlayMode
 {
@@ -100,6 +102,32 @@ namespace ShanhaiTD.Tests.PlayMode
             // No controller stacking after the full loop.
             Assert.That(Object.FindObjectsByType<AppFlowController>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
             Assert.That(Object.FindObjectsByType<FirstBattleController>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator MainMenu_ShowsTotalBestStarsAfterRestoreRefreshAndNavigation()
+        {
+            yield return LoadBootScene();
+            var flow = Object.FindFirstObjectByType<AppFlowController>();
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            var label = Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single(text => text.gameObject.name == "ScrollCount");
+            Assert.That(label.text, Is.EqualTo("卷印  0"));
+
+            // Restored ratings do not trigger a battle-ended event. The persistence
+            // observer uses this refresh entry point, including while the menu is hidden.
+            flow.ShowCampaignMap();
+            flow.Progress.Unlock(SecondLevelId);
+            flow.Progress.RecordResult(FirstLevelId, false, 3, chapter);
+            flow.Progress.RecordResult(SecondLevelId, false, 2, chapter);
+            flow.RefreshProgressViews();
+            Assert.That(flow.State, Is.EqualTo(AppFlowState.CampaignMap));
+            Assert.That(label.text, Is.EqualTo("卷印  5"));
+
+            flow.Progress.RecordResult(FirstLevelId, true, 1, chapter);
+            flow.ShowMainMenu();
+            Assert.That(label.gameObject.activeInHierarchy, Is.True);
+            Assert.That(label.text, Is.EqualTo("卷印  5"), "A worse replay must not lower the total.");
         }
 
         private static IEnumerator LoadBootScene()

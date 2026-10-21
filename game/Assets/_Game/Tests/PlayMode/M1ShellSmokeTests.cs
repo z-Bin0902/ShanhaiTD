@@ -75,11 +75,18 @@ namespace ShanhaiTD.Tests.PlayMode
             var towerVisual = towerModel.transform.Find("Portrait_sprite_tower_jinutai_L1_A");
             Assert.That(towerVisual, Is.Not.Null,
                 "The tower portrait must expose its calibrated visual child.");
-            var towerBaseArt = Resources.Load<Sprite>("Art/Production/tower_jinutai_base");
-            Assert.That(towerVisual.localPosition.x, Is.EqualTo(0.5f - towerBaseArt.pivot.x / towerBaseArt.rect.width).Within(0.0001f));
-            Assert.That(towerVisual.localPosition.y, Is.EqualTo(-towerBaseArt.pivot.y / towerBaseArt.rect.height).Within(0.0001f));
-            Assert.That(towerModel.transform.Find("FrontOccluder"), Is.Not.Null);
+            var towerBaseArt = Resources.Load<Texture2D>(PaintedTowerCrew.BaseResource);
+            Assert.That(towerBaseArt, Is.Not.Null);
+            Assert.That(towerVisual.GetComponent<MeshRenderer>().sharedMaterial.mainTexture, Is.EqualTo(towerBaseArt));
+            Assert.That(towerVisual.localPosition.x, Is.EqualTo(0f).Within(0.0001f));
+            Assert.That(towerVisual.localPosition.y, Is.EqualTo(-0.055f).Within(0.0001f));
+            Assert.That(towerModel.transform.Find("P9 Painted Base"), Is.Not.Null);
             var towerMesh = towerVisual.GetComponent<MeshFilter>().sharedMesh;
+            foreach (var uv in towerMesh.uv)
+            {
+                Assert.That(uv.x, Is.InRange(0f, 0.5f), "Crossbow uses only its own atlas column.");
+                Assert.That(uv.y, Is.InRange(0.5f, 1f), "Crossbow uses only its own atlas row.");
+            }
             Assert.That(towerMesh.vertexCount, Is.EqualTo(8),
                 "The portrait mesh must support articulated outer regions without stretching the card.");
             Assert.That(towerMesh.triangles.Length, Is.EqualTo(18));
@@ -101,9 +108,9 @@ namespace ShanhaiTD.Tests.PlayMode
                 guardIds[guardIndex] = guard.Id.Value;
                 var guardModel = GameObject.Find("Guard_" + guard.Id.Value);
                 Assert.That(guardModel, Is.Not.Null, "Every barracks guard must have a stable visible model.");
-                Assert.That(guardModel.transform.Find("GuardVisual/Body"), Is.Not.Null);
-                Assert.That(guardModel.transform.Find("GuardVisual/Shield"), Is.Not.Null);
-                Assert.That(guardModel.transform.Find("GuardVisual/Spear"), Is.Not.Null);
+                Assert.That(guardModel.transform.Find("GuardVisual").GetComponent<PaintedGuardAnimator>(), Is.Not.Null);
+                Assert.That(guardModel.transform.Find("GuardVisual").GetComponent<MeshRenderer>().sharedMaterial.mainTexture,
+                    Is.EqualTo(Resources.Load<Texture2D>("Art/Production/guard_spear_p8")));
                 Assert.That(guardModel.transform.Find("GuardShadow"), Is.Not.Null);
             }
 

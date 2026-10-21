@@ -32,23 +32,7 @@ namespace ShanhaiTD.UI
         {
             get
             {
-                if (_sharedFont == null)
-                {
-                    try
-                    {
-                        _sharedFont = Font.CreateDynamicFontFromOSFont(new[]
-                        {
-                            "Noto Sans CJK SC", "Noto Sans CJK", "Noto Sans SC", "Droid Sans Fallback",
-                            "sans-serif", "Microsoft YaHei UI", "Arial Unicode MS", "Arial"
-                        }, 32);
-                    }
-                    catch (Exception exception)
-                    {
-                        Debug.LogWarning($"[Shell] Chinese system font fallback unavailable: {exception.Message}");
-                    }
-                }
-
-                return _sharedFont;
+                return _sharedFont = ShanhaiTD.Presentation.ChineseGameFont.Shared;
             }
         }
 

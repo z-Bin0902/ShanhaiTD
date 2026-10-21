@@ -14,6 +14,7 @@ namespace ShanhaiTD.UI
         public event Action StartGameRequested;
 
         private RectTransform _root;
+        private Text _scrollCount;
 
         public void Build(RectTransform parent)
         {
@@ -27,6 +28,14 @@ namespace ShanhaiTD.UI
             DrawTitle();
             DrawStartButton();
             DrawFooter();
+        }
+
+        public void SetScrollCount(int stars)
+        {
+            if (_scrollCount != null)
+            {
+                _scrollCount.text = $"卷印  {Mathf.Max(0, stars)}";
+            }
         }
 
         public void Show()
@@ -87,9 +96,9 @@ namespace ShanhaiTD.UI
                 _root, "Version", $"v{Application.version}", 18, ShellUiFactory.MutedInk, TextAnchor.MiddleLeft);
             ShellUiFactory.Place(version.rectTransform, new Vector2(-760f, -452f), new Vector2(320f, 30f));
 
-            var scrolls = ShellUiFactory.CreateText(
+            _scrollCount = ShellUiFactory.CreateText(
                 _root, "ScrollCount", "卷印  0", 18, ShellUiFactory.MutedInk, TextAnchor.MiddleRight);
-            ShellUiFactory.Place(scrolls.rectTransform, new Vector2(760f, -452f), new Vector2(320f, 30f));
+            ShellUiFactory.Place(_scrollCount.rectTransform, new Vector2(760f, -452f), new Vector2(320f, 30f));
         }
     }
 }

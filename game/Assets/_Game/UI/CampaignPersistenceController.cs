@@ -4,7 +4,6 @@ using System.IO;
 using ShanhaiTD.Content;
 using ShanhaiTD.Presentation;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ShanhaiTD.UI
 {
@@ -22,7 +21,6 @@ namespace ShanhaiTD.UI
         private FirstBattleController _battle;
         private CampaignChapterDefinition _chapter;
         private CampaignProgressStore _store;
-        private Text _scrollCount;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureExists()
@@ -56,7 +54,7 @@ namespace ShanhaiTD.UI
             _chapter = PrototypeContent.CreateSouthChapterCatalog();
             _store = new CampaignProgressStore(ResolveSaveRoot());
             MergeProgress(_store.LoadOrCreate(_chapter));
-            RefreshScrollCount();
+            _flow.RefreshProgressViews();
 
             _battle = _flow.GetComponentInChildren<FirstBattleController>(true);
             if (_battle == null)
@@ -93,7 +91,7 @@ namespace ShanhaiTD.UI
 
             if (_flow != null && _store != null && _store.Save(_flow.Progress, _chapter))
             {
-                RefreshScrollCount();
+                _flow.RefreshProgressViews();
             }
         }
 
@@ -113,28 +111,6 @@ namespace ShanhaiTD.UI
                 {
                     target.RecordResult(levelId, false, stars, _chapter);
                 }
-            }
-        }
-
-        private void RefreshScrollCount()
-        {
-            if (_scrollCount == null && _flow != null)
-            {
-                var labels = _flow.GetComponentsInChildren<Text>(true);
-                for (var index = 0; index < labels.Length; index++)
-                {
-                    if (labels[index].gameObject.name == "ScrollCount")
-                    {
-                        _scrollCount = labels[index];
-                        break;
-                    }
-                }
-            }
-
-            if (_scrollCount != null)
-            {
-                var stars = CampaignProgressStore.CalculateTotalStars(_flow.Progress, _chapter);
-                _scrollCount.text = $"卷印  {Mathf.Max(0, stars)}";
             }
         }
 

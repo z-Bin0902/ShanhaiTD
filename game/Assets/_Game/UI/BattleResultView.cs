@@ -43,12 +43,16 @@ namespace ShanhaiTD.UI
 
         public event Action BackRequested;
 
+        public event Action ContinueRequested;
+
         private RectTransform _root;
         private Text _sealText;
         private Text _titleText;
         private Text _starsText;
         private Text _detailText;
         private GameObject _retryButton;
+        private GameObject _continueButton;
+        private Text _continueLabel;
         private Text _levelNameText;
 
         public void Build(RectTransform parent)
@@ -91,19 +95,21 @@ namespace ShanhaiTD.UI
             // Events are referenced through lambdas so the closure reads the event field
             // at click time, after AppFlowController subscribed during Awake.
             _retryButton = BuildButton("RetryButton", "再战一次", () => RetryRequested?.Invoke(), new Vector2(-190f, -232f));
+            _continueButton = BuildButton("ContinueButton", "前往下一关", () => ContinueRequested?.Invoke(), new Vector2(-190f, -232f));
+            _continueLabel = _continueButton.GetComponentInChildren<Text>();
             BuildButton("BackButton", "返回南山", () => BackRequested?.Invoke(), new Vector2(190f, -232f));
 
             Hide();
         }
 
-        public void Show(BattleResultData data)
+        public void Show(BattleResultData data, string nextLevelName = null)
         {
             if (data == null)
             {
                 throw new ArgumentNullException(nameof(data));
             }
 
-            _levelNameText.text = $"第{data.LevelId.Value}关 · {LevelDisplayName(data)}";
+            _levelNameText.text = PrototypeContent.GetCampaignLevelTitle(data.LevelId);
             _titleText.text = data.Victory ? "墨迹重明" : "卷面破损，村落隐去";
             _sealText.text = data.Victory ? "守\n成" : "残\n卷";
             _starsText.text = data.Victory ? $"{new string('★', data.Stars)}{new string('☆', 3 - data.Stars)}"
@@ -112,6 +118,8 @@ namespace ShanhaiTD.UI
                 ? $"卷面完整度 {data.LivesRemaining} / {data.LivesMax}"
                 : $"卷面完整度 {data.LivesRemaining} / {data.LivesMax} · 调整塔位与波次，再守一次残卷";
             _retryButton.SetActive(!data.Victory);
+            _continueButton.SetActive(data.Victory && !string.IsNullOrEmpty(nextLevelName));
+            _continueLabel.text = $"前往{nextLevelName}";
             _root.gameObject.SetActive(true);
         }
 
@@ -131,14 +139,5 @@ namespace ShanhaiTD.UI
             return button.gameObject;
         }
 
-        private static string LevelDisplayName(BattleResultData data)
-        {
-            if (PrototypeContent.TryCreateLevel(data.LevelId, out var level))
-            {
-                return level.DisplayName;
-            }
-
-            return data.LevelId.Value;
-        }
     }
 }

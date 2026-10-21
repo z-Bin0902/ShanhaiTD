@@ -94,14 +94,23 @@ namespace ShanhaiTD.UI
             _resultView.transform.SetParent(transform, false);
             _resultView.Build(shellRoot);
             _resultView.RetryRequested += RetryCurrentLevel;
+            _resultView.ContinueRequested += ContinueToNextLevel;
             _resultView.BackRequested += ReturnToCampaignMap;
 
             ShowMainMenu();
         }
 
+        /// <summary>Refreshes owned views after loading or recording campaign progress.</summary>
+        public void RefreshProgressViews()
+        {
+            _mainMenu.SetScrollCount(CampaignProgressStore.CalculateTotalStars(_progress, _chapter));
+            _campaignMap.RefreshProgress(_progress);
+        }
+
         public void ShowMainMenu()
         {
             _state = AppFlowState.MainMenu;
+            RefreshProgressViews();
             _mainMenu.Show();
             _campaignMap.Hide();
             _resultView.Hide();
@@ -113,7 +122,7 @@ namespace ShanhaiTD.UI
             _state = AppFlowState.CampaignMap;
             _mainMenu.Hide();
             _campaignMap.Show();
-            _campaignMap.RefreshProgress(_progress);
+            RefreshProgressViews();
             _resultView.Hide();
             StopActiveBattle();
         }
@@ -123,6 +132,13 @@ namespace ShanhaiTD.UI
             if (!PrototypeContent.TryCreateLevel(levelId, out var level))
             {
                 Debug.LogWarning($"[Flow] No playable content for level '{levelId}'; staying on the map.");
+                ShowCampaignMap();
+                return;
+            }
+
+            if (!_progress.IsUnlocked(levelId))
+            {
+                Debug.LogWarning($"[Flow] Level '{levelId}' is not unlocked; staying on the map.");
                 ShowCampaignMap();
                 return;
             }
@@ -153,6 +169,31 @@ namespace ShanhaiTD.UI
             StartLevel(_activeLevelId);
         }
 
+        public void ContinueToNextLevel()
+        {
+            if (_state == AppFlowState.Result && TryGetNextPlayableNode(out var next))
+                StartLevel(next.LevelId);
+        }
+
+        private bool TryGetNextPlayableNode(out CampaignNodeDefinition next)
+        {
+            for (var index = 0; index < _chapter.Nodes.Count - 1; index++)
+            {
+                if (_chapter.Nodes[index].LevelId != _activeLevelId)
+                    continue;
+
+                var candidate = _chapter.Nodes[index + 1];
+                if (candidate.IsPlayable && _progress.IsUnlocked(candidate.LevelId))
+                {
+                    next = candidate;
+                    return true;
+                }
+                break;
+            }
+            next = null;
+            return false;
+        }
+
         private void OnBattleEnded(bool victory, int livesRemaining, int livesMax)
         {
             if (_state != AppFlowState.Battle)
@@ -162,9 +203,11 @@ namespace ShanhaiTD.UI
 
             var stars = StarRating.Calculate(victory, livesRemaining);
             _progress.RecordResult(_activeLevelId, victory, stars, _chapter);
+            RefreshProgressViews();
 
             _state = AppFlowState.Result;
-            _resultView.Show(new BattleResultData(_activeLevelId, victory, livesRemaining, livesMax, stars));
+            var nextName = victory && TryGetNextPlayableNode(out var next) ? next.DisplayName : null;
+            _resultView.Show(new BattleResultData(_activeLevelId, victory, livesRemaining, livesMax, stars), nextName);
             _battleController.StopBattle();
         }
 
