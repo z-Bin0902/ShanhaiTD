@@ -43,6 +43,9 @@ namespace ShanhaiTD.Presentation
         private TowerArchetype _archetype;
         private float _attackStartedAt = float.NegativeInfinity;
         private bool _disposed;
+        private PaintedTowerCrew _painted;
+        public bool UsesPaintedCrew => _painted != null;
+        public int PaintedPose => _painted?.Pose ?? -1;
 
         private TowerActionRig()
         {
@@ -56,8 +59,17 @@ namespace ShanhaiTD.Presentation
         public Transform MuzzleAnchor { get; private set; }
         public float AttackStartedAt => _attackStartedAt;
 
+        public void AimAt(Vector3 target)
+        {
+            if (_painted == null || !IsAvailable) return;
+            var local = _rigObject.transform.parent.InverseTransformPoint(target);
+            if (Mathf.Abs(local.x) > 0.01f)
+                _rigObject.transform.localScale = new Vector3(local.x < 0f ? -1f : 1f, 1f, 1f);
+        }
+
         public void AlignToBaseArt(float basePivotY)
         {
+            if (_painted != null) return;
             // Sockets are authored once in the source sprite's normalized coordinates.
             // Root, pad and shadows remain at the shared map projection.
             var socket = _archetype == TowerArchetype.JiNu ? 0.64f :
@@ -117,6 +129,16 @@ namespace ShanhaiTD.Presentation
             _rigObject.transform.localPosition = Vector3.zero;
             _rigObject.transform.localRotation = Quaternion.identity;
             _rigObject.transform.localScale = Vector3.one;
+
+            var crewTexture = Resources.Load<Texture2D>(PaintedTowerCrew.CrewResource);
+            if (root.Find("P9 Painted Base") != null && crewTexture != null)
+            {
+                _painted = new PaintedTowerCrew(_rigObject.transform, archetype, crewTexture);
+                _actor = _painted.Actor;
+                MuzzleAnchor = _painted.Muzzle;
+                Tick(0f);
+                return;
+            }
 
             switch (archetype)
             {
@@ -184,6 +206,7 @@ namespace ShanhaiTD.Presentation
 
         private void SamplePose(float now, float phase, bool attacking)
         {
+            if (_painted != null) { _painted.Sample(now, phase, attacking); return; }
             switch (_archetype)
             {
                 case TowerArchetype.JiNu:
@@ -756,6 +779,8 @@ namespace ShanhaiTD.Presentation
 
         private void DestroyOwnedHierarchy()
         {
+            _painted?.Dispose();
+            _painted = null;
             if (_rigObject == null)
             {
                 return;

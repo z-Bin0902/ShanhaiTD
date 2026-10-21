@@ -26,7 +26,10 @@ namespace ShanhaiTD.Presentation
             Impact,
             BodyImpact,
             Explosion,
-            Death
+            Death,
+            Particle,
+            Smoke,
+            Trail
         }
 
         private sealed class EffectSlot
@@ -46,10 +49,13 @@ namespace ShanhaiTD.Presentation
             public float Duration;
             public float ArcHeight;
             public float Size;
+            public float Delay;
+            public float Stretch;
+            public Quaternion Rotation;
         }
 
         private const float GroundLift = 0.025f;
-        private const int DefaultCapacity = 64;
+        private const int DefaultCapacity = 128;
         private const float MinimumDuration = 0.04f;
 
         private readonly GameObject _root;
@@ -61,8 +67,9 @@ namespace ShanhaiTD.Presentation
         private readonly Mesh _boltMesh;
         private readonly Mesh _arcaneMesh;
         private readonly Mesh _ringMesh;
-        private readonly Mesh _impactBurstMesh;
-        private readonly Mesh _deathBurstMesh;
+        private readonly Mesh _softMesh;
+        private readonly Mesh _sparkMesh;
+        private readonly Mesh _runeRingMesh;
         private readonly Material _material;
 
         private int _slotCount;
@@ -88,8 +95,15 @@ namespace ShanhaiTD.Presentation
             _boltMesh = CreateArrowMesh("Combat FX Bolt", true);
             _arcaneMesh = CreateRadialMesh("Combat FX Arcane", 6, 0.45f, 1f);
             _ringMesh = CreateRingMesh("Combat FX Ring", 24, 0.62f);
-            _impactBurstMesh = CreateRadialMesh("Combat FX Impact", 10, 0.42f, 1f);
-            _deathBurstMesh = CreateRadialMesh("Combat FX Death", 8, 0.28f, 1f);
+            _softMesh = CreateSoftDisc();
+            _sparkMesh = CreateRadialMesh("Combat FX Spark", 4, 0.12f, 1f);
+            _runeRingMesh = CreateRingMesh("Combat FX Jade Ring", 32, 0.90f);
+            foreach (var mesh in new[] { _orbMesh, _arrowMesh, _boltMesh, _arcaneMesh, _ringMesh, _sparkMesh, _runeRingMesh })
+            {
+                var colors = new Color[mesh.vertexCount];
+                for (var i = 0; i < colors.Length; i++) colors[i] = Color.white;
+                mesh.colors = colors;
+            }
 
             if (_material == null)
             {
@@ -137,6 +151,31 @@ namespace ShanhaiTD.Presentation
             slot.Root.SetActive(true);
             _active.Add(slot);
             UpdateProjectile(slot, 0f);
+            // Three short, clock-driven afterimages: no realtime particle system or
+            // unbounded allocation, and no emissions while iterating the active pool.
+            for (var i = 1; i <= 3; i++)
+            {
+                var trail = Acquire();
+                trail.Kind = EffectKind.Trail;
+                trail.ProjectileStyle = style;
+                trail.From = from;
+                trail.To = to;
+                trail.Target = target;
+                trail.TargetOffset = targetOffset;
+                trail.Color = WithAlpha(color, 0.48f - i * 0.09f);
+                trail.Age = 0f;
+                trail.Duration = Mathf.Max(MinimumDuration, duration);
+                trail.Delay = i * 0.10f;
+                trail.ArcHeight = Mathf.Max(0f, arcHeight);
+                trail.Size = size * (1.15f - i * 0.17f);
+                trail.Filter.sharedMesh = style == ProjectileStyle.Arrow ? _sparkMesh : _softMesh;
+                trail.Renderer.sortingOrder = 31;
+                trail.Root.SetActive(true);
+                _active.Add(trail);
+                UpdateTrail(trail, 0f);
+            }
+            SpawnParticle(from, Vector3.zero, new Color(1f, 0.93f, 0.69f, 0.85f),
+                style == ProjectileStyle.Arrow ? 0.11f : 0.20f, 0.10f, true);
         }
 
         /// <summary>
@@ -157,7 +196,7 @@ namespace ShanhaiTD.Presentation
             slot.Age = 0f;
             slot.Duration = explosive ? 0.42f : 0.25f;
             slot.Size = Mathf.Max(0.05f, radius);
-            slot.Filter.sharedMesh = explosive ? _impactBurstMesh : _ringMesh;
+            slot.Filter.sharedMesh = explosive ? _runeRingMesh : _ringMesh;
             slot.Renderer.sortingOrder = explosive ? 29 : 27;
             slot.Root.transform.position = GroundPosition(position);
             slot.Root.transform.rotation = Quaternion.identity;
@@ -165,6 +204,24 @@ namespace ShanhaiTD.Presentation
             ApplyColor(slot, color);
             slot.Root.SetActive(true);
             _active.Add(slot);
+            if (explosive)
+            {
+                SpawnParticle(position + Vector3.up * 0.10f, Vector3.zero,
+                    new Color(1f, 0.88f, 0.48f, 0.96f), radius * 0.55f, 0.16f, true);
+                for (var i = 0; i < 6; i++)
+                {
+                    var angle = (i * 60f + 17f) * Mathf.Deg2Rad;
+                    var drift = BodyImpactRotation * new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
+                    SpawnParticle(position, drift, new Color(1f, 0.52f + (i % 2) * 0.2f, 0.10f, 0.95f),
+                        radius * 0.12f, 0.26f + (i % 3) * 0.05f, false, 2.8f, i * 60f);
+                }
+                for (var i = 0; i < 4; i++)
+                {
+                    var drift = new Vector3((i - 1.5f) * radius * 0.33f, 0.25f + (i % 2) * 0.12f, 0f);
+                    SpawnParticle(position, drift, new Color(0.49f, 0.42f, 0.31f, 0.38f),
+                        radius * 0.37f, 0.50f, true, smoke: true);
+                }
+            }
         }
 
         /// <summary>
@@ -180,32 +237,79 @@ namespace ShanhaiTD.Presentation
             var slot = Acquire();
             slot.Kind = EffectKind.Death;
             slot.Target = null;
-            slot.Color = color;
+            slot.Color = new Color(0.25f, 0.23f, 0.26f, 0.38f);
             slot.Age = 0f;
             slot.Duration = 0.52f;
             slot.Size = Mathf.Max(0.08f, size);
-            slot.Filter.sharedMesh = _deathBurstMesh;
+            slot.Filter.sharedMesh = _softMesh;
             slot.Renderer.sortingOrder = 30;
             slot.Root.transform.position = GroundPosition(position);
-            slot.Root.transform.rotation = Quaternion.identity;
+            slot.Root.transform.rotation = BodyImpactRotation;
             slot.Root.transform.localScale = Vector3.one * slot.Size * 0.16f;
-            ApplyColor(slot, color);
+            ApplyColor(slot, slot.Color);
             slot.Root.SetActive(true);
             _active.Add(slot);
+            for (var i = 0; i < 4; i++)
+                SpawnParticle(position, new Vector3((i - 1.5f) * 0.13f, 0.16f + i * 0.06f, 0f),
+                    new Color(0.31f, 0.29f, 0.28f, 0.38f), size * 0.22f, 0.44f, true, smoke: true);
         }
 
         /// <summary>A body contact spark uses the supplied anchor, separate from ground explosions.</summary>
-        public void SpawnBodyImpact(Vector3 position, Color color, float size = 0.30f)
+        public void SpawnBodyImpact(Vector3 position, Color color, float size = 0.30f,
+            ProjectileStyle style = ProjectileStyle.Arrow)
         {
             if (!IsAvailable) return;
             SpawnImpact(position, color, size);
             var slot = _active[_active.Count - 1];
             slot.Kind = EffectKind.BodyImpact;
-            slot.Filter.sharedMesh = _impactBurstMesh;
+            slot.ProjectileStyle = style;
+            slot.Filter.sharedMesh = style == ProjectileStyle.Arcane ? _runeRingMesh : _sparkMesh;
             slot.Root.transform.position = position;
             slot.Root.transform.rotation = BodyImpactRotation;
-            slot.Duration = 0.16f;
+            slot.Duration = style == ProjectileStyle.Arcane ? 0.30f : 0.14f;
             slot.Renderer.sortingOrder = 34;
+            SpawnParticle(position, Vector3.zero, new Color(1f, 0.97f, 0.79f, 0.90f),
+                size * 0.38f, 0.09f, true);
+            var count = style == ProjectileStyle.Arcane ? 4 : 2;
+            for (var i = 0; i < count; i++)
+            {
+                var angle = (i * 137.5f + 30f) * Mathf.Deg2Rad;
+                var drift = BodyImpactRotation * new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * size * 1.7f;
+                SpawnParticle(position, drift, color, size * 0.16f,
+                    style == ProjectileStyle.Arcane ? 0.30f : 0.20f, false, 2.4f, i * 137.5f);
+            }
+        }
+
+        /// <summary>Bounded ink droplets, not blood or fire; shares the existing pool/clock.</summary>
+        public void SpawnInkScatter(Vector3 position, bool death = false)
+        {
+            if (!IsAvailable) return;
+            for (var i = 0; i < 4; i++)
+                SpawnParticle(position, new Vector3((i - 1.5f) * 0.12f,
+                    (death ? 0.06f : 0.12f) + (i % 2) * 0.05f, 0f),
+                    new Color(0.10f, 0.17f, 0.15f, 0.78f), death ? 0.075f : 0.055f,
+                    death ? 0.40f : 0.22f, true, 1.4f, i * 31f);
+        }
+
+        private void SpawnParticle(Vector3 position, Vector3 drift, Color color, float size,
+            float duration, bool soft, float stretch = 1f, float angle = 0f, bool smoke = false)
+        {
+            var slot = Acquire();
+            slot.Kind = smoke ? EffectKind.Smoke : EffectKind.Particle;
+            slot.Target = null;
+            slot.From = position;
+            slot.To = position + drift;
+            slot.Color = color;
+            slot.Age = 0f;
+            slot.Duration = duration;
+            slot.Size = size;
+            slot.Stretch = stretch;
+            slot.Rotation = BodyImpactRotation * Quaternion.AngleAxis(angle, Vector3.up);
+            slot.Filter.sharedMesh = soft ? _softMesh : _sparkMesh;
+            slot.Renderer.sortingOrder = smoke ? 28 : 35;
+            slot.Root.SetActive(true);
+            _active.Add(slot);
+            UpdateParticle(slot, 0f);
         }
 
         /// <summary>
@@ -236,12 +340,25 @@ namespace ShanhaiTD.Presentation
                     case EffectKind.BodyImpact:
                         UpdateImpact(slot, progress, false);
                         slot.Root.transform.rotation = BodyImpactRotation * Quaternion.AngleAxis(progress * 90f, Vector3.up);
+                        if (slot.ProjectileStyle == ProjectileStyle.Bolt)
+                        {
+                            var scale = slot.Root.transform.localScale.x;
+                            slot.Root.transform.localScale = new Vector3(scale * 0.28f, scale, scale * 1.65f);
+                            slot.Root.transform.rotation = BodyImpactRotation * Quaternion.AngleAxis(55f, Vector3.up);
+                        }
                         break;
                     case EffectKind.Explosion:
                         UpdateImpact(slot, progress, true);
                         break;
                     case EffectKind.Death:
                         UpdateDeath(slot, progress);
+                        break;
+                    case EffectKind.Particle:
+                    case EffectKind.Smoke:
+                        UpdateParticle(slot, progress);
+                        break;
+                    case EffectKind.Trail:
+                        UpdateTrail(slot, progress);
                         break;
                 }
 
@@ -285,8 +402,9 @@ namespace ShanhaiTD.Presentation
             DestroyRuntimeObject(_boltMesh);
             DestroyRuntimeObject(_arcaneMesh);
             DestroyRuntimeObject(_ringMesh);
-            DestroyRuntimeObject(_impactBurstMesh);
-            DestroyRuntimeObject(_deathBurstMesh);
+            DestroyRuntimeObject(_softMesh);
+            DestroyRuntimeObject(_sparkMesh);
+            DestroyRuntimeObject(_runeRingMesh);
         }
 
         private EffectSlot Acquire()
@@ -412,15 +530,46 @@ namespace ShanhaiTD.Presentation
             ApplyColor(slot, WithAlpha(slot.Color, alpha));
         }
 
-        private static void UpdateDeath(EffectSlot slot, float progress)
+        private void UpdateDeath(EffectSlot slot, float progress)
         {
             var expand = Mathf.Sin(Mathf.Clamp01(progress * 1.35f) * Mathf.PI * 0.5f);
             var settle = 1f - Mathf.Max(0f, progress - 0.72f) * 0.35f;
             slot.Root.transform.localScale = Vector3.one * slot.Size *
                                              Mathf.Lerp(0.16f, 1.08f, expand) * settle;
-            slot.Root.transform.rotation = Quaternion.Euler(0f, progress * 125f, 0f);
+            slot.Root.transform.rotation = BodyImpactRotation * Quaternion.Euler(0f, progress * 35f, 0f);
             var alpha = slot.Color.a * Mathf.Clamp01((1f - progress) * 1.65f);
             ApplyColor(slot, WithAlpha(slot.Color, alpha));
+        }
+
+        private static void UpdateParticle(EffectSlot slot, float progress)
+        {
+            var smoke = slot.Kind == EffectKind.Smoke;
+            var eased = 1f - (1f - progress) * (1f - progress);
+            slot.Root.transform.position = Vector3.Lerp(slot.From, slot.To, eased);
+            slot.Root.transform.rotation = slot.Rotation;
+            var scale = slot.Size * (smoke ? Mathf.Lerp(0.6f, 1.8f, eased) : Mathf.Lerp(1f, 0.12f, progress));
+            slot.Root.transform.localScale = new Vector3(scale, scale, scale * slot.Stretch);
+            var opacity = smoke ? Mathf.Sin(progress * Mathf.PI) : 1f - progress;
+            ApplyColor(slot, WithAlpha(slot.Color, slot.Color.a * opacity));
+        }
+
+        private void UpdateTrail(EffectSlot slot, float progress)
+        {
+            if (slot.Target != null) slot.To = slot.Target.position + slot.TargetOffset;
+            var lag = Mathf.Clamp01(progress - slot.Delay);
+            slot.Root.transform.position = Vector3.Lerp(slot.From, slot.To, lag) +
+                Vector3.up * (4f * slot.ArcHeight * lag * (1f - lag));
+            slot.Root.transform.rotation = BodyImpactRotation;
+            slot.Root.transform.localScale = Vector3.one * slot.Size;
+            if (slot.ProjectileStyle == ProjectileStyle.Arrow)
+            {
+                var tangent = slot.To - slot.From + Vector3.up * (4f * slot.ArcHeight * (1f - 2f * lag));
+                if (tangent.sqrMagnitude > 0.0001f)
+                    slot.Root.transform.rotation = Quaternion.LookRotation(tangent.normalized, Vector3.up);
+                slot.Root.transform.localScale = new Vector3(slot.Size * 0.18f, slot.Size, slot.Size * 1.7f);
+            }
+            var opacity = Mathf.Clamp01(progress / slot.Delay) * Mathf.Clamp01((1f - progress) * 5f);
+            ApplyColor(slot, WithAlpha(slot.Color, slot.Color.a * opacity));
         }
 
         private Mesh ProjectileMesh(ProjectileStyle style)
@@ -461,7 +610,8 @@ namespace ShanhaiTD.Presentation
 
         private static Material CreateEffectMaterial()
         {
-            var shader = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default");
+            var shader = Resources.Load<Shader>("Art/Production/BattlePaint") ??
+                         Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default");
             if (shader == null)
             {
                 shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
@@ -501,6 +651,35 @@ namespace ShanhaiTD.Presentation
                 material.SetColor("_Color", Color.white);
             }
             return material;
+        }
+
+        private static Mesh CreateSoftDisc()
+        {
+            const int segments = 24;
+            var vertices = new Vector3[segments * 2 + 1];
+            var colors = new Color[vertices.Length];
+            var triangles = new int[segments * 9];
+            var uv = new Vector2[vertices.Length];
+            colors[0] = Color.white;
+            for (var i = 0; i < segments; i++)
+            {
+                var angle = i * Mathf.PI * 2f / segments;
+                var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                vertices[i + 1] = direction * 0.35f;
+                vertices[i + 1 + segments] = direction;
+                colors[i + 1] = new Color(1, 1, 1, 0.74f);
+                colors[i + 1 + segments] = new Color(1, 1, 1, 0);
+                var next = (i + 1) % segments + 1;
+                var current = i + 1;
+                var t = i * 9;
+                triangles[t] = 0; triangles[t + 1] = next; triangles[t + 2] = current;
+                triangles[t + 3] = current; triangles[t + 4] = next + segments; triangles[t + 5] = current + segments;
+                triangles[t + 6] = current; triangles[t + 7] = next; triangles[t + 8] = next + segments;
+            }
+            var mesh = new Mesh { name = "Combat FX Feathered Disc" };
+            mesh.vertices = vertices; mesh.colors = colors; mesh.uv = uv; mesh.triangles = triangles;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static Mesh CreateOctahedronMesh(string name)
