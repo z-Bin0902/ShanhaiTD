@@ -52,6 +52,24 @@
 1. 关卡介绍卡在 2400×1080 下正文横向溢出卡片，首行左右都被裁掉；
 2. 塔位选择在 20:9 下不稳定：部分塔位点击不弹出择塔面板，面板弹出后点卡片可能被判为「空白点击」而关闭。
 
+## [0.0.9-p14] 2026-10-21
+
+内容出代码：关卡从硬编码 C# 迁到 ScriptableObject，并加上跨字段校验。
+
+- **作者层**：新增程序集 `ShanhaiTD.Content.Authoring`
+  - `LevelAsset`（ScriptableObject）：路径点、塔位、波次、经济与文案均为可序列化字段，可在 Inspector 编辑；
+  - `LevelCatalog`：优先 `Resources/Content/Levels/<id>.asset`，缺失或损坏时回退代码内容并 `LogError`，避免黑屏。
+- **烘焙**：`ShanhaiTD/Content/Bake Level Assets` 把两关生成到 `Assets/_Game/Resources/Content/Levels/`，
+  已执行一次，两个资产入库。
+- **校验**：`ContentValidator`（纯 C#，无 UnityEngine）检查跨字段规则——无路径 / 无塔位 / 无波次、
+  波名重复、塔位重叠、路径重复点、刷怪路径越界、单波数量上限；
+  `ShanhaiTD/Content/Validate Levels` 在编辑器与 `-executeMethod` 下均可运行，批处理失败即抛。
+- **测试**：EditMode **109/109**（新增 10：内容校验 5、中文换行 4、资产往返 1），PlayMode **27/27**；
+  PlayMode 日志确认 `[Content] Level 'level.south-01.juanjiao-yi' loaded from Content/Levels/...` 共 8 次，
+  即测试实际走的是资产而不是回退。
+- **验证边界**：p14 的模拟器冒烟本轮未完成（隔夜后模拟器 adb 反复掉线、应用停在启动阶段）；
+  p13 的模拟器冒烟仍有效，且本版玩法代码未改动。
+
 ## [0.0.9-p13] 2026-10-21
 
 纯重构版，不含玩法改动。

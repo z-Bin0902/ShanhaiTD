@@ -129,7 +129,7 @@ namespace ShanhaiTD.UI
 
         public void StartLevel(ContentId levelId)
         {
-            if (!PrototypeContent.TryCreateLevel(levelId, out var level))
+            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateLevel(levelId, out var level))
             {
                 Debug.LogWarning($"[Flow] No playable content for level '{levelId}'; staying on the map.");
                 ShowCampaignMap();

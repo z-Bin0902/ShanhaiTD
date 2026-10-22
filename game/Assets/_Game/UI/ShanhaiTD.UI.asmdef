@@ -4,6 +4,7 @@
   "references": [
     "ShanhaiTD.Presentation",
     "ShanhaiTD.Content",
+    "ShanhaiTD.Content.Authoring",
     "ShanhaiTD.Meta",
     "UnityEngine.UI",
     "Unity.InputSystem",

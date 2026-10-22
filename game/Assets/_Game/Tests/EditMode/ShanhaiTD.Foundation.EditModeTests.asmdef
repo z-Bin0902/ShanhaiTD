@@ -4,6 +4,7 @@
   "references": [
     "ShanhaiTD.Core",
     "ShanhaiTD.Content",
+    "ShanhaiTD.Content.Authoring",
     "ShanhaiTD.Battle",
     "ShanhaiTD.Meta",
     "ShanhaiTD.UI",

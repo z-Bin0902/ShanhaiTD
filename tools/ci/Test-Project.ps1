@@ -142,8 +142,9 @@ function Invoke-StaticCompile {
         @{ Name = 'Content';     Path = 'Assets\_Game\Content';     Refs = @('Core') },
         @{ Name = 'Battle';      Path = 'Assets\_Game\Battle';      Refs = @('Core', 'Content') },
         @{ Name = 'Meta';        Path = 'Assets\_Game\Meta';        Refs = @('Core', 'Content') },
+        @{ Name = 'Content.Authoring'; Path = 'Assets\_Game\ContentAuthoring'; Refs = @('Core', 'Content') },
         @{ Name = 'Presentation';Path = 'Assets\_Game\Presentation';Refs = @('Core', 'Content', 'Battle') },
-        @{ Name = 'UI';          Path = 'Assets\_Game\UI';          Refs = @('Core', 'Content', 'Battle', 'Meta', 'Presentation') }
+        @{ Name = 'UI';          Path = 'Assets\_Game\UI';          Refs = @('Core', 'Content', 'Content.Authoring', 'Battle', 'Meta', 'Presentation') }
     )
 
     $outDirectory = Join-Path $ReportDirectory 'static-compile'

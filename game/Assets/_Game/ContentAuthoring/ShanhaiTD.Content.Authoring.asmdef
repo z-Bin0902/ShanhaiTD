@@ -1,0 +1,17 @@
+{
+  "name": "ShanhaiTD.Content.Authoring",
+  "rootNamespace": "ShanhaiTD.Content.Authoring",
+  "references": [
+    "ShanhaiTD.Content",
+    "ShanhaiTD.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
