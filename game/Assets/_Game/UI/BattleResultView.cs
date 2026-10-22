@@ -109,7 +109,7 @@ namespace ShanhaiTD.UI
                 throw new ArgumentNullException(nameof(data));
             }
 
-            _levelNameText.text = PrototypeContent.GetCampaignLevelTitle(data.LevelId);
+            _levelNameText.text = ShanhaiTD.Content.Authoring.LevelCatalog.GetLevelTitle(data.LevelId);
             _titleText.text = data.Victory ? "墨迹重明" : "卷面破损，村落隐去";
             _sealText.text = data.Victory ? "守\n成" : "残\n卷";
             _starsText.text = data.Victory ? $"{new string('★', data.Stars)}{new string('☆', 3 - data.Stars)}"

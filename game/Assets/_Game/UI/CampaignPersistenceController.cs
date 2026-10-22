@@ -51,7 +51,12 @@ namespace ShanhaiTD.UI
                 yield break;
             }
 
-            _chapter = PrototypeContent.CreateSouthChapterCatalog();
+            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateDefaultChapter(out _chapter))
+            {
+                Debug.LogError("[Save] Campaign chapter asset is missing; progress persistence is disabled.");
+                yield break;
+            }
+
             _store = new CampaignProgressStore(ResolveSaveRoot());
             MergeProgress(_store.LoadOrCreate(_chapter));
             _flow.RefreshProgressViews();

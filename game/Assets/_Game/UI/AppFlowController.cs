@@ -63,7 +63,25 @@ namespace ShanhaiTD.UI
         {
             ShellUiFactory.EnsureEventSystem();
             var shellRoot = ShellUiFactory.CreateShellCanvas("Shell Canvas");
-            _chapter = PrototypeContent.CreateSouthChapterCatalog();
+            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateDefaultChapter(out _chapter))
+            {
+                // The chapter catalogue is authored content; without it the campaign cannot
+                // open. Show an explicit placeholder instead of silently using code data.
+                Debug.LogError("[Flow] Campaign chapter asset is missing; the map is unavailable.");
+                _chapter = new CampaignChapterDefinition(
+                    new ContentId("chapter.unavailable"),
+                    "战役内容缺失",
+                    "请先执行 ShanhaiTD/Content/Bake Level Assets",
+                    new[]
+                    {
+                        new CampaignNodeDefinition(
+                            new ContentId("level.unavailable"),
+                            "内容缺失",
+                            new NormalizedPoint(0.5f, 0.5f),
+                            1,
+                            false)
+                    });
+            }
 
             // The first node of the first chapter is always available on a fresh profile.
             if (_chapter.Nodes.Count > 0)
@@ -148,7 +166,7 @@ namespace ShanhaiTD.UI
             _mainMenu.Hide();
             _campaignMap.Hide();
             _resultView.Hide();
-            _battleController.BeginBattle(level);
+            _battleController.BeginBattle(level, ShanhaiTD.Content.Authoring.LevelCatalog.GetLevelTitle(levelId));
         }
 
         public void ReturnToCampaignMap()

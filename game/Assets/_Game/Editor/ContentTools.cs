@@ -16,6 +16,7 @@ namespace ShanhaiTD.Editor
     public static class ContentTools
     {
         public const string AssetRoot = "Assets/_Game/Resources/Content/Levels";
+        public const string ChapterRoot = "Assets/_Game/Resources/Content/Chapters";
 
         [MenuItem("ShanhaiTD/Content/Bake Level Assets")]
         public static void BakeLevelAssets()
@@ -49,9 +50,34 @@ namespace ShanhaiTD.Editor
                           $"({level.Paths.Count} paths, {level.BuildSites.Count} sites, {level.Waves.Count} waves).");
             }
 
+            BakeChapter();
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[Content] Baked {baked} level asset(s).");
+            Debug.Log($"[Content] Baked {baked} level asset(s) plus the chapter catalogue.");
+        }
+
+        [MenuItem("ShanhaiTD/Content/Bake Chapter Asset")]
+        public static void BakeChapter()
+        {
+            EnsureFolder(ChapterRoot);
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            var path = $"{ChapterRoot}/{chapter.ChapterId.Value}.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<ChapterAsset>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<ChapterAsset>();
+                asset.CopyFrom(chapter);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            else
+            {
+                asset.CopyFrom(chapter);
+                EditorUtility.SetDirty(asset);
+            }
+
+            EditorUtility.SetDirty(asset);
+            Debug.Log($"[Content] Baked chapter '{chapter.ChapterId.Value}' -> {path} ({chapter.Nodes.Count} nodes).");
         }
 
         [MenuItem("ShanhaiTD/Content/Validate Levels")]
@@ -72,6 +98,28 @@ namespace ShanhaiTD.Editor
                 {
                     errors.Add($"{sources[index]}: duplicated level id '{levels[index].Id.Value}'");
                 }
+            }
+
+            if (LevelCatalog.TryCreateDefaultChapter(out var chapter))
+            {
+                foreach (var error in ContentValidator.ValidateChapter(chapter))
+                {
+                    errors.Add($"chapter: {error}");
+                }
+
+                // A playable node without a level asset is the exact failure that the old
+                // code fallback used to hide.
+                foreach (var node in chapter.Nodes)
+                {
+                    if (node.IsPlayable && !LevelCatalog.TryLoadLevelAsset(node.LevelId, out _))
+                    {
+                        errors.Add($"chapter: playable node '{node.DisplayName}' ({node.LevelId}) has no level asset");
+                    }
+                }
+            }
+            else
+            {
+                errors.Add($"chapter: missing {LevelCatalog.ChapterRoot} asset for '{LevelCatalog.DefaultChapterId}'");
             }
 
             if (errors.Count == 0)
@@ -99,7 +147,7 @@ namespace ShanhaiTD.Editor
             foreach (var levelIdText in LevelCatalog.PlayableLevelIds)
             {
                 var levelId = new ContentId(levelIdText);
-                if (LevelCatalog.TryLoadAsset(levelId, out var asset))
+                if (LevelCatalog.TryLoadLevelAsset(levelId, out var asset))
                 {
                     levels.Add(asset.ToDefinition());
                     sources.Add($"asset {AssetDatabase.GetAssetPath(asset)}");

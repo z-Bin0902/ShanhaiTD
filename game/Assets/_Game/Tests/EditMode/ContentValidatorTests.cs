@@ -86,5 +86,36 @@ namespace ShanhaiTD.Tests.EditMode
 
             Assert.That(errors.Any(e => e.Contains("duplicated level id")), Is.True, string.Join("\n", errors));
         }
+
+        [Test]
+        public void ChapterWithDuplicateOrder_IsReported()
+        {
+            var chapter = new CampaignChapterDefinition(
+                new ContentId("chapter.test"), "测试章", "测试",
+                new[]
+                {
+                    new CampaignNodeDefinition(new ContentId("level.test.a"), "甲", new NormalizedPoint(0.2f, 0.2f), 1, true),
+                    new CampaignNodeDefinition(new ContentId("level.test.b"), "乙", new NormalizedPoint(0.4f, 0.4f), 1, false)
+                });
+
+            var errors = ContentValidator.ValidateChapter(chapter);
+
+            Assert.That(errors.Any(e => e.Contains("repeats order 1")), Is.True, string.Join("\n", errors));
+        }
+
+        [Test]
+        public void ChapterWithoutPlayableNode_IsReported()
+        {
+            var chapter = new CampaignChapterDefinition(
+                new ContentId("chapter.test"), "测试章", "测试",
+                new[]
+                {
+                    new CampaignNodeDefinition(new ContentId("level.test.a"), "甲", new NormalizedPoint(0.2f, 0.2f), 1, false)
+                });
+
+            var errors = ContentValidator.ValidateChapter(chapter);
+
+            Assert.That(errors.Any(e => e.Contains("no playable node")), Is.True, string.Join("\n", errors));
+        }
     }
 }

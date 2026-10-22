@@ -229,11 +229,13 @@ namespace ShanhaiTD.Presentation
         /// Starts a fresh battle for the given level and makes this controller visible.
         /// Every call creates a brand-new battle instance with a clean economy and army.
         /// </summary>
-        public void BeginBattle(PrototypeLevelDefinition level)
+        public void BeginBattle(PrototypeLevelDefinition level, string displayTitle = null)
         {
             _level = level ?? throw new ArgumentNullException(nameof(level));
             TeardownModelLayer();
-            _levelTitle = PrototypeContent.GetCampaignLevelTitle(level.Id);
+            // The campaign title comes from the chapter asset, so presentation does not
+            // need to know how the catalogue is stored.
+            _levelTitle = string.IsNullOrWhiteSpace(displayTitle) ? level.DisplayName : displayTitle;
             _waveBriefs = level.Waves.Select(wave => BuildWaveBrief(level, wave)).ToArray();
             LoadBattleBackground(level.BackgroundResource);
             enabled = true;

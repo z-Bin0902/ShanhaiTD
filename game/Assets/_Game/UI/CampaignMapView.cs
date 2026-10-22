@@ -410,7 +410,7 @@ namespace ShanhaiTD.UI
             }
 
             _cardNode = node;
-            if (!PrototypeContent.TryCreateLevel(node.LevelId, out var level))
+            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateLevel(node.LevelId, out var level))
             {
                 ShowToast("此段山卷尚无可玩内容");
                 return;

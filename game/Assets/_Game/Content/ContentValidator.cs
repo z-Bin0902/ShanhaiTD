@@ -78,6 +78,75 @@ namespace ShanhaiTD.Content
             return errors;
         }
 
+        public static IReadOnlyList<string> ValidateChapter(CampaignChapterDefinition chapter)
+        {
+            var errors = new List<string>();
+            if (chapter == null)
+            {
+                errors.Add("chapter is null");
+                return errors;
+            }
+
+            var prefix = chapter.ChapterId.IsValid ? chapter.ChapterId.Value : "<invalid chapter id>";
+            if (!chapter.ChapterId.IsValid)
+            {
+                errors.Add("chapter id is empty");
+            }
+
+            if (string.IsNullOrWhiteSpace(chapter.DisplayName))
+            {
+                errors.Add($"{prefix}: display name is empty");
+            }
+
+            if (string.IsNullOrWhiteSpace(chapter.Subtitle))
+            {
+                errors.Add($"{prefix}: subtitle is empty");
+            }
+
+            if (chapter.Nodes == null || chapter.Nodes.Count == 0)
+            {
+                errors.Add($"{prefix}: chapter has no node");
+                return errors;
+            }
+
+            var orders = new HashSet<int>();
+            var playable = 0;
+            for (var index = 0; index < chapter.Nodes.Count; index++)
+            {
+                var node = chapter.Nodes[index];
+                if (node == null)
+                {
+                    errors.Add($"{prefix}: node {index} is null");
+                    continue;
+                }
+
+                if (!orders.Add(node.Order))
+                {
+                    errors.Add($"{prefix}: node '{node.DisplayName}' repeats order {node.Order}");
+                }
+
+                if (node.IsPlayable)
+                {
+                    playable++;
+                }
+            }
+
+            for (var expected = 1; expected <= chapter.Nodes.Count; expected++)
+            {
+                if (!orders.Contains(expected))
+                {
+                    errors.Add($"{prefix}: node order {expected} is missing (orders must run 1..{chapter.Nodes.Count})");
+                }
+            }
+
+            if (playable == 0)
+            {
+                errors.Add($"{prefix}: chapter has no playable node");
+            }
+
+            return errors;
+        }
+
         private static void ValidatePaths(PrototypeLevelDefinition level, string prefix, List<string> errors)
         {
             if (level.Paths == null || level.Paths.Count == 0)

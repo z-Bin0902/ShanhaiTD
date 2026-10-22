@@ -52,6 +52,27 @@
 1. 关卡介绍卡在 2400×1080 下正文横向溢出卡片，首行左右都被裁掉；
 2. 塔位选择在 20:9 下不稳定：部分塔位点击不弹出择塔面板，面板弹出后点卡片可能被判为「空白点击」而关闭。
 
+## [0.0.9-p15] 2026-10-22
+
+关卡与章节目录都改为「资产是唯一运行时来源」，代码内容只留给测试与烘焙。
+
+- **章节资产**：新增 `ChapterAsset`（节点 id / 名称 / 地图坐标 / 顺序 / 是否可玩），
+  `LevelCatalog.TryCreateChapter` 从 `Resources/Content/Chapters/chapter.south-01.asset` 读取；
+  已烘焙入库。战役地图、存档合并、关卡标题全部改走该资产。
+- **去掉静默回退**：`LevelCatalog.TryCreateLevel` 不再回退到 `PrototypeContent`——
+  资产缺失记 `LogError` 并拒绝开战；章节缺失时地图显示「战役内容缺失」占位节点，而不是假装可玩。
+- **表现层解耦**：`FirstBattleController.BeginBattle` 增加可选标题参数，由流程层从章节资产传入，
+  Presentation 不再依赖作者层。
+- **校验**：`ContentValidator.ValidateChapter`（章节 id/名称/副标题、节点顺序 1..N 连续、至少一个可玩节点）；
+  `Validate Levels` 额外检查「可玩节点必须有对应关卡资产」。
+- **测试**：EditMode **115/115**（新增章节往返 1、章节校验 2、目录行为 3）、PlayMode **27/27**；
+  目录测试断言「未烘焙的关卡返回 false 而不是回退」。
+- 包体 83.4 MB；本版玩法数值未改。
+
+验证边界：p15 的设备冒烟未完成——本轮模拟器（swiftshader）报
+`Hidden/CoreSRP/CoreCopy shader is not supported on this GPU`，加上 adb 反复掉线，
+应用停在启动阶段；p13 的模拟器冒烟仍然有效，p14/p15 的真机与模拟器验证都待补。
+
 ## [0.0.9-p14] 2026-10-21
 
 内容出代码：关卡从硬编码 C# 迁到 ScriptableObject，并加上跨字段校验。
