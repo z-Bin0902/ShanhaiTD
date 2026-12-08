@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "status": "succeeded",
+  "buildTarget": "Android",
+  "artifactKind": "apk",
+  "artifactRelativePath": "artifacts/android/ShanhaiTD-p17-0.0.11.apk",
+  "apkSha256": "03E7C9E4826C314DC80464D89216331B619BDE49EF2B56BBD2E9384486B96C93",
+  "signingCertificateSha256": "5F949AE54D7FD1E4A6A1ADD655DF77C7A417988B0D77B830A9F00565AC363CE6",
+  "apkSizeBytes": 54705139,
+  "packageName": "com.shanhaitd.prototype",
+  "versionName": "0.0.11-p17",
+  "versionCode": "17",
+  "launchActivity": "com.unity3d.player.UnityPlayerGameActivity",
+  "unityVersion": "6000.3.21f1",
+  "gitCommit": "68818fb3a038a5e70bca11d21effc3fe9ef083b5",
+  "sourceDirty": false,
+  "sourceFingerprintSha256": "C70BE2F5C9B3C3DD9D61489B7BB8774DEEB6EE8840F0F3A2946707C2A57C59DC",
+  "sourceFileCount": 627,
+  "generatedAtUtc": "2026-12-08T11:13:24.4311082Z",
+  "failure": ""
+}

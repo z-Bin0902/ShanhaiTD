@@ -13,6 +13,8 @@
 
 ## [0.0.11-p17] - 2026-12-08（架构重构：原生 uGUI 战斗界面、ScriptableObject 数值表与模拟热路径优化）
 
+- **Android 真机验收**：P17 构建、覆盖安装和原存档冷启动回读通过。卷角驿的战斗 HUD 在真机上不可见，导致集结、提前召波和两关连续通关验收阻塞。[验收记录](docs/acceptance/P17_ANDROID.zh-CN.md)
+
 - **战斗 HUD 与交互面板全面迁至原生 `uGUI`（`BattleHudView`）**：在 `Shell Canvas`（`1920x1080` 自适应安全区）上落地原生 uGUI 顶部资源波次栏、波前双路敌情卡、浮层通知、底部四塔建造器（`RawImage` 直切 `tower_bases_p16` 一阶建筑图标）、已建塔升级/集结/出售面板（含下一阶建筑预览）、卷首故事卡（`ChineseTextLayout` 中文折行）以及暂停/音效 `Slider` 设置与退关确认弹窗；接入脏标记缓存避免每帧字符串 GC，并在 `FirstBattleController` 侧通过 `HasExternalHud` 与 `ExternalPointerBlocker` 剥离旧版 `OnGUI` 控件绘制及触控穿透。
 - **战斗数值与塔/敌/社兵属性迁入 `ScriptableObject`（`BalanceTable` + `BalanceAsset`）**：新增纯 C# 不可变数值表 `BalanceTable`（零 `UnityEngine` 依赖）与 `BalanceAsset`（`Resources/Content/Balance/balance.default.asset`），将四塔三级属性、社兵三级耐久/护甲/复活时长、五种山海异兽属性（含近战反击伤害 `MeleeDamage`）、售塔返还比例与击鼓催阵奖励系数全部数据驱动化；扩展 `ContentValidator.ValidateBalance`、`LevelCatalog.TryCreateDefaultBalance` 与 `ContentTools.BakeBalance` / `ValidateLevels`。
 - **模拟热路径存活索引、步进时钟统一与静态缓存回收**：`PrototypeBattle` 新增紧凑存活列表 `_livingEnemies`、$O(1)$ 字典 `_enemyById` 与零分配事件消费接口 `ConsumeCombatEvents(List<PrototypeCombatEvent>)`，保持 `Enemies` 历史快照兼容的同时消除全波次死敌线性扫描与每 tick 数组分配；`FirstBattleController` 统一改用 `BattleClock` 驱动 30 Hz 固定步进，复用帧内集合缓冲区消除每帧 `HashSet`/`List` 分配，并新增 `ReleaseStaticCaches()` 在退出战斗与销毁时彻底释放静态材质与网格。
