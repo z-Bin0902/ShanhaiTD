@@ -3,29 +3,25 @@ using UnityEngine.Rendering;
 
 namespace ShanhaiTD.Presentation
 {
-    /// <summary>Eight authored poses, sampled only by the battle clock (including pause / 2x).</summary>
+    /// <summary>
+    /// Eight authored poses in unified 3.8-head-tall qinglv-shanshui style (1536x768, 4x2 grid
+    /// of 384x384 cells), sampled strictly by the deterministic battle clock.
+    /// </summary>
     public sealed class PaintedGuardAnimator : MonoBehaviour
     {
-        // Pixel rectangles and foot pivots are calibrated to guard_spear_p8, not guessed
-        // from an equal grid: the extended spear deliberately uses a wider attack cell.
-        private static readonly Rect[] Cells = {
-            new Rect(0, 0, 443, 443), new Rect(443, 0, 444, 443),
-            new Rect(887, 0, 444, 443), new Rect(1331, 0, 443, 443),
-            new Rect(0, 443, 460, 444), new Rect(460, 443, 480, 444),
-            new Rect(940, 443, 404, 444), new Rect(1344, 443, 430, 444)
-        };
-        private static readonly Vector2[] Feet = {
-            new Vector2(190, 395), new Vector2(634, 395),
-            new Vector2(1070, 396), new Vector2(1525, 397),
-            new Vector2(201, 790), new Vector2(597, 790),
-            new Vector2(1082, 790), new Vector2(1545, 800)
-        };
+        private const float AtlasWidth = 1536f;
+        private const float AtlasHeight = 768f;
+        private const float CellSize = 384f;
+        private const float FootMarginFromBottom = 24f;
+        private const float PixelsPerUnit = 304f;
+
         private static readonly int[] Walk = { 1, 2, 3, 2 };
         private readonly Vector3[] _vertices = new Vector3[4];
         private readonly Vector2[] _uv = new Vector2[4];
         private MaterialPropertyBlock _tint;
         private Mesh _mesh;
         private MeshRenderer _renderer;
+
         public int CurrentPose { get; private set; } = -1;
 
         public void Initialize(Material material)
@@ -59,11 +55,11 @@ namespace ShanhaiTD.Presentation
             var recoil = !dying ? Mathf.Sin(Mathf.Clamp01(hitRemaining / 0.16f) * Mathf.PI) : 0f;
             transform.localPosition = new Vector3(-0.045f * recoil, 0f, 0f);
             transform.localRotation = Quaternion.Euler(0f, 0f, recoil * 4f);
-            var color = Color.Lerp(Color.white, new Color(1f, 0.64f, 0.46f), recoil);
+            var color = Color.Lerp(Color.white, new Color(1f, 0.68f, 0.50f), recoil);
             if (dying)
             {
                 var progress = Mathf.Clamp01(deathAge / deathDuration);
-                color = new Color(0.82f, 0.78f, 0.68f,
+                color = new Color(0.84f, 0.80f, 0.70f,
                     1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, progress)));
             }
             _tint.SetColor("_White", color);
@@ -75,22 +71,29 @@ namespace ShanhaiTD.Presentation
         {
             if (CurrentPose == pose) return;
             CurrentPose = pose;
-            var cell = Cells[pose];
-            var feet = Feet[pose];
-            var pixelsPerUnit = pose < 4 ? 286f : 258f;
-            var left = (cell.xMin - feet.x) / pixelsPerUnit;
-            var right = (cell.xMax - feet.x) / pixelsPerUnit;
-            var bottom = (feet.y - cell.yMax) / pixelsPerUnit;
-            var top = (feet.y - cell.yMin) / pixelsPerUnit;
-            _vertices[0] = new Vector3(left, bottom, 0);
-            _vertices[1] = new Vector3(right, bottom, 0);
-            _vertices[2] = new Vector3(left, top, 0);
-            _vertices[3] = new Vector3(right, top, 0);
-            // Source rectangles use a top-left origin; Unity UVs use bottom-left.
-            _uv[0] = new Vector2(cell.xMin / 1774f, 1f - cell.yMax / 887f);
-            _uv[1] = new Vector2(cell.xMax / 1774f, 1f - cell.yMax / 887f);
-            _uv[2] = new Vector2(cell.xMin / 1774f, 1f - cell.yMin / 887f);
-            _uv[3] = new Vector2(cell.xMax / 1774f, 1f - cell.yMin / 887f);
+
+            var col = pose % 4;
+            var row = pose / 4;
+            var xMin = col * CellSize;
+            var xMax = xMin + CellSize;
+            var yMin = row * CellSize;
+            var yMax = yMin + CellSize;
+            var footX = xMin + CellSize * 0.5f;
+            var footY = yMax - FootMarginFromBottom;
+
+            var left = (xMin - footX) / PixelsPerUnit;
+            var right = (xMax - footX) / PixelsPerUnit;
+            var bottom = (footY - yMax) / PixelsPerUnit;
+            var top = (footY - yMin) / PixelsPerUnit;
+
+            _vertices[0] = new Vector3(left, bottom, 0f);
+            _vertices[1] = new Vector3(right, bottom, 0f);
+            _vertices[2] = new Vector3(left, top, 0f);
+            _vertices[3] = new Vector3(right, top, 0f);
+            _uv[0] = new Vector2(xMin / AtlasWidth, 1f - yMax / AtlasHeight);
+            _uv[1] = new Vector2(xMax / AtlasWidth, 1f - yMax / AtlasHeight);
+            _uv[2] = new Vector2(xMin / AtlasWidth, 1f - yMin / AtlasHeight);
+            _uv[3] = new Vector2(xMax / AtlasWidth, 1f - yMin / AtlasHeight);
             _mesh.vertices = _vertices;
             _mesh.uv = _uv;
             _mesh.RecalculateBounds();

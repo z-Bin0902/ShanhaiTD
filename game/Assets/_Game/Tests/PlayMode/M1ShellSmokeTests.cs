@@ -79,7 +79,7 @@ namespace ShanhaiTD.Tests.PlayMode
             Assert.That(towerBaseArt, Is.Not.Null);
             Assert.That(towerVisual.GetComponent<MeshRenderer>().sharedMaterial.mainTexture, Is.EqualTo(towerBaseArt));
             Assert.That(towerVisual.localPosition.x, Is.EqualTo(0f).Within(0.0001f));
-            Assert.That(towerVisual.localPosition.y, Is.EqualTo(-0.055f).Within(0.0001f));
+            Assert.That(towerVisual.localPosition.y, Is.EqualTo(-0.24f).Within(0.0001f));
             Assert.That(towerModel.transform.Find("P9 Painted Base"), Is.Not.Null);
             var towerMesh = towerVisual.GetComponent<MeshFilter>().sharedMesh;
             foreach (var uv in towerMesh.uv)

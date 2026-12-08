@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c4e72a1d83b45f0a61c8e29b4d7031e, type: 3}
+  m_Name: balance.default
+  m_EditorClassIdentifier: ShanhaiTD.Content.Authoring::ShanhaiTD.Content.Authoring.BalanceAsset
+  balanceId: balance.default
+  displayName: "\u5357\u5C71\u9ED8\u8BA4\u6570\u503C\u8868"
+  sellRefundRatio: 0.7
+  earlyWaveMinBonus: 4
+  earlyWaveMaxBonus: 18
+  earlyWavePerEnemyBonus: 2
+  towers:
+  - kind: 0
+    displayName: "\u673A\u5F29\u53F0"
+    cost: 80
+    tiers:
+    - level: 1
+      damage: 14
+      range: 0.26
+      cooldownTicks: 12
+      splashRadius: 0
+      armorPiercing: 0.1
+      slowMultiplier: 1
+      upgradeCost: 45
+    - level: 2
+      damage: 21
+      range: 0.28
+      cooldownTicks: 11
+      splashRadius: 0
+      armorPiercing: 0.15
+      slowMultiplier: 1
+      upgradeCost: 70
+    - level: 3
+      damage: 30
+      range: 0.3
+      cooldownTicks: 10
+      splashRadius: 0
+      armorPiercing: 0.2
+      slowMultiplier: 1
+      upgradeCost: 0
+  - kind: 1
+    displayName: "\u71E7\u706B\u53F0"
+    cost: 100
+    tiers:
+    - level: 1
+      damage: 34
+      range: 0.23
+      cooldownTicks: 26
+      splashRadius: 0.16
+      armorPiercing: 0
+      slowMultiplier: 1
+      upgradeCost: 55
+    - level: 2
+      damage: 50
+      range: 0.25
+      cooldownTicks: 25
+      splashRadius: 0.185
+      armorPiercing: 0
+      slowMultiplier: 1
+      upgradeCost: 90
+    - level: 3
+      damage: 70
+      range: 0.27
+      cooldownTicks: 24
+      splashRadius: 0.21
+      armorPiercing: 0
+      slowMultiplier: 1
+      upgradeCost: 0
+  - kind: 2
+    displayName: "\u53F8\u7075\u53F0"
+    cost: 110
+    tiers:
+    - level: 1
+      damage: 26
+      range: 0.24
+      cooldownTicks: 27
+      splashRadius: 0
+      armorPiercing: 1
+      slowMultiplier: 0.82
+      upgradeCost: 60
+    - level: 2
+      damage: 40
+      range: 0.26
+      cooldownTicks: 25
+      splashRadius: 0
+      armorPiercing: 1
+      slowMultiplier: 0.8
+      upgradeCost: 95
+    - level: 3
+      damage: 56
+      range: 0.28
+      cooldownTicks: 23
+      splashRadius: 0
+      armorPiercing: 1
+      slowMultiplier: 0.78
+      upgradeCost: 0
+  - kind: 3
+    displayName: "\u793E\u5175\u8425"
+    cost: 70
+    tiers:
+    - level: 1
+      damage: 8
+      range: 0.2
+      cooldownTicks: 20
+      splashRadius: 0.035
+      armorPiercing: 0.15
+      slowMultiplier: 0.55
+      upgradeCost: 40
+    - level: 2
+      damage: 13
+      range: 0.22
+      cooldownTicks: 19
+      splashRadius: 0.045
+      armorPiercing: 0.2
+      slowMultiplier: 0.5
+      upgradeCost: 65
+    - level: 3
+      damage: 19
+      range: 0.24
+      cooldownTicks: 18
+      splashRadius: 0.055
+      armorPiercing: 0.25
+      slowMultiplier: 0.45
+      upgradeCost: 0
+  guardTiers:
+  - level: 1
+    maxHealth: 70
+    armor: 0
+    respawnDurationTicks: 120
+  - level: 2
+    maxHealth: 105
+    armor: 2
+    respawnDurationTicks: 105
+  - level: 3
+    maxHealth: 145
+    armor: 5
+    respawnDurationTicks: 90
+  enemies:
+  - kind: 0
+    displayName: "\u58A8\u5080"
+    maxHealth: 55
+    speedPerTick: 0.0028
+    armor: 0
+    bounty: 9
+    leakDamage: 1
+    meleeDamage: 5
+  - kind: 1
+    displayName: "\u75BE\u733F"
+    maxHealth: 70
+    speedPerTick: 0.0048
+    armor: 4
+    bounty: 14
+    leakDamage: 1
+    meleeDamage: 5
+  - kind: 2
+    displayName: "\u7532\u9B48"
+    maxHealth: 300
+    speedPerTick: 0.00195
+    armor: 40
+    bounty: 32
+    leakDamage: 3
+    meleeDamage: 12
+  - kind: 3
+    displayName: "\u5C71\u7350"
+    maxHealth: 60
+    speedPerTick: 0.00335
+    armor: 0
+    bounty: 8
+    leakDamage: 1
+    meleeDamage: 5
+  - kind: 4
+    displayName: "\u58A8\u9E26"
+    maxHealth: 40
+    speedPerTick: 0.0042
+    armor: 0
+    bounty: 9
+    leakDamage: 1
+    meleeDamage: 5

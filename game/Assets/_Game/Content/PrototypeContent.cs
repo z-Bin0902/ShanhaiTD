@@ -2,9 +2,11 @@ using System;
 
 namespace ShanhaiTD.Content
 {
-    /// <summary>Authored battles and the South chapter catalogue.</summary>
+    /// <summary>Authored battles, default combat balance table, and the South chapter catalogue.</summary>
     public static class PrototypeContent
     {
+        internal static readonly BalanceTable DefaultBalance = CreateDefaultBalanceTable();
+
         public static PrototypeLevelDefinition CreateLevelOne()
         {
             // 主路（南线）：由溪桥入卷，沿水岸绕行后在山门前与北线汇合。
@@ -286,33 +288,43 @@ namespace ShanhaiTD.Content
                 new ContentId("path.south-01.zhaoyao-caopo.ridge"), "上路·石脊长径",
                 new[]
                 {
-                    new NormalizedPoint(0.03f, 0.27f),
-                    new NormalizedPoint(0.19f, 0.27f),
-                    new NormalizedPoint(0.30f, 0.20f),
-                    new NormalizedPoint(0.48f, 0.20f),
-                    new NormalizedPoint(0.54f, 0.32f),
-                    new NormalizedPoint(0.44f, 0.43f),
-                    new NormalizedPoint(0.49f, 0.53f),
-                    new NormalizedPoint(0.63f, 0.52f),
-                    new NormalizedPoint(0.71f, 0.41f),
-                    new NormalizedPoint(0.80f, 0.45f),
-                    new NormalizedPoint(0.79f, 0.59f),
-                    new NormalizedPoint(0.88f, 0.57f),
-                    new NormalizedPoint(0.95f, 0.49f)
+                    new NormalizedPoint(0.0000f, 0.3520f),
+                    new NormalizedPoint(0.0950f, 0.3680f),
+                    new NormalizedPoint(0.1850f, 0.3640f),
+                    new NormalizedPoint(0.2320f, 0.3050f),
+                    new NormalizedPoint(0.2680f, 0.2320f),
+                    new NormalizedPoint(0.3300f, 0.2150f),
+                    new NormalizedPoint(0.3900f, 0.2420f),
+                    new NormalizedPoint(0.4480f, 0.2780f),
+                    new NormalizedPoint(0.5350f, 0.2960f),
+                    new NormalizedPoint(0.5920f, 0.3420f),
+                    new NormalizedPoint(0.5820f, 0.4020f),
+                    new NormalizedPoint(0.5340f, 0.4600f),
+                    new NormalizedPoint(0.5600f, 0.5180f),
+                    new NormalizedPoint(0.6350f, 0.5560f),
+                    new NormalizedPoint(0.6880f, 0.5850f),
+                    new NormalizedPoint(0.7350f, 0.6200f),
+                    new NormalizedPoint(0.8100f, 0.5980f),
+                    new NormalizedPoint(0.8750f, 0.5480f),
+                    new NormalizedPoint(0.9120f, 0.5020f)
                 });
             var trail = new PrototypePath(
                 new ContentId("path.south-01.zhaoyao-caopo.trail"), "下路·草坡短径",
                 new[]
                 {
-                    new NormalizedPoint(0.03f, 0.77f),
-                    new NormalizedPoint(0.20f, 0.77f),
-                    new NormalizedPoint(0.32f, 0.66f),
-                    new NormalizedPoint(0.45f, 0.68f),
-                    new NormalizedPoint(0.56f, 0.76f),
-                    new NormalizedPoint(0.68f, 0.72f),
-                    new NormalizedPoint(0.79f, 0.59f),
-                    new NormalizedPoint(0.88f, 0.57f),
-                    new NormalizedPoint(0.95f, 0.49f)
+                    new NormalizedPoint(0.0000f, 0.7920f),
+                    new NormalizedPoint(0.1050f, 0.7880f),
+                    new NormalizedPoint(0.1980f, 0.7680f),
+                    new NormalizedPoint(0.2950f, 0.7380f),
+                    new NormalizedPoint(0.3880f, 0.7520f),
+                    new NormalizedPoint(0.4780f, 0.7980f),
+                    new NormalizedPoint(0.5750f, 0.8220f),
+                    new NormalizedPoint(0.6650f, 0.7960f),
+                    new NormalizedPoint(0.7180f, 0.7200f),
+                    new NormalizedPoint(0.7350f, 0.6200f),
+                    new NormalizedPoint(0.8100f, 0.5980f),
+                    new NormalizedPoint(0.8750f, 0.5480f),
+                    new NormalizedPoint(0.9120f, 0.5020f)
                 });
 
             return new PrototypeLevelDefinition(
@@ -322,18 +334,18 @@ namespace ShanhaiTD.Content
                 paths: new[] { ridge, trail },
                 buildSites: new[]
                 {
-                    new NormalizedPoint(0.19f, 0.38f),
-                    new NormalizedPoint(0.32f, 0.31f),
-                    new NormalizedPoint(0.47f, 0.32f),
-                    new NormalizedPoint(0.62f, 0.34f),
-                    new NormalizedPoint(0.55f, 0.43f),
-                    new NormalizedPoint(0.72f, 0.51f),
-                    new NormalizedPoint(0.19f, 0.64f),
-                    new NormalizedPoint(0.35f, 0.77f),
-                    new NormalizedPoint(0.45f, 0.59f),
-                    new NormalizedPoint(0.59f, 0.64f),
-                    new NormalizedPoint(0.74f, 0.77f),
-                    new NormalizedPoint(0.86f, 0.70f)
+                    new NormalizedPoint(0.1538f, 0.2890f),
+                    new NormalizedPoint(0.3194f, 0.1490f),
+                    new NormalizedPoint(0.5066f, 0.1789f),
+                    new NormalizedPoint(0.6474f, 0.2750f),
+                    new NormalizedPoint(0.4223f, 0.3520f),
+                    new NormalizedPoint(0.6235f, 0.4641f),
+                    new NormalizedPoint(0.4543f, 0.5487f),
+                    new NormalizedPoint(0.1616f, 0.6925f),
+                    new NormalizedPoint(0.2534f, 0.8525f),
+                    new NormalizedPoint(0.4500f, 0.9086f),
+                    new NormalizedPoint(0.5841f, 0.7462f),
+                    new NormalizedPoint(0.7981f, 0.7382f)
                 },
                 waves: new[]
                 {
@@ -430,7 +442,78 @@ namespace ShanhaiTD.Content
                     }, fixedSupply: 54)
                 },
                 grid: LevelGrid.Continuous,
+                backgroundResource: "Art/Battle/bg_zhaoyao_caopo_p16",
                 tacticalHint: "下路短、上路曲折；第七波重甲换至下路，留意波前敌情。");
+        }
+
+        /// <summary>
+        /// Creates the canonical default balance table used to bake
+        /// <c>Resources/Content/Balance/balance.default.asset</c> and to seed headless unit tests.
+        /// </summary>
+        public static BalanceTable CreateDefaultBalanceTable()
+        {
+            var towers = new[]
+            {
+                new TowerBalanceEntry(
+                    new TowerDefinition(TowerArchetype.JiNu, "机弩台", 80, 0.26f, 14, 12, 0f, 0.10f, 1f),
+                    new[]
+                    {
+                        new TowerLevelStats(1, 14, 0.26f, 12, 0f, 0.10f, 1f, 45),
+                        new TowerLevelStats(2, 21, 0.28f, 11, 0f, 0.15f, 1f, 70),
+                        new TowerLevelStats(3, 30, 0.30f, 10, 0f, 0.20f, 1f, 0)
+                    }),
+                new TowerBalanceEntry(
+                    new TowerDefinition(TowerArchetype.SuiHuo, "燧火台", 100, 0.23f, 34, 26, 0.160f, 0f, 1f),
+                    new[]
+                    {
+                        new TowerLevelStats(1, 34, 0.23f, 26, 0.160f, 0f, 1f, 55),
+                        new TowerLevelStats(2, 50, 0.25f, 25, 0.185f, 0f, 1f, 90),
+                        new TowerLevelStats(3, 70, 0.27f, 24, 0.210f, 0f, 1f, 0)
+                    }),
+                new TowerBalanceEntry(
+                    new TowerDefinition(TowerArchetype.SiLing, "司灵台", 110, 0.24f, 26, 27, 0f, 1f, 0.82f),
+                    new[]
+                    {
+                        new TowerLevelStats(1, 26, 0.24f, 27, 0f, 1f, 0.82f, 60),
+                        new TowerLevelStats(2, 40, 0.26f, 25, 0f, 1f, 0.80f, 95),
+                        new TowerLevelStats(3, 56, 0.28f, 23, 0f, 1f, 0.78f, 0)
+                    }),
+                new TowerBalanceEntry(
+                    new TowerDefinition(TowerArchetype.SheBing, "社兵营", 70, 0.20f, 8, 20, 0.035f, 0.15f, 0.55f),
+                    new[]
+                    {
+                        new TowerLevelStats(1, 8, 0.20f, 20, 0.035f, 0.15f, 0.55f, 40),
+                        new TowerLevelStats(2, 13, 0.22f, 19, 0.045f, 0.20f, 0.50f, 65),
+                        new TowerLevelStats(3, 19, 0.24f, 18, 0.055f, 0.25f, 0.45f, 0)
+                    })
+            };
+
+            var guardTiers = new[]
+            {
+                new GuardLevelStats(1, 70, 0, 120),
+                new GuardLevelStats(2, 105, 2, 105),
+                new GuardLevelStats(3, 145, 5, 90)
+            };
+
+            var enemies = new[]
+            {
+                new EnemyDefinition(EnemyArchetype.MoKui, "墨傀", 55, 0.0028f, 0, 9, 1, 5),
+                new EnemyDefinition(EnemyArchetype.JiYuan, "疾猿", 70, 0.0048f, 4, 14, 1, 5),
+                new EnemyDefinition(EnemyArchetype.JiaXiao, "甲魈", 300, 0.00195f, 40, 32, 3, 12),
+                new EnemyDefinition(EnemyArchetype.ShanZao, "山獐", 60, 0.00335f, 0, 8, 1, 5),
+                new EnemyDefinition(EnemyArchetype.MoYa, "墨鸦", 40, 0.0042f, 0, 9, 1, 5)
+            };
+
+            return new BalanceTable(
+                new ContentId("balance.default"),
+                "南山默认数值表",
+                towers,
+                guardTiers,
+                enemies,
+                sellRefundRatio: 0.70f,
+                earlyWaveMinBonus: 4,
+                earlyWaveMaxBonus: 18,
+                earlyWavePerEnemyBonus: 2);
         }
 
         /// <summary>
@@ -498,90 +581,22 @@ namespace ShanhaiTD.Content
             return levelId.Value;
         }
 
-        public static TowerDefinition GetTowerDefinition(TowerArchetype kind)
-        {
-            switch (kind)
-            {
-                case TowerArchetype.JiNu:
-                    return new TowerDefinition(kind, "机弩台", 80, 0.26f, 14, 12, 0f, 0.10f, 1f);
-                case TowerArchetype.SuiHuo:
-                    return new TowerDefinition(kind, "燧火台", 100, 0.23f, 34, 26, 0.160f, 0f, 1f);
-                case TowerArchetype.SiLing:
-                    return new TowerDefinition(kind, "司灵台", 110, 0.24f, 26, 27, 0f, 1f, 0.82f);
-                case TowerArchetype.SheBing:
-                    return new TowerDefinition(kind, "社兵营", 70, 0.20f, 8, 20, 0.035f, 0.15f, 0.55f);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind));
-            }
-        }
+        public static TowerDefinition GetTowerDefinition(TowerArchetype kind) =>
+            DefaultBalance.GetTowerDefinition(kind);
 
         /// <summary>
         /// The three-tier linear upgrade curve for one tower role. Level one must always
         /// mirror <see cref="GetTowerDefinition"/> so UI and role tests stay consistent;
         /// the contract is enforced by an EditMode test.
         /// </summary>
-        public static TowerLevelStats GetTowerStats(TowerArchetype kind, int level)
-        {
-            switch (kind)
-            {
-                case TowerArchetype.JiNu:
-                    switch (level)
-                    {
-                        case 1: return new TowerLevelStats(1, 14, 0.26f, 12, 0f, 0.10f, 1f, 45);
-                        case 2: return new TowerLevelStats(2, 21, 0.28f, 11, 0f, 0.15f, 1f, 70);
-                        case 3: return new TowerLevelStats(3, 30, 0.30f, 10, 0f, 0.20f, 1f, 0);
-                        default: throw new ArgumentOutOfRangeException(nameof(level));
-                    }
-                case TowerArchetype.SuiHuo:
-                    switch (level)
-                    {
-                        case 1: return new TowerLevelStats(1, 34, 0.23f, 26, 0.160f, 0f, 1f, 55);
-                        case 2: return new TowerLevelStats(2, 50, 0.25f, 25, 0.185f, 0f, 1f, 90);
-                        case 3: return new TowerLevelStats(3, 70, 0.27f, 24, 0.210f, 0f, 1f, 0);
-                        default: throw new ArgumentOutOfRangeException(nameof(level));
-                    }
-                case TowerArchetype.SiLing:
-                    switch (level)
-                    {
-                        case 1: return new TowerLevelStats(1, 26, 0.24f, 27, 0f, 1f, 0.82f, 60);
-                        case 2: return new TowerLevelStats(2, 40, 0.26f, 25, 0f, 1f, 0.80f, 95);
-                        case 3: return new TowerLevelStats(3, 56, 0.28f, 23, 0f, 1f, 0.78f, 0);
-                        default: throw new ArgumentOutOfRangeException(nameof(level));
-                    }
-                case TowerArchetype.SheBing:
-                    switch (level)
-                    {
-                        case 1: return new TowerLevelStats(1, 8, 0.20f, 20, 0.035f, 0.15f, 0.55f, 40);
-                        case 2: return new TowerLevelStats(2, 13, 0.22f, 19, 0.045f, 0.20f, 0.50f, 65);
-                        case 3: return new TowerLevelStats(3, 19, 0.24f, 18, 0.055f, 0.25f, 0.45f, 0);
-                        default: throw new ArgumentOutOfRangeException(nameof(level));
-                    }
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind));
-            }
-        }
+        public static TowerLevelStats GetTowerStats(TowerArchetype kind, int level) =>
+            DefaultBalance.GetTowerStats(kind, level);
 
-        public static EnemyDefinition GetEnemyDefinition(EnemyArchetype kind)
-        {
-            // The rebuilt diorama uses clearer, less angular roads than the former greybox.
-            // Reduce movement speed to offset part of that shorter travel distance while
-            // keeping the established relative enemy roles unchanged.
-            switch (kind)
-            {
-                case EnemyArchetype.MoKui:
-                    return new EnemyDefinition(kind, "墨傀", 55, 0.0028f, 0, 9, 1);
-                case EnemyArchetype.JiYuan:
-                    return new EnemyDefinition(kind, "疾猿", 70, 0.0048f, 4, 14, 1);
-                case EnemyArchetype.JiaXiao:
-                    return new EnemyDefinition(kind, "甲魈", 300, 0.00195f, 40, 32, 3);
-                case EnemyArchetype.ShanZao:
-                    return new EnemyDefinition(kind, "山獐", 60, 0.00335f, 0, 8, 1);
-                case EnemyArchetype.MoYa:
-                    return new EnemyDefinition(kind, "墨鸦", 40, 0.0042f, 0, 9, 1);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind));
-            }
-        }
+        public static GuardLevelStats GetGuardStats(int level) =>
+            DefaultBalance.GetGuardStats(level);
+
+        public static EnemyDefinition GetEnemyDefinition(EnemyArchetype kind) =>
+            DefaultBalance.GetEnemyDefinition(kind);
 
         private static EnemySpawnDefinition[] Repeated(EnemyArchetype kind, int count, int intervalTicks, int pathIndex = 0)
         {

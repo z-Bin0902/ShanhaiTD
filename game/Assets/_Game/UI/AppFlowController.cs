@@ -1,4 +1,5 @@
 using ShanhaiTD.Content;
+using ShanhaiTD.Content.Authoring;
 using ShanhaiTD.Meta;
 using ShanhaiTD.Presentation;
 using UnityEngine;
@@ -15,9 +16,8 @@ namespace ShanhaiTD.UI
 
     /// <summary>
     /// The single owner of which shell page is visible. Menus and the battle only raise
-    /// requests; this controller performs page switches, owns the reusable battle and
-    /// result controllers, and holds the session campaign progress. The future save
-    /// system will feed progress into this controller and will never switch pages itself.
+    /// requests; this controller performs page switches, owns the reusable battle, HUD and
+    /// result controllers, and holds the session campaign progress.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppFlowController : MonoBehaviour
@@ -28,6 +28,7 @@ namespace ShanhaiTD.UI
         private MainMenuView _mainMenu;
         private CampaignMapView _campaignMap;
         private FirstBattleController _battleController;
+        private BattleHudView _battleHud;
         private BattleResultView _resultView;
         private ContentId _activeLevelId;
         private CampaignChapterDefinition _chapter;
@@ -35,6 +36,8 @@ namespace ShanhaiTD.UI
         public AppFlowState State => _state;
 
         public CampaignProgress Progress => _progress;
+
+        public IBattleHudView BattleHud => _battleHud;
 
         /// <summary>
         /// Idempotently creates the flow controller. Used by the runtime boot hook and by
@@ -63,10 +66,8 @@ namespace ShanhaiTD.UI
         {
             ShellUiFactory.EnsureEventSystem();
             var shellRoot = ShellUiFactory.CreateShellCanvas("Shell Canvas");
-            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateDefaultChapter(out _chapter))
+            if (!LevelCatalog.TryCreateDefaultChapter(out _chapter))
             {
-                // The chapter catalogue is authored content; without it the campaign cannot
-                // open. Show an explicit placeholder instead of silently using code data.
                 Debug.LogError("[Flow] Campaign chapter asset is missing; the map is unavailable.");
                 _chapter = new CampaignChapterDefinition(
                     new ContentId("chapter.unavailable"),
@@ -108,6 +109,12 @@ namespace ShanhaiTD.UI
             _battleController.BattleEnded += OnBattleEnded;
             _battleController.enabled = false;
 
+            _battleHud = new GameObject("BattleHudView", typeof(BattleHudView)).GetComponent<BattleHudView>();
+            _battleHud.transform.SetParent(transform, false);
+            _battleHud.Build(shellRoot);
+            _battleHud.Bind(_battleController);
+            _battleController.AttachExternalHud(_battleHud.BlocksGuiPoint);
+
             _resultView = new GameObject("BattleResultView", typeof(BattleResultView)).GetComponent<BattleResultView>();
             _resultView.transform.SetParent(transform, false);
             _resultView.Build(shellRoot);
@@ -129,6 +136,7 @@ namespace ShanhaiTD.UI
         {
             _state = AppFlowState.MainMenu;
             RefreshProgressViews();
+            _battleHud.Hide();
             _mainMenu.Show();
             _campaignMap.Hide();
             _resultView.Hide();
@@ -138,6 +146,7 @@ namespace ShanhaiTD.UI
         public void ShowCampaignMap()
         {
             _state = AppFlowState.CampaignMap;
+            _battleHud.Hide();
             _mainMenu.Hide();
             _campaignMap.Show();
             RefreshProgressViews();
@@ -147,9 +156,16 @@ namespace ShanhaiTD.UI
 
         public void StartLevel(ContentId levelId)
         {
-            if (!ShanhaiTD.Content.Authoring.LevelCatalog.TryCreateLevel(levelId, out var level))
+            if (!LevelCatalog.TryCreateLevel(levelId, out var level))
             {
                 Debug.LogWarning($"[Flow] No playable content for level '{levelId}'; staying on the map.");
+                ShowCampaignMap();
+                return;
+            }
+
+            if (!LevelCatalog.TryCreateDefaultBalance(out var balance))
+            {
+                Debug.LogError("[Flow] Missing default balance asset; refusing to start battle.");
                 ShowCampaignMap();
                 return;
             }
@@ -166,11 +182,13 @@ namespace ShanhaiTD.UI
             _mainMenu.Hide();
             _campaignMap.Hide();
             _resultView.Hide();
-            _battleController.BeginBattle(level, ShanhaiTD.Content.Authoring.LevelCatalog.GetLevelTitle(levelId));
+            _battleController.BeginBattle(level, LevelCatalog.GetLevelTitle(levelId), balance);
+            _battleHud.Show();
         }
 
         public void ReturnToCampaignMap()
         {
+            _battleHud.Hide();
             _battleController.StopBattle();
             ShowCampaignMap();
         }
@@ -224,6 +242,7 @@ namespace ShanhaiTD.UI
             RefreshProgressViews();
 
             _state = AppFlowState.Result;
+            _battleHud.Hide();
             var nextName = victory && TryGetNextPlayableNode(out var next) ? next.DisplayName : null;
             _resultView.Show(new BattleResultData(_activeLevelId, victory, livesRemaining, livesMax, stars), nextName);
             _battleController.StopBattle();

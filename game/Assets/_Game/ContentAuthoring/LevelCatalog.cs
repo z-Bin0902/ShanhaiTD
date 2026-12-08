@@ -5,17 +5,17 @@ using UnityEngine;
 namespace ShanhaiTD.Content.Authoring
 {
     /// <summary>
-    /// Runtime entry point for authored content. Levels and the chapter catalogue are read
-    /// from <c>Resources/Content</c>; there is intentionally no silent fallback to the
-    /// code-authored fixtures, because "the asset did not load" used to look exactly like
-    /// "the level works". Missing content is reported as an error and the caller refuses to
-    /// start a battle.
+    /// Runtime entry point for authored content. Levels, the chapter catalogue and the combat
+    /// balance table are read from <c>Resources/Content</c>; there is intentionally no silent
+    /// fallback to code-authored fixtures so missing content is caught immediately.
     /// </summary>
     public static class LevelCatalog
     {
         public const string LevelRoot = "Content/Levels";
         public const string ChapterRoot = "Content/Chapters";
+        public const string BalanceRoot = "Content/Balance";
         public const string DefaultChapterId = "chapter.south-01";
+        public const string DefaultBalanceId = "balance.default";
 
         /// <summary>Levels the campaign advertises as playable; used by the bake and validate tools.</summary>
         public static readonly string[] PlayableLevelIds =
@@ -27,6 +27,8 @@ namespace ShanhaiTD.Content.Authoring
         public static string LevelPath(ContentId levelId) => LevelRoot + "/" + levelId.Value;
 
         public static string ChapterPath(ContentId chapterId) => ChapterRoot + "/" + chapterId.Value;
+
+        public static string BalancePath(ContentId balanceId) => BalanceRoot + "/" + balanceId.Value;
 
         public static bool TryLoadLevelAsset(ContentId levelId, out LevelAsset asset)
         {
@@ -96,6 +98,42 @@ namespace ShanhaiTD.Content.Authoring
 
         public static bool TryCreateDefaultChapter(out CampaignChapterDefinition chapter) =>
             TryCreateChapter(new ContentId(DefaultChapterId), out chapter);
+
+        public static bool TryLoadBalanceAsset(ContentId balanceId, out BalanceAsset asset)
+        {
+            asset = null;
+            if (!balanceId.IsValid)
+            {
+                return false;
+            }
+
+            asset = Resources.Load<BalanceAsset>(BalancePath(balanceId));
+            return asset != null;
+        }
+
+        public static bool TryCreateBalance(ContentId balanceId, out BalanceTable balance)
+        {
+            balance = null;
+            if (!TryLoadBalanceAsset(balanceId, out var asset))
+            {
+                Debug.LogError($"[Content] Missing balance asset '{BalancePath(balanceId)}'.");
+                return false;
+            }
+
+            try
+            {
+                balance = asset.ToDefinition();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"[Content] Balance asset '{balanceId}' is malformed: {exception.Message}");
+                return false;
+            }
+        }
+
+        public static bool TryCreateDefaultBalance(out BalanceTable balance) =>
+            TryCreateBalance(new ContentId(DefaultBalanceId), out balance);
 
         /// <summary>Display title such as "第2关 · 招摇草坡"; falls back to the raw id when unknown.</summary>
         public static string GetLevelTitle(ContentId levelId)

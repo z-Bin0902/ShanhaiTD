@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using ShanhaiTD.Content;
 using ShanhaiTD.Content.Authoring;
 using UnityEditor;
@@ -9,14 +8,15 @@ using UnityEngine;
 namespace ShanhaiTD.Editor
 {
     /// <summary>
-    /// Content authoring entry points: bake the code-authored levels into ScriptableObject
-    /// assets under Resources, and validate every level (assets plus the code fallback)
-    /// before a build. Both are callable from the menu and from <c>-executeMethod</c>.
+    /// Content authoring entry points: bake the code-authored levels, chapter catalogue and
+    /// combat balance table into ScriptableObject assets under Resources, and validate every
+    /// asset before a build. Callable from the menu and from <c>-executeMethod</c>.
     /// </summary>
     public static class ContentTools
     {
         public const string AssetRoot = "Assets/_Game/Resources/Content/Levels";
         public const string ChapterRoot = "Assets/_Game/Resources/Content/Chapters";
+        public const string BalanceAssetRoot = "Assets/_Game/Resources/Content/Balance";
 
         [MenuItem("ShanhaiTD/Content/Bake Level Assets")]
         public static void BakeLevelAssets()
@@ -51,10 +51,11 @@ namespace ShanhaiTD.Editor
             }
 
             BakeChapter();
+            BakeBalance();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[Content] Baked {baked} level asset(s) plus the chapter catalogue.");
+            Debug.Log($"[Content] Baked {baked} level asset(s) plus chapter and balance assets.");
         }
 
         [MenuItem("ShanhaiTD/Content/Bake Chapter Asset")]
@@ -78,6 +79,30 @@ namespace ShanhaiTD.Editor
 
             EditorUtility.SetDirty(asset);
             Debug.Log($"[Content] Baked chapter '{chapter.ChapterId.Value}' -> {path} ({chapter.Nodes.Count} nodes).");
+        }
+
+        [MenuItem("ShanhaiTD/Content/Bake Balance Asset")]
+        public static void BakeBalance()
+        {
+            EnsureFolder(BalanceAssetRoot);
+            var balance = PrototypeContent.CreateDefaultBalanceTable();
+            var path = $"{BalanceAssetRoot}/{balance.Id.Value}.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<BalanceAsset>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<BalanceAsset>();
+                asset.CopyFrom(balance);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            else
+            {
+                asset.CopyFrom(balance);
+                EditorUtility.SetDirty(asset);
+            }
+
+            EditorUtility.SetDirty(asset);
+            Debug.Log($"[Content] Baked balance '{balance.Id.Value}' -> {path} " +
+                      $"({balance.Towers.Count} towers, {balance.GuardTiers.Count} guard tiers, {balance.Enemies.Count} enemies).");
         }
 
         [MenuItem("ShanhaiTD/Content/Validate Levels")]
@@ -120,6 +145,18 @@ namespace ShanhaiTD.Editor
             else
             {
                 errors.Add($"chapter: missing {LevelCatalog.ChapterRoot} asset for '{LevelCatalog.DefaultChapterId}'");
+            }
+
+            if (LevelCatalog.TryCreateDefaultBalance(out var balance))
+            {
+                foreach (var error in ContentValidator.ValidateBalance(balance))
+                {
+                    errors.Add($"balance: {error}");
+                }
+            }
+            else
+            {
+                errors.Add($"balance: missing {LevelCatalog.BalanceRoot} asset for '{LevelCatalog.DefaultBalanceId}'");
             }
 
             if (errors.Count == 0)

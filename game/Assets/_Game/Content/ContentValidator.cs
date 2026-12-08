@@ -4,11 +4,9 @@ using System.Collections.Generic;
 namespace ShanhaiTD.Content
 {
     /// <summary>
-    /// Structural checks for authored level content. The immutable constructors already
-    /// reject malformed single values; this validator adds the cross-field rules that a
-    /// designer can break by editing data (missing waves, a spawn pointing at a path that
-    /// does not exist, duplicated build sites, duplicate ids) and returns every problem
-    /// at once instead of throwing on the first one.
+    /// Structural checks for authored level content and combat balance tables. The immutable
+    /// constructors already reject malformed single values; this validator adds the cross-field
+    /// rules that a designer can break by editing data and returns every problem at once.
     /// </summary>
     public static class ContentValidator
     {
@@ -142,6 +140,85 @@ namespace ShanhaiTD.Content
             if (playable == 0)
             {
                 errors.Add($"{prefix}: chapter has no playable node");
+            }
+
+            return errors;
+        }
+
+        public static IReadOnlyList<string> ValidateBalance(BalanceTable balance)
+        {
+            var errors = new List<string>();
+            if (balance == null)
+            {
+                errors.Add("balance table is null");
+                return errors;
+            }
+
+            var prefix = balance.Id.IsValid ? balance.Id.Value : "<invalid balance id>";
+            if (!balance.Id.IsValid)
+            {
+                errors.Add("balance id is empty");
+            }
+
+            if (string.IsNullOrWhiteSpace(balance.DisplayName))
+            {
+                errors.Add($"{prefix}: display name is empty");
+            }
+
+            foreach (TowerArchetype kind in Enum.GetValues(typeof(TowerArchetype)))
+            {
+                var def = balance.GetTowerDefinition(kind);
+                var l1 = balance.GetTowerStats(kind, 1);
+                var l2 = balance.GetTowerStats(kind, 2);
+                var l3 = balance.GetTowerStats(kind, 3);
+
+                if (def.Damage != l1.Damage
+                    || Math.Abs(def.Range - l1.Range) > 1e-5f
+                    || def.CooldownTicks != l1.CooldownTicks
+                    || Math.Abs(def.SplashRadius - l1.SplashRadius) > 1e-5f
+                    || Math.Abs(def.ArmorPiercing - l1.ArmorPiercing) > 1e-5f
+                    || Math.Abs(def.SlowMultiplier - l1.SlowMultiplier) > 1e-5f)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' definition does not match tier 1 stats");
+                }
+
+                if (l1.UpgradeCost <= 0 || l2.UpgradeCost <= 0)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' tier 1 and tier 2 must define positive upgrade costs");
+                }
+
+                if (l3.UpgradeCost != 0)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' max tier 3 must carry UpgradeCost=0 (got {l3.UpgradeCost})");
+                }
+
+                if (l2.Damage < l1.Damage || l3.Damage < l2.Damage)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' damage regresses across tiers ({l1.Damage}->{l2.Damage}->{l3.Damage})");
+                }
+
+                if (l2.Range + 1e-5f < l1.Range || l3.Range + 1e-5f < l2.Range)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' range regresses across tiers ({l1.Range:0.###}->{l2.Range:0.###}->{l3.Range:0.###})");
+                }
+            }
+
+            var g1 = balance.GetGuardStats(1);
+            var g2 = balance.GetGuardStats(2);
+            var g3 = balance.GetGuardStats(3);
+            if (g2.MaxHealth < g1.MaxHealth || g3.MaxHealth < g2.MaxHealth)
+            {
+                errors.Add($"{prefix}: guard maxHealth regresses across tiers ({g1.MaxHealth}->{g2.MaxHealth}->{g3.MaxHealth})");
+            }
+
+            if (g2.Armor < g1.Armor || g3.Armor < g2.Armor)
+            {
+                errors.Add($"{prefix}: guard armor regresses across tiers ({g1.Armor}->{g2.Armor}->{g3.Armor})");
+            }
+
+            if (g2.RespawnDurationTicks > g1.RespawnDurationTicks || g3.RespawnDurationTicks > g2.RespawnDurationTicks)
+            {
+                errors.Add($"{prefix}: guard respawn duration increases on higher tiers ({g1.RespawnDurationTicks}->{g2.RespawnDurationTicks}->{g3.RespawnDurationTicks})");
             }
 
             return errors;

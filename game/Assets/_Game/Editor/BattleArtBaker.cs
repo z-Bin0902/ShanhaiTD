@@ -13,13 +13,16 @@ namespace ShanhaiTD.Editor
     public static class BattleArtBaker
     {
         private const string Units = "Assets/_Game/Resources/Art/Units/";
+        private const string ArchivedUnits = "Assets/_Game/ArtSource/ArchivedResources/Art/Units/";
         private const string Output = "Assets/_Game/Resources/Art/Production/";
+        private const string ArchivedTowerOutput = "Assets/_Game/ArtSource/ArchivedResources/Art/Production/";
         private const int Cell = 256;
 
         [MenuItem("ShanhaiTD/Bake M0 Battle Art")]
         public static void Bake()
         {
             Directory.CreateDirectory(Output);
+            Directory.CreateDirectory(ArchivedTowerOutput);
             BakeEnemyAtlas();
             BakeTower("jinutai", 0.64f);
             BakeTower("silingtai", 0.35f);
@@ -27,6 +30,12 @@ namespace ShanhaiTD.Editor
             BakeTower("suihuotai", 0.48f);
             AssetDatabase.SaveAssets();
             Debug.Log("[BattleArt] Offline alpha sprites, fixed feet pivots and EnemyWalkP7 SpriteAtlas baked.");
+        }
+
+        private static string ResolveUnitSource(string fileName)
+        {
+            var archived = ArchivedUnits + fileName;
+            return File.Exists(archived) ? archived : Units + fileName;
         }
 
         private static Texture2D Read(string path)
@@ -38,7 +47,7 @@ namespace ShanhaiTD.Editor
 
         private static void BakeEnemyAtlas()
         {
-            var source = Read(Units + "enemy_walk_atlas_v2.bytes");
+            var source = Read(ResolveUnitSource("enemy_walk_atlas_v2.bytes"));
             var names = new[] { "mokui", "shanzao", "jiaxiao", "jiyuan", "moya" };
             var rows = new[] { 0, 1, 2, 4 };
             var boundaries = new[] { 0, 300, 585, 868, 1178, 1536 };
@@ -60,7 +69,7 @@ namespace ShanhaiTD.Editor
                     {
                         if (row == 4)
                         {
-                            var bird = Read(Units + "sprite_enemy_moya.png");
+                            var bird = Read(ResolveUnitSource("sprite_enemy_moya.png"));
                             frames[column] = bird.GetPixels32(); widths[column] = bird.width; heights[column] = bird.height;
                             UnityEngine.Object.DestroyImmediate(bird);
                         }
@@ -125,7 +134,7 @@ namespace ShanhaiTD.Editor
 
         private static void BakeTower(string name, float frontHeight)
         {
-            var sourcePath = name == "suihuotai" ? Units + "sprite_tower_" + name + ".png" :
+            var sourcePath = name == "suihuotai" ? ResolveUnitSource("sprite_tower_" + name + ".png") :
                 "Assets/_Game/ArtSource/TowerBases/" + name + "_p7.png";
             var source = Read(sourcePath);
             var pixels = source.GetPixels32();
@@ -147,12 +156,12 @@ namespace ShanhaiTD.Editor
                 }
             var pivot = new Vector2((float)(xSum / weight / source.width), (float)(ySum / weight / source.height));
             source.SetPixels32(pixels); source.Apply();
-            var path = Output + "tower_" + name + "_base.png";
+            var path = ArchivedTowerOutput + "tower_" + name + "_base.png";
             File.WriteAllBytes(path, source.EncodeToPNG()); ImportSprite(path, pivot);
             for (var y = (int)(source.height * frontHeight); y < source.height; y++)
                 Array.Clear(pixels, y * source.width, source.width);
             source.SetPixels32(pixels); source.Apply();
-            path = Output + "tower_" + name + "_front.png";
+            path = ArchivedTowerOutput + "tower_" + name + "_front.png";
             File.WriteAllBytes(path, source.EncodeToPNG()); ImportSprite(path, pivot);
             UnityEngine.Object.DestroyImmediate(source);
         }

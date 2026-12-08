@@ -15,9 +15,9 @@ $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $deviceReportPath = Join-Path $artifactDirectory 'device-info-latest.txt'
 
 # 与 ProjectBootstrap.cs 和 Build-P0Android.ps1 保持同一份版本身份。
-$expectedVersionName = '0.0.9-p15'
-$expectedVersionCode = '15'
-$expectedApkRelativePath = 'artifacts/android/ShanhaiTD-p15-0.0.9.apk'
+$expectedVersionName = '0.0.11-p17'
+$expectedVersionCode = '17'
+$expectedApkRelativePath = 'artifacts/android/ShanhaiTD-p17-0.0.11.apk'
 
 $unityEditorRoot = if ($env:UNITY_EDITOR) { Split-Path -Parent $env:UNITY_EDITOR } else {
     'C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor'
@@ -97,7 +97,7 @@ function Invoke-CheckedNative {
         $detail = (@($output) -join [System.Environment]::NewLine).Trim()
         foreach ($value in @($RedactValues)) {
             if (-not [string]::IsNullOrWhiteSpace($value)) {
-                $detail = $detail.Replace($value, '[设备标识已隐藏]')
+                $detail = $detail.Replace($value, '[设备标识已隐藏 ]')
             }
         }
         if ($detail.Length -gt 1200) {
@@ -213,7 +213,7 @@ try {
     if ($packageName -notmatch '^[A-Za-z0-9_.]+$' -or
         $activityName -notmatch '^[A-Za-z0-9_.$]+$' -or
         $versionCode -notmatch '^\d+$') {
-        throw '构建清单中的包名、Activity 或版本码格式无效。'
+        throw '构建清单中的包名、 Activity 或版本码格式无效。'
     }
 
     Write-Host '[2/8] 核对当前源码与构建时源码...' -ForegroundColor Cyan
@@ -335,7 +335,7 @@ try {
     $logPath = Join-Path $artifactDirectory 'p7-startup-logcat.txt'
     Set-Content -LiteralPath $logPath -Value $appLogs -Encoding UTF8
     $critical = @($appLogs | Where-Object { $_ -match 'FATAL|Fatal signal|ANR|am_crash|am_anr|NullReferenceException|MissingReferenceException|DllNotFoundException|Missing offline|Missing atlas frame|Unable to load|Failed to load|Could not load' })
-    if ($critical.Count -gt 0) { throw "启动日志存在崩溃、ANR 或关键资源错误，详见 $logPath" }
+    if ($critical.Count -gt 0) { throw "启动日志存在崩溃、 ANR 或关键资源错误，详见 $logPath" }
 
     $report = @(
         'Shanhai TD - latest verified Android deployment',

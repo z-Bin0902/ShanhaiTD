@@ -525,5 +525,67 @@ namespace ShanhaiTD.Tests.EditMode
                     Is.EqualTo(second.Guards[index].AttackCooldownRemainingTicks));
             }
         }
+
+        [Test]
+        public void SuiHuo_DoesNotTargetOrSplashFlyingMoYa()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.suihuo-no-air"), "Test", "Test",
+                startingGold: 300, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.1f, 0.5f), new NormalizedPoint(0.9f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.4f, 0.45f) },
+                waves: new[] { new WaveDefinition("Air", new[] { new EnemySpawnDefinition(EnemyArchetype.MoYa, 0) }) });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SuiHuo), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            for (var tick = 0; tick < 60; tick++) battle.Tick();
+
+            Assert.That(battle.Enemies[0].Health, Is.EqualTo(battle.Enemies[0].MaxHealth),
+                "Ground fire-pit artillery must not damage flying MoYa.");
+        }
+
+        [Test]
+        public void SheBing_TrySetRallyPoint_MovesGuardsWithinRadiusAndRejectsFarPoints()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.rally"), "Test", "Test",
+                startingGold: 300, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.1f, 0.5f), new NormalizedPoint(0.9f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.4f, 0.44f) },
+                waves: new[] { new WaveDefinition("W1", new[] { new EnemySpawnDefinition(EnemyArchetype.MoKui, 0) }) });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SheBing), Is.True);
+            var originalX = battle.Guards[0].RallyPosition.X;
+
+            Assert.That(battle.TrySetRallyPoint(0, new NormalizedPoint(0.52f, 0.50f)), Is.True);
+            Assert.That(battle.Guards[0].RallyPosition.X, Is.GreaterThan(originalX + 0.08f));
+            Assert.That(battle.TrySetRallyPoint(0, new NormalizedPoint(0.88f, 0.50f)), Is.False,
+                "Rally points outside command radius must be rejected.");
+        }
+
+        [Test]
+        public void TryCallWaveEarly_AwardsBonusGoldAndAdvancesWaveOnceSpawnsFinish()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.early-wave"), "Test", "Test",
+                startingGold: 100, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.05f, 0.5f), new NormalizedPoint(0.95f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.5f, 0.4f) },
+                waves: new[]
+                {
+                    new WaveDefinition("W1", new[] { new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 0) }, fixedSupply: 20),
+                    new WaveDefinition("W2", new[] { new EnemySpawnDefinition(EnemyArchetype.MoKui, 0) }, fixedSupply: 20)
+                });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+
+            Assert.That(battle.CanCallWaveEarly, Is.True);
+            var goldBefore = battle.Gold;
+            Assert.That(battle.TryCallWaveEarly(out var bonus), Is.True);
+            Assert.That(bonus, Is.GreaterThanOrEqualTo(4));
+            Assert.That(battle.Gold, Is.EqualTo(goldBefore + 20 + bonus));
+            Assert.That(battle.CurrentWaveNumber, Is.EqualTo(2));
+        }
     }
 }

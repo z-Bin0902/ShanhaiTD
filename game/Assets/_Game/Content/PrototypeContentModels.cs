@@ -109,6 +109,50 @@ namespace ShanhaiTD.Content
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
+    /// <summary>Durability and respawn values for one barracks guard tier (L1..L3).</summary>
+    public readonly struct GuardLevelStats
+    {
+        public GuardLevelStats(
+            int level,
+            int maxHealth,
+            int armor,
+            int respawnDurationTicks)
+        {
+            if (level < 1 || level > 3)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level));
+            }
+
+            if (maxHealth <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxHealth));
+            }
+
+            if (armor < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(armor));
+            }
+
+            if (respawnDurationTicks <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(respawnDurationTicks));
+            }
+
+            Level = level;
+            MaxHealth = maxHealth;
+            Armor = armor;
+            RespawnDurationTicks = respawnDurationTicks;
+        }
+
+        public int Level { get; }
+
+        public int MaxHealth { get; }
+
+        public int Armor { get; }
+
+        public int RespawnDurationTicks { get; }
+    }
+
     /// <summary>A point in level space, where both axes use the inclusive zero-to-one range.</summary>
     public readonly struct NormalizedPoint : IEquatable<NormalizedPoint>
     {
@@ -367,7 +411,8 @@ namespace ShanhaiTD.Content
             float speedPerTick,
             int armor,
             int bounty,
-            int leakDamage)
+            int leakDamage,
+            int? meleeDamage = null)
         {
             if (!Enum.IsDefined(typeof(EnemyArchetype), kind))
             {
@@ -404,6 +449,12 @@ namespace ShanhaiTD.Content
                 throw new ArgumentOutOfRangeException(nameof(leakDamage));
             }
 
+            var resolvedMelee = meleeDamage ?? ComputeDefaultMeleeDamage(leakDamage, armor);
+            if (resolvedMelee <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(meleeDamage));
+            }
+
             Kind = kind;
             DisplayName = displayName;
             MaxHealth = maxHealth;
@@ -411,6 +462,7 @@ namespace ShanhaiTD.Content
             Armor = armor;
             Bounty = bounty;
             LeakDamage = leakDamage;
+            MeleeDamage = resolvedMelee;
         }
 
         public EnemyArchetype Kind { get; }
@@ -427,6 +479,12 @@ namespace ShanhaiTD.Content
         public int Bounty { get; }
 
         public int LeakDamage { get; }
+
+        /// <summary>Raw counterattack damage dealt to an engaged barracks guard before guard armor mitigation.</summary>
+        public int MeleeDamage { get; }
+
+        public static int ComputeDefaultMeleeDamage(int leakDamage, int armor) =>
+            Math.Max(1, 4 + leakDamage + (armor / 8));
     }
 
     public readonly struct EnemySpawnDefinition

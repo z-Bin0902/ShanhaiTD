@@ -2,7 +2,7 @@
 
 一款以《山海经》为第一部文化母体，采用手工关卡、四塔双分支、可移动英雄与机制型首领的横屏单机塔防游戏。
 
-当前阶段：第二关「招摇草坡」玩法原型已接入，向 Kingdom Rush 式完整体验推进。**2026-10-22 已产出 `0.0.9-p15` 包（`artifacts/android/ShanhaiTD-p15-0.0.9.apk`，83.4 MB，`versionCode` 15）：关卡与章节目录都改为从 ScriptableObject 资产读取（代码内容只留给测试与烘焙），并加了跨字段校验；EditMode 115/115、PlayMode 27/27。p14/p15 的真机与模拟器冒烟仍未完成（本轮模拟器 GPU 不支持 URP CoreCopy 着色器，adb 反复掉线）。** M1 游戏外壳、M2 统一结算、M3 战斗内容、M4 平衡、M5 双路径见下文基线；M6 按手绘背景完成视觉对齐与平衡重校；M0 表现管线落地了战斗事件时间线、塔动作、锚点、特效池、敌人行走图集与去人物塔基的离线烘焙，并新增版本化战役存档（替代会话内进度）。第二关尚未试玩验收；完整章节、英雄、首领、完整剧情与可上架成品均尚未完成。版本与验收状态以 [变更记录](CHANGELOG.md) 为准。
+当前源码版本为 **`0.0.11-p17`**（Android `versionCode` 17）。战役包含「卷角驿」与「招摇草坡」两关。P17 接入招摇草坡手绘地图、原生 uGUI 战斗界面和独立数值资产，并加入社兵集结调遣、提前召波及地面炮火的对空限制。最近一次 Android 两关连续真机验收使用 P15。版本内容详见 [变更记录](CHANGELOG.md)。
 
 ## 第二关玩法原型（2026-09-27）
 
@@ -148,9 +148,9 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\ci\Test-Project.ps1
 ```
 
-默认做两件事：校验 `Packages/manifest.json` 与已移除包的清单，然后用 Unity 自带的 Roslyn 把
-`Core / Content / Battle / Meta / Presentation / UI` 依依赖顺序静态编译一遍，不需要启动编辑器。
-追加 `-RunEditModeTests` 跑 EditMode，追加 `-BuildAndroid` 出开发包；Unity 路径取 `-UnityPath`、
-环境变量 `UNITY_EDITOR` 或 Hub 默认目录。
+默认核对依赖清单、版本和内容资产，再用 Unity 自带的 Roslyn 静态编译 8 个运行时程序集。
+可加入 `-StrictResources` 检查运行时资源目录，或通过 `-ValidateContent -RunEditModeTests -RunPlayModeTests`
+启动 Unity 执行内容校验和自动化测试。`-BuildAndroid` 构建 Android 开发包。Unity 路径依次取
+`-UnityPath`、环境变量 `UNITY_EDITOR` 或 Hub 默认目录。
 
 > 项目名、世界观名词与商业参数均为工作版本；在商标、商店重名和用户测试完成前不作为最终结论。

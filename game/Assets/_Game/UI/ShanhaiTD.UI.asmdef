@@ -2,6 +2,8 @@
   "name": "ShanhaiTD.UI",
   "rootNamespace": "ShanhaiTD.UI",
   "references": [
+    "ShanhaiTD.Core",
+    "ShanhaiTD.Battle",
     "ShanhaiTD.Presentation",
     "ShanhaiTD.Content",
     "ShanhaiTD.Content.Authoring",

@@ -92,7 +92,7 @@ function ConvertTo-SafeCommandDetail {
     $detail = (@($Lines) -join [System.Environment]::NewLine).Trim()
     foreach ($value in @($RedactValues)) {
         if (-not [string]::IsNullOrWhiteSpace($value)) {
-            $detail = $detail.Replace($value, '[设备标识已隐藏]')
+            $detail = $detail.Replace($value, '[设备标识已隐藏 ]')
         }
     }
     $detail = [System.Text.RegularExpressions.Regex]::Replace(
@@ -195,7 +195,7 @@ function Get-SingleReadyDevice {
         throw '无法识别 Android 设备列表。请关闭其他 ADB 工具后重试。'
     }
     if ($devices.Count -eq 0) {
-        throw '未检测到手机。请用数据线连接并解锁手机，确认已开启“USB 调试”，然后重新运行。'
+        throw '未检测到手机。请用数据线连接并解锁手机，确认已开启「 USB 调试」，然后重新运行。'
     }
     if ($devices.Count -ne 1) {
         throw '检测到多台 Android 设备或模拟器。请只保留要安装的小米手机，然后重新运行。'
@@ -207,7 +207,7 @@ function Get-SingleReadyDevice {
             return $device
         }
         'unauthorized' {
-            throw '手机已连接，但尚未授权 USB 调试。请解锁手机，在授权弹窗中点“允许”，然后重新运行。'
+            throw '手机已连接，但尚未授权 USB 调试。请解锁手机，在授权弹窗中点「允许」，然后重新运行。'
         }
         'offline' {
             throw '手机连接状态为 offline。请拔插数据线并保持手机解锁，必要时关闭再开启 USB 调试，然后重新运行。'
@@ -237,7 +237,7 @@ function Get-DeviceProperty {
         -RedactValues @($DeviceSerial)
 
     $value = (@($result.Lines) | ForEach-Object { $_.Trim() }) -join ' '
-    $value = $value.Replace($DeviceSerial, '[已隐藏]')
+    $value = $value.Replace($DeviceSerial, '[已隐藏 ]')
     $value = [System.Text.RegularExpressions.Regex]::Replace(
         $value,
         '[\x00-\x1F\x7F]',
@@ -683,7 +683,7 @@ try {
     }
 
     Write-Host ''
-    Write-Host '完成：P0 已安装、包版本已核验，且启动后进程保持运行。' -ForegroundColor Green
+    Write-Host '完成： P0 已安装、包版本已核验，且启动后进程保持运行。' -ForegroundColor Green
     Write-Host "设备报告：$deviceInfoPath"
     if ($screenshotSaved) {
         Write-Host "屏幕截图：$screenshotPath"

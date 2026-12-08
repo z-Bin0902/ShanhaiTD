@@ -112,10 +112,12 @@ namespace ShanhaiTD.Presentation
                     new Vector3(ModelFieldWorldWidth / 10f, 1f, worldHeight3D / 10f);
             }
 
-            var desiredSites = new HashSet<int>();
-            foreach (var tower in _battle.Towers)
+            _desiredTowerSites.Clear();
+            var towers = _battle.Towers;
+            for (var towerIdx = 0; towerIdx < towers.Count; towerIdx++)
             {
-                desiredSites.Add(tower.SiteIndex);
+                var tower = towers[towerIdx];
+                _desiredTowerSites.Add(tower.SiteIndex);
                 var prefabName = TowerModelPrefabName(tower.Kind, tower.Level);
                 var prefab = PreferGameplaySprites ? null : LoadTowerModel(prefabName);
                 var expectedName = prefab != null
@@ -173,16 +175,17 @@ namespace ShanhaiTD.Presentation
                 ApplyPendingTowerAttack(tower.SiteIndex);
             }
 
-            var stale = new List<int>();
+            _staleTowerSites.Clear();
             foreach (var pair in _towerModels)
             {
-                if (!desiredSites.Contains(pair.Key))
+                if (!_desiredTowerSites.Contains(pair.Key))
                 {
-                    stale.Add(pair.Key);
+                    _staleTowerSites.Add(pair.Key);
                 }
             }
-            foreach (var siteIndex in stale)
+            for (var staleIdx = 0; staleIdx < _staleTowerSites.Count; staleIdx++)
             {
+                var siteIndex = _staleTowerSites[staleIdx];
                 _pendingTowerAttackTimes.Remove(siteIndex);
                 UnregisterModelMotion(_towerModels[siteIndex]);
                 Destroy(_towerModels[siteIndex]);
@@ -196,8 +199,7 @@ namespace ShanhaiTD.Presentation
 
         private void ProcessCombatEvents()
         {
-            var combatEvents = _battle?.ConsumeCombatEvents();
-            if (combatEvents == null || combatEvents.Length == 0)
+            if (_battle == null || _battle.ConsumeCombatEvents(_combatEventBuffer) == 0)
             {
                 return;
             }
@@ -218,8 +220,9 @@ namespace ShanhaiTD.Presentation
             _modelCamera.aspect = ModelFieldWorldWidth / worldHeight;
 
             var now = (float)_visualSimulationTime;
-            foreach (var combatEvent in combatEvents)
+            for (var eventIndex = 0; eventIndex < _combatEventBuffer.Count; eventIndex++)
             {
+                var combatEvent = _combatEventBuffer[eventIndex];
                 var sourceFallback = WorldMapPoint(combatEvent.SourcePosition, worldHeight3D);
                 var targetFallback = WorldMapPoint(combatEvent.TargetPosition, worldHeight3D);
 
@@ -499,15 +502,17 @@ namespace ShanhaiTD.Presentation
         /// </summary>
         private void SyncEnemyModels(float worldHeight3D)
         {
-            var desired = new HashSet<ShanhaiTD.Core.EntityId>();
-            foreach (var enemy in _battle.Enemies)
+            _desiredEnemyIds.Clear();
+            var enemies = _battle.Enemies;
+            for (var enemyIndex = 0; enemyIndex < enemies.Count; enemyIndex++)
             {
+                var enemy = enemies[enemyIndex];
                 if (!enemy.IsAlive && !_combatTimeline.HasPendingTarget(enemy.Id))
                 {
                     continue;
                 }
 
-                desired.Add(enemy.Id);
+                _desiredEnemyIds.Add(enemy.Id);
                 var prefabName = EnemyModelPrefabName(enemy.Kind);
                 var prefab = PreferGameplaySprites ? null : LoadTowerModel(prefabName);
                 var expectedName = prefab != null
@@ -550,10 +555,10 @@ namespace ShanhaiTD.Presentation
                 _enemyModels[enemy.Id] = instance;
             }
 
-            var stale = new List<ShanhaiTD.Core.EntityId>();
+            _staleEnemyIds.Clear();
             foreach (var pair in _enemyModels)
             {
-                if (!desired.Contains(pair.Key))
+                if (!_desiredEnemyIds.Contains(pair.Key))
                 {
                     if (pair.Value != null && _modelMotions.TryGetValue(pair.Value, out var motion) &&
                         (motion.VisualRetainUntil > _visualSimulationTime ||
@@ -562,11 +567,12 @@ namespace ShanhaiTD.Presentation
                     {
                         continue;
                     }
-                    stale.Add(pair.Key);
+                    _staleEnemyIds.Add(pair.Key);
                 }
             }
-            foreach (var enemyId in stale)
+            for (var staleIdx = 0; staleIdx < _staleEnemyIds.Count; staleIdx++)
             {
+                var enemyId = _staleEnemyIds[staleIdx];
                 UnregisterModelMotion(_enemyModels[enemyId]);
                 Destroy(_enemyModels[enemyId]);
                 _enemyModels.Remove(enemyId);
@@ -579,10 +585,12 @@ namespace ShanhaiTD.Presentation
         /// </summary>
         private void SyncGuardModels(float worldHeight3D)
         {
-            var desired = new HashSet<ShanhaiTD.Core.EntityId>();
-            foreach (var guard in _battle.Guards)
+            _desiredGuardIds.Clear();
+            var guards = _battle.Guards;
+            for (var guardIndex = 0; guardIndex < guards.Count; guardIndex++)
             {
-                desired.Add(guard.Id);
+                var guard = guards[guardIndex];
+                _desiredGuardIds.Add(guard.Id);
                 if (!_guardModels.TryGetValue(guard.Id, out var model) || model == null)
                 {
                     model = CreateGuardModel(guard);
@@ -638,17 +646,18 @@ namespace ShanhaiTD.Presentation
                 }
             }
 
-            var stale = new List<ShanhaiTD.Core.EntityId>();
+            _staleGuardIds.Clear();
             foreach (var pair in _guardModels)
             {
-                if (!desired.Contains(pair.Key))
+                if (!_desiredGuardIds.Contains(pair.Key))
                 {
-                    stale.Add(pair.Key);
+                    _staleGuardIds.Add(pair.Key);
                 }
             }
 
-            foreach (var guardId in stale)
+            for (var staleIdx = 0; staleIdx < _staleGuardIds.Count; staleIdx++)
             {
+                var guardId = _staleGuardIds[staleIdx];
                 UnregisterModelMotion(_guardModels[guardId]);
                 Destroy(_guardModels[guardId]);
                 _guardModels.Remove(guardId);
@@ -724,9 +733,15 @@ namespace ShanhaiTD.Presentation
                 try
                 {
                     towerActionRig = TowerActionRig.Create(model, towerKind.Value);
-                    var baseArt = Resources.Load<Sprite>("Art/Production/tower_" +
-                        TowerPortraitName(towerKind.Value, 1).Substring("sprite_tower_".Length) + "_base");
-                    towerActionRig.AlignToBaseArt(baseArt.pivot.y / baseArt.rect.height);
+                    if (!towerActionRig.UsesPaintedCrew)
+                    {
+                        var baseArt = Resources.Load<Sprite>("Art/Production/tower_" +
+                            TowerPortraitName(towerKind.Value, 1).Substring("sprite_tower_".Length) + "_base");
+                        if (baseArt != null)
+                        {
+                            towerActionRig.AlignToBaseArt(baseArt.pivot.y / baseArt.rect.height);
+                        }
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -1026,7 +1041,7 @@ namespace ShanhaiTD.Presentation
             }
 
             var now = (float)_visualSimulationTime;
-            var stale = new List<GameObject>();
+            _staleMotionKeys.Clear();
             foreach (var pair in _modelMotions)
             {
                 var model = pair.Key;
@@ -1039,7 +1054,7 @@ namespace ShanhaiTD.Presentation
                         Destroy(state.PortraitMesh);
                         state.PortraitMesh = null;
                     }
-                    stale.Add(model);
+                    _staleMotionKeys.Add(model);
                     continue;
                 }
 
@@ -1170,9 +1185,9 @@ namespace ShanhaiTD.Presentation
                 }
             }
 
-            foreach (var model in stale)
+            for (var staleIdx = 0; staleIdx < _staleMotionKeys.Count; staleIdx++)
             {
-                _modelMotions.Remove(model);
+                _modelMotions.Remove(_staleMotionKeys[staleIdx]);
             }
         }
 
@@ -1430,20 +1445,7 @@ namespace ShanhaiTD.Presentation
 
         private PrototypeEnemyState FindEnemyState(ShanhaiTD.Core.EntityId id)
         {
-            if (!id.IsValid)
-            {
-                return null;
-            }
-
-            var enemies = _battle.Enemies;
-            for (var i = 0; i < enemies.Count; i++)
-            {
-                if (enemies[i].Id.Equals(id))
-                {
-                    return enemies[i];
-                }
-            }
-            return null;
+            return _battle?.FindEnemyById(id);
         }
 
         private NormalizedPoint PathMapPoint(int pathIndex, float progress)
@@ -1460,12 +1462,12 @@ namespace ShanhaiTD.Presentation
             if (paintedBase != null)
             {
                 var paintedName = "Portrait_" + portraitName;
-                var painted = CreatePortraitBillboard(paintedBase, 1.42f * (1f + (level - 1) * 0.07f), paintedName, true);
+                var painted = CreatePortraitBillboard(paintedBase, 1.56f, paintedName, true);
                 painted.transform.SetParent(_modelRoot.transform, false);
                 var card = painted.transform.Find(paintedName + "_A");
                 card.name = paintedName + "_L" + level + "_A";
-                card.localPosition = new Vector3(0f, -0.055f, 0f);
-                PaintedTowerCrew.BindBaseCard(card.GetComponent<MeshFilter>().sharedMesh, kind);
+                card.localPosition = new Vector3(0f, -0.24f, 0f);
+                PaintedTowerCrew.BindBaseCard(card.GetComponent<MeshFilter>().sharedMesh, kind, level);
                 new GameObject("P9 Painted Base").transform.SetParent(painted.transform, false);
                 return painted;
             }
@@ -1522,17 +1524,40 @@ namespace ShanhaiTD.Presentation
         private GameObject CreateEnemyBillboard(EnemyArchetype kind, float worldHeight3D)
         {
             var portraitName = EnemyPortraitName(kind);
-            var painted = kind == EnemyArchetype.MoKui
-                ? Resources.Load<Texture2D>(PaintedEnemyAnimator.ResourcePath) : null;
-            if (painted != null)
+            if (kind == EnemyArchetype.MoKui)
             {
-                var inkBoard = CreatePortraitBillboard(painted, 0.74f, "Portrait_" + portraitName, false);
-                inkBoard.transform.SetParent(_modelRoot.transform, false);
-                var visual = FindPortraitVisual(inkBoard);
-                visual.localScale = Vector3.one;
-                visual.gameObject.AddComponent<PaintedEnemyAnimator>().Initialize(
-                    visual.GetComponent<MeshFilter>().sharedMesh, visual.GetComponent<MeshRenderer>());
-                return inkBoard;
+                var painted = Resources.Load<Texture2D>(PaintedEnemyAnimator.ResourcePath);
+                if (painted != null)
+                {
+                    var inkBoard = CreatePortraitBillboard(painted, 0.74f, "Portrait_" + portraitName, false);
+                    inkBoard.transform.SetParent(_modelRoot.transform, false);
+                    var visual = FindPortraitVisual(inkBoard);
+                    visual.localScale = Vector3.one;
+                    visual.gameObject.AddComponent<PaintedEnemyAnimator>().Initialize(
+                        visual.GetComponent<MeshFilter>().sharedMesh, visual.GetComponent<MeshRenderer>());
+                    return inkBoard;
+                }
+            }
+            else
+            {
+                var speciesAtlas = Resources.Load<Texture2D>(PaintedEnemyAnimator.ShanhaiAtlasResourcePath);
+                if (speciesAtlas != null)
+                {
+                    var speciesScale = kind switch
+                    {
+                        EnemyArchetype.JiaXiao => 1.02f,
+                        EnemyArchetype.MoYa => 0.86f,
+                        EnemyArchetype.JiYuan => 0.80f,
+                        _ => 0.78f
+                    };
+                    var speciesBoard = CreatePortraitBillboard(speciesAtlas, speciesScale, "Portrait_" + portraitName, false);
+                    speciesBoard.transform.SetParent(_modelRoot.transform, false);
+                    var visual = FindPortraitVisual(speciesBoard);
+                    visual.localScale = Vector3.one;
+                    visual.gameObject.AddComponent<PaintedEnemyAnimator>().InitializeSpecies(
+                        visual.GetComponent<MeshFilter>().sharedMesh, visual.GetComponent<MeshRenderer>(), kind);
+                    return speciesBoard;
+                }
             }
             var texture = LoadPortraitTexture(portraitName);
             if (texture == null)
@@ -1561,7 +1586,7 @@ namespace ShanhaiTD.Presentation
         {
             var model = new GameObject("Guard_" + guard.Id.Value);
             model.transform.SetParent(_modelRoot.transform, false);
-            model.transform.localScale = Vector3.one * 0.64f;
+            model.transform.localScale = Vector3.one * 0.76f;
 
             var visualObject = new GameObject("GuardVisual");
             visualObject.transform.SetParent(model.transform, false);
@@ -1654,7 +1679,7 @@ namespace ShanhaiTD.Presentation
 
         private static Mesh GetGuardMesh(string key)
         {
-            if (GuardMeshCache.TryGetValue(key, out var cached))
+            if (GuardMeshCache.TryGetValue(key, out var cached) && cached != null)
             {
                 return cached;
             }
@@ -1832,7 +1857,7 @@ namespace ShanhaiTD.Presentation
         {
             var disc = new GameObject(name);
             var meshKey = segments + ":" + Mathf.RoundToInt(radius * 1000f);
-            if (!DiscMeshCache.TryGetValue(meshKey, out var mesh))
+            if (!DiscMeshCache.TryGetValue(meshKey, out var mesh) || mesh == null)
             {
                 mesh = new Mesh { name = "Shared Disc " + meshKey };
                 var verts = new List<Vector3>(segments * 2 + 3);
@@ -1889,7 +1914,7 @@ namespace ShanhaiTD.Presentation
 
         private static Material GetSolidMaterial(string name, Color color)
         {
-            if (SolidMaterialCache.TryGetValue(name, out var cached))
+            if (SolidMaterialCache.TryGetValue(name, out var cached) && cached != null)
             {
                 return cached;
             }
@@ -1922,7 +1947,7 @@ namespace ShanhaiTD.Presentation
 
         private static Material GetBillboardMaterial(Texture2D texture)
         {
-            if (BillboardMaterialCache.TryGetValue(texture.name, out var cached))
+            if (BillboardMaterialCache.TryGetValue(texture.name, out var cached) && cached != null)
             {
                 return cached;
             }
@@ -1938,7 +1963,7 @@ namespace ShanhaiTD.Presentation
                 name = "Billboard_" + texture.name
             };
             if (material.HasProperty("_Saturation"))
-                material.SetFloat("_Saturation", texture.name.StartsWith("tower_", StringComparison.Ordinal) ? 0.78f : 0.94f);
+                material.SetFloat("_Saturation", 0.98f);
             if (material.HasProperty("_MainTex"))
             {
                 material.SetTexture("_MainTex", texture);
@@ -1963,7 +1988,7 @@ namespace ShanhaiTD.Presentation
         {
             if (portraitName.StartsWith("sprite_enemy_", StringComparison.Ordinal))
                 return LoadPortraitWalkFrames(portraitName)[0].texture;
-            if (PortraitCache.TryGetValue(portraitName, out var cached))
+            if (PortraitCache.TryGetValue(portraitName, out var cached) && cached != null)
             {
                 return cached;
             }
@@ -2377,6 +2402,54 @@ namespace ShanhaiTD.Presentation
             _modelCamera = null;
             _modelLight = null;
             _modelGround = null;
+        }
+
+        /// <summary>
+        /// Destroys runtime-instantiated Materials and Meshes held in static caches and drops
+        /// strong references to Resources-owned textures/sprites/prefabs when leaving battle.
+        /// </summary>
+        public static void ReleaseStaticCaches()
+        {
+            foreach (var pair in BillboardMaterialCache)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value);
+                }
+            }
+            BillboardMaterialCache.Clear();
+
+            foreach (var pair in SolidMaterialCache)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value);
+                }
+            }
+            SolidMaterialCache.Clear();
+
+            foreach (var pair in DiscMeshCache)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value);
+                }
+            }
+            DiscMeshCache.Clear();
+
+            foreach (var pair in GuardMeshCache)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value);
+                }
+            }
+            GuardMeshCache.Clear();
+
+            PortraitCache.Clear();
+            PortraitWalkFrameCache.Clear();
+            ModelPrefabCache.Clear();
+            EnemyAnimationAtlas = null;
         }
 
         private void DestroyAllTowerModels()

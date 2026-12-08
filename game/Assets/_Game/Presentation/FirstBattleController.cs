@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using ShanhaiTD.Battle;
 using ShanhaiTD.Content;
 using ShanhaiTD.Core;
@@ -16,8 +15,6 @@ namespace ShanhaiTD.Presentation
         private const int MaxTicksPerFrame = 8;
         private const float FooterClearance = 58f;
         private const uint BattleSeed = 0x5A17u;
-        private const string BattleBackgroundResource = "Art/Battle/bg_juanjiao_v3";
-
 
         private static readonly Color DeepTeal = Hex(0x0B3A3B);
         private static readonly Color DeepTealLight = Hex(0x165052);
@@ -29,14 +26,16 @@ namespace ShanhaiTD.Presentation
         private static readonly Color MutedInk = Hex(0x667170);
 
         private PrototypeLevelDefinition _level;
+        private BalanceTable _balance;
         private string _levelTitle;
         private string[] _waveBriefs;
         private PrototypeBattle _battle;
-        private double _tickAccumulator;
+        private readonly BattleClock _battleClock = new BattleClock(MaxTicksPerFrame);
         private bool _showStory = true;
         private bool _paused;
         private int _speedMultiplier = 1;
         private int _selectedSiteIndex = -1;
+        private int _rallyPickSiteIndex = -1;
         private string _notice = string.Empty;
         private float _noticeUntil;
 
@@ -60,6 +59,7 @@ namespace ShanhaiTD.Presentation
         private Texture2D _roundedGoldTexture;
         private Texture2D[] _battleCornerMasks;
         private Texture2D _battleBgTexture;
+        private bool _legacyChromeTexturesCreated;
         private bool _debugBgLogged;
         private bool _layoutLogged;
 
@@ -94,36 +94,18 @@ namespace ShanhaiTD.Presentation
         private float[] _pathLengths;
         private Rect _activeTowerPanelRect;
 
-        // 3D model layer: authored prefabs render into a RenderTexture behind the IMGUI battlefield.
+        // 3D model layer: authored prefabs render into a RenderTexture behind the battlefield.
         private const float ModelFieldWorldWidth = 16f;
-        // RT is created at runtime to match the on-screen battlefield area's aspect ratio and
-        // pixel count (see EnsureModelLayer), so it is never stretched or blurred.
-        // The current Mesh prefabs are useful geometry prototypes, but their flat shaded
-        // blockout silhouettes are not readable at battlefield scale. Gameplay therefore
-        // uses the authored transparent cartoon sprites; the prefab path remains available
-        // for a later production-quality 3D asset pass.
         private const bool PreferGameplaySprites = true;
-        // Camera tilt from vertical (degrees). A straight top-down view (90) shows only the
-        // tower roofs, which reads as flat icons; tilting reveals the tower height so the 3D
-        // models are actually visible. The 2D overlay is drawn with the same affine mapping
-        // (z axis foreshortened by cos(tilt)), so towers stay aligned with roads/sites.
-        // Kingdom-Rush-style tilted camera: ~30deg gives towers and enemies real volume
-        // (an upright billboard is visible at this angle instead of lying flat like a
-        // sticker under a top-down camera). The background ground plane is a procedurally
-        // authored map whose roads/platforms already match the game coordinates, so the
-        // whole scene tilts together with no path misalignment.
         private const float ModelCameraTilt = 30f;
         private const float EnemyAttackAnimationDuration = 0.30f;
         private const float GuardAttackAnimationDuration = 0.28f;
         private const float UnitDeathAnimationDuration = 0.46f;
         private const float OutcomeCombatVisualGraceDuration = 1.6f;
-        // Enemy prefabs are authored close to their desired on-map size. Tower prefabs vary
-        // more by silhouette and are normalized per archetype when instantiated.
         private const float EnemyModelScale = 1f;
         private static readonly Dictionary<string, GameObject> ModelPrefabCache = new Dictionary<string, GameObject>();
         private static readonly Dictionary<string, Mesh> DiscMeshCache = new Dictionary<string, Mesh>();
         private static readonly Dictionary<string, Mesh> GuardMeshCache = new Dictionary<string, Mesh>();
-        // AI-generated portrait art, loaded as billboards that face the tilted camera.
         private static readonly Dictionary<string, Texture2D> PortraitCache = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<string, Material> BillboardMaterialCache = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Sprite[]> PortraitWalkFrameCache =
@@ -194,12 +176,20 @@ namespace ShanhaiTD.Presentation
         private RenderTexture _modelRt;
         private CombatFeedbackLayer _combatFeedback;
         private readonly Dictionary<int, GameObject> _towerModels = new Dictionary<int, GameObject>();
-        private readonly Dictionary<ShanhaiTD.Core.EntityId, GameObject> _enemyModels = new Dictionary<ShanhaiTD.Core.EntityId, GameObject>();
-        private readonly Dictionary<ShanhaiTD.Core.EntityId, GameObject> _guardModels = new Dictionary<ShanhaiTD.Core.EntityId, GameObject>();
+        private readonly Dictionary<EntityId, GameObject> _enemyModels = new Dictionary<EntityId, GameObject>();
+        private readonly Dictionary<EntityId, GameObject> _guardModels = new Dictionary<EntityId, GameObject>();
         private readonly Dictionary<GameObject, ModelMotionState> _modelMotions = new Dictionary<GameObject, ModelMotionState>();
         private readonly Dictionary<int, double> _pendingTowerAttackTimes = new Dictionary<int, double>();
         private readonly Dictionary<EntityId, double> _pendingUnitAttackTimes = new Dictionary<EntityId, double>();
         private readonly CombatVisualTimeline _combatTimeline = new CombatVisualTimeline();
+        private readonly List<PrototypeCombatEvent> _combatEventBuffer = new List<PrototypeCombatEvent>(64);
+        private readonly HashSet<int> _desiredTowerSites = new HashSet<int>();
+        private readonly List<int> _staleTowerSites = new List<int>(16);
+        private readonly HashSet<EntityId> _desiredEnemyIds = new HashSet<EntityId>();
+        private readonly List<EntityId> _staleEnemyIds = new List<EntityId>(32);
+        private readonly HashSet<EntityId> _desiredGuardIds = new HashSet<EntityId>();
+        private readonly List<EntityId> _staleGuardIds = new List<EntityId>(16);
+        private readonly List<GameObject> _staleMotionKeys = new List<GameObject>(16);
         private double _outcomeCombatVisualUntil = -10d;
 
         /// <summary>Raised after the player confirms leaving the battle from the pause panel.</summary>
@@ -211,8 +201,277 @@ namespace ShanhaiTD.Presentation
         /// <summary>The active battle rules instance; null while no battle is running. Read-only for tests and diagnostics.</summary>
         public PrototypeBattle Battle => _battle;
 
+        public PrototypeLevelDefinition Level => _level;
+
+        public BalanceTable Balance => _balance ?? BalanceTable.Default;
+
+        public string LevelTitle => _levelTitle ?? string.Empty;
+
+        public bool HasBackgroundArt => _battleBgTexture != null;
+
+        public Texture2D TowerBaseAtlas => _towerChoiceAtlas;
+
+        public bool IsShowingStory => _showStory;
+
+        public bool IsPaused => _paused;
+
+        public bool IsConfirmingLeave => _confirmLeaveBattle;
+
+        public int SpeedMultiplier => _speedMultiplier;
+
+        public int SelectedSiteIndex => _selectedSiteIndex;
+
+        public int RallyPickSiteIndex => _rallyPickSiteIndex;
+
+        public string ActiveNotice => (!string.IsNullOrEmpty(_notice) && Time.unscaledTime < _noticeUntil)
+            ? _notice
+            : string.Empty;
+
+        /// <summary>
+        /// True when a native uGUI <c>IBattleHudView</c> owns the HUD, tower picker/panel, story
+        /// card and pause settings modal, leaving <see cref="OnGUI"/> responsible only for the
+        /// world battlefield projection and unit health bars.
+        /// </summary>
+        public bool HasExternalHud { get; private set; }
+
+        /// <summary>Optional delegate returning true when a GUI-space pointer hits an active uGUI HUD panel.</summary>
+        public Func<Vector2, bool> ExternalPointerBlocker { get; private set; }
+
         private bool _confirmLeaveBattle;
         private bool _battleReportedOutcome;
+
+        public void AttachExternalHud(Func<Vector2, bool> guiPointBlocker)
+        {
+            HasExternalHud = true;
+            ExternalPointerBlocker = guiPointBlocker;
+        }
+
+        public BattlePresentationSnapshot CapturePresentationSnapshot()
+        {
+            return new BattlePresentationSnapshot(
+                _battle != null ? _battle.TickNumber : 0L,
+                _paused,
+                _speedMultiplier);
+        }
+
+        public string GetWaveBrief(int waveIndex)
+        {
+            if (_waveBriefs == null || waveIndex < 0 || waveIndex >= _waveBriefs.Length)
+            {
+                return string.Empty;
+            }
+
+            return _waveBriefs[waveIndex];
+        }
+
+        public bool TryGetSelectedTower(out PrototypeTowerState tower)
+        {
+            if (_battle != null && _selectedSiteIndex >= 0)
+            {
+                return TryGetTowerAt(_selectedSiteIndex, out tower);
+            }
+
+            tower = null;
+            return false;
+        }
+
+        public void DismissStory()
+        {
+            if (!_showStory)
+            {
+                return;
+            }
+
+            _showStory = false;
+            _battleClock.DiscardAccumulatedStep();
+            ShowNotice("先择塔落印，再启妖潮");
+        }
+
+        public void TogglePause() => SetPaused(!_paused);
+
+        public void SetPaused(bool paused)
+        {
+            if (_showStory || _battle == null)
+            {
+                return;
+            }
+
+            _paused = paused;
+            if (!_paused)
+            {
+                ExperienceSettings.Save();
+            }
+
+            _confirmLeaveBattle = false;
+            _battleClock.DiscardAccumulatedStep();
+        }
+
+        public void RequestLeaveConfirmation()
+        {
+            if (_paused)
+            {
+                _confirmLeaveBattle = true;
+            }
+        }
+
+        public void CancelLeaveConfirmation()
+        {
+            _confirmLeaveBattle = false;
+        }
+
+        public void ConfirmLeaveToCampaign()
+        {
+            _confirmLeaveBattle = false;
+            ExperienceSettings.Save();
+            ReturnToCampaignRequested?.Invoke();
+        }
+
+        public void SetSpeedMultiplier(int multiplier)
+        {
+            if (_showStory)
+            {
+                return;
+            }
+
+            _speedMultiplier = multiplier == 2 ? 2 : 1;
+            _battleClock.SetSpeed(_speedMultiplier == 2 ? BattleSpeed.TwoX : BattleSpeed.OneX);
+        }
+
+        public bool TriggerWaveOrEarlyCall()
+        {
+            if (_battle == null || _showStory || _paused || _battle.Outcome != PrototypeBattleOutcome.InProgress)
+            {
+                return false;
+            }
+
+            if (_battle.CanCallWaveEarly && _battle.TryCallWaveEarly(out var bonusGold))
+            {
+                _soundscape?.Play(BattleSound.Wave);
+                ShowNotice($"击鼓催阵 · 额外获补给 +{bonusGold} 灵材");
+                return true;
+            }
+
+            if (_battle.CanStartWave && _battle.TryStartNextWave())
+            {
+                _soundscape?.Play(BattleSound.Wave);
+                ShowNotice("墨痕涌动，妖潮入卷");
+                return true;
+            }
+
+            return false;
+        }
+
+        public void SelectSite(int siteIndex)
+        {
+            if (_level == null || siteIndex < -1 || siteIndex >= _level.BuildSites.Count)
+            {
+                _selectedSiteIndex = -1;
+                return;
+            }
+
+            _selectedSiteIndex = siteIndex;
+        }
+
+        public bool TryBuildAtSelectedSite(TowerArchetype kind)
+        {
+            if (_battle == null || _selectedSiteIndex < 0)
+            {
+                return false;
+            }
+
+            var definition = Balance.GetTowerDefinition(kind);
+            var built = _battle.TryBuildTower(_selectedSiteIndex, kind);
+            LogInput($"picker {kind} on site {_selectedSiteIndex} built={built} gold={_battle.Gold}");
+            if (built)
+            {
+                CelebrateConstruction(_selectedSiteIndex, false);
+                ShowNotice($"{definition.DisplayName} 已落印");
+                _selectedSiteIndex = -1;
+                TrackAttackFlashes(true);
+                return true;
+            }
+
+            ShowNotice("灵材不足，暂不能落印");
+            return false;
+        }
+
+        public bool TryUpgradeSelectedTower()
+        {
+            if (_battle == null || _selectedSiteIndex < 0 || !TryGetTowerAt(_selectedSiteIndex, out var tower))
+            {
+                return false;
+            }
+
+            var towerDefinition = Balance.GetTowerDefinition(tower.Kind);
+            if (_battle.TryUpgradeTower(_selectedSiteIndex))
+            {
+                CelebrateConstruction(_selectedSiteIndex, true);
+                ShowNotice($"{towerDefinition.DisplayName} 升至 {FormatTierNumeral(tower.Level)}");
+                return true;
+            }
+
+            ShowNotice("灵材不足，暂不能升级");
+            return false;
+        }
+
+        public void BeginRallyPointPickForSelectedSite()
+        {
+            if (_battle == null || _selectedSiteIndex < 0 || !TryGetTowerAt(_selectedSiteIndex, out var tower) ||
+                tower.Kind != TowerArchetype.SheBing)
+            {
+                return;
+            }
+
+            _rallyPickSiteIndex = _selectedSiteIndex;
+            _selectedSiteIndex = -1;
+            ShowNotice("轻触营寨附近的道路以迁驻社兵");
+        }
+
+        public int SellSelectedTower()
+        {
+            if (_battle == null || _selectedSiteIndex < 0)
+            {
+                return -1;
+            }
+
+            var returned = _battle.SellTower(_selectedSiteIndex);
+            if (returned < 0)
+            {
+                return -1;
+            }
+
+            if (_rallyPickSiteIndex == _selectedSiteIndex)
+            {
+                _rallyPickSiteIndex = -1;
+            }
+
+            _selectedSiteIndex = -1;
+            ShowNotice($"塔已拆除，灵材返还 {returned}");
+            return returned;
+        }
+
+        public static string FormatTierNumeral(int level)
+        {
+            switch (level)
+            {
+                case 2: return "贰";
+                case 3: return "叁";
+                default: return "壹";
+            }
+        }
+
+        public static string DescribeTowerRole(TowerArchetype kind)
+        {
+            return kind switch
+            {
+                TowerArchetype.JiNu => "速射 · 对空",
+                TowerArchetype.SuiHuo => "爆燃 · 清群",
+                TowerArchetype.SiLing => "破甲 · 克重",
+                _ => "拦截 · 驻守"
+            };
+        }
+
+        public static IReadOnlyList<TowerArchetype> AvailableTowerKinds => TowerKinds;
 
         private void Awake()
         {
@@ -229,14 +488,16 @@ namespace ShanhaiTD.Presentation
         /// Starts a fresh battle for the given level and makes this controller visible.
         /// Every call creates a brand-new battle instance with a clean economy and army.
         /// </summary>
-        public void BeginBattle(PrototypeLevelDefinition level, string displayTitle = null)
+        public void BeginBattle(
+            PrototypeLevelDefinition level,
+            string displayTitle = null,
+            BalanceTable balance = null)
         {
             _level = level ?? throw new ArgumentNullException(nameof(level));
+            _balance = balance ?? BalanceTable.Default;
             TeardownModelLayer();
-            // The campaign title comes from the chapter asset, so presentation does not
-            // need to know how the catalogue is stored.
             _levelTitle = string.IsNullOrWhiteSpace(displayTitle) ? level.DisplayName : displayTitle;
-            _waveBriefs = level.Waves.Select(wave => BuildWaveBrief(level, wave)).ToArray();
+            _waveBriefs = level.Waves.Select(wave => BuildWaveBrief(level, wave, _balance)).ToArray();
             LoadBattleBackground(level.BackgroundResource);
             enabled = true;
             RestartBattle(true);
@@ -254,7 +515,10 @@ namespace ShanhaiTD.Presentation
             _notice = string.Empty;
             _battle = null;
             _level = null;
+            _balance = null;
+            _battleClock.Reset();
             TeardownModelLayer();
+            ReleaseStaticCaches();
             enabled = false;
         }
 
@@ -268,21 +532,18 @@ namespace ShanhaiTD.Presentation
             var steps = 0;
             _soundscape?.Update(_paused || _showStory);
             var visualDeltaThisFrame = 0f;
+            _battleClock.SetPaused(_showStory || _paused);
+            _battleClock.SetSpeed(_speedMultiplier == 2 ? BattleSpeed.TwoX : BattleSpeed.OneX);
+
             if (!_showStory && !_paused && _battle.Outcome == PrototypeBattleOutcome.InProgress)
             {
-                _tickAccumulator += Math.Min(Time.unscaledDeltaTime, 0.25f) * _speedMultiplier;
-                while (_tickAccumulator >= TickSeconds && steps < MaxTicksPerFrame)
+                var dueSteps = _battleClock.Advance(Math.Min(Time.unscaledDeltaTime, 0.25f));
+                while (steps < dueSteps && _battle.Outcome == PrototypeBattleOutcome.InProgress)
                 {
                     _battle.Tick();
                     _visualSimulationTime += TickSeconds;
                     ProcessCombatEvents();
-                    _tickAccumulator -= TickSeconds;
                     steps++;
-                }
-
-                if (steps == MaxTicksPerFrame && _tickAccumulator >= TickSeconds)
-                {
-                    _tickAccumulator %= TickSeconds;
                 }
 
                 if (steps > 0)
@@ -313,8 +574,6 @@ namespace ShanhaiTD.Presentation
             }
 
             ObserveExperienceEvents();
-            // A finished battle is reported even while paused or before the story card is
-            // dismissed; the flow switches to the result screen as soon as possible.
             if (_battle.Outcome != PrototypeBattleOutcome.InProgress)
             {
                 ReportOutcomeOnce();
@@ -375,20 +634,23 @@ namespace ShanhaiTD.Presentation
             _modelMotions.Clear();
             _pendingTowerAttackTimes.Clear();
             _pendingUnitAttackTimes.Clear();
-            _battle = new PrototypeBattle(_level, BattleSeed);
+            _combatEventBuffer.Clear();
+            _battle = new PrototypeBattle(_level, BattleSeed, Balance);
             _observedLives = _battle.Lives;
             _observedWaveActive = false;
             _outcomeSoundPlayed = false;
             _combatTimeline.Clear();
             _outcomeCombatVisualUntil = -10d;
-            _tickAccumulator = 0d;
+            _battleClock.Reset();
             _visualSimulationTime = 0d;
             _paused = false;
             _confirmLeaveBattle = false;
             _battleReportedOutcome = false;
             _speedMultiplier = 1;
             _selectedSiteIndex = -1;
+            _rallyPickSiteIndex = -1;
             _showStory = showStory;
+            _battleClock.SetPaused(_showStory);
             _notice = string.Empty;
             _layoutLogged = false;
             _lastTowerCooldowns = new int[_level.BuildSites.Count];
@@ -409,9 +671,6 @@ namespace ShanhaiTD.Presentation
                 {
                     var from = path[i - 1];
                     var to = path[i];
-                    // Normalized X spans a 16:9 canvas, so weight it by the authored
-                    // aspect before accumulating distance. This keeps visible movement
-                    // speed stable through horizontal, vertical and diagonal segments.
                     var deltaX = (to.X - from.X) * (16f / 9f);
                     var deltaY = to.Y - from.Y;
                     total += Mathf.Sqrt(deltaX * deltaX + deltaY * deltaY);
@@ -586,17 +845,34 @@ namespace ShanhaiTD.Presentation
 
         private void CreateRuntimeTextures()
         {
+            // Minimal textures always required by the battlefield world overlay (health bars,
+            // range circles, subtle path guide and rounded viewport corners).
             _whiteTexture = CreateSolidTexture("UI White", Color.white);
-            _paperTexture = CreateSolidTexture("UI Paper", Paper);
-            _paperShadowTexture = CreateSolidTexture("UI Paper Shadow", PaperShadow);
             _inkTexture = CreateSolidTexture("UI Ink", Ink);
             _tealTexture = CreateSolidTexture("UI Deep Teal", DeepTeal);
-            _tealLightTexture = CreateSolidTexture("UI Teal Light", DeepTealLight);
             _redTexture = CreateSolidTexture("UI Cinnabar", Cinnabar);
             _goldTexture = CreateSolidTexture("UI Gold", Gold);
-            _dimTexture = CreateSolidTexture("UI Dim", new Color(0.02f, 0.07f, 0.07f, 0.82f));
             _circleTexture = CreateCircleTexture();
             _ringTexture = CreateRingTexture();
+            _battleCornerMasks = new Texture2D[4];
+            for (var corner = 0; corner < _battleCornerMasks.Length; corner++)
+            {
+                _battleCornerMasks[corner] = CreateCornerMaskTexture(corner);
+            }
+        }
+
+        private void EnsureLegacyChromeTextures()
+        {
+            if (_legacyChromeTexturesCreated)
+            {
+                return;
+            }
+
+            _legacyChromeTexturesCreated = true;
+            _paperTexture = CreateSolidTexture("UI Paper", Paper);
+            _paperShadowTexture = CreateSolidTexture("UI Paper Shadow", PaperShadow);
+            _tealLightTexture = CreateSolidTexture("UI Teal Light", DeepTealLight);
+            _dimTexture = CreateSolidTexture("UI Dim", new Color(0.02f, 0.07f, 0.07f, 0.82f));
             _mountainTexture = CreateMountainTexture();
             _roundedPaperTexture = CreateRoundedRectTexture("UI Rounded Paper", Paper);
             _roundedPaperShadowTexture = CreateRoundedRectTexture("UI Rounded Paper Shadow", PaperShadow);
@@ -605,17 +881,10 @@ namespace ShanhaiTD.Presentation
             _roundedTealLightTexture = CreateRoundedRectTexture("UI Rounded Teal", DeepTealLight);
             _roundedRedTexture = CreateRoundedRectTexture("UI Rounded Cinnabar", Hex(0xD94A32));
             _roundedGoldTexture = CreateRoundedRectTexture("UI Rounded Gold", Hex(0xF2C14E));
-            _battleCornerMasks = new Texture2D[4];
-            for (var corner = 0; corner < _battleCornerMasks.Length; corner++)
-            {
-                _battleCornerMasks[corner] = CreateCornerMaskTexture(corner);
-            }
         }
 
         private void LoadBattleBackground(string resource)
         {
-            // A new map must not inherit the previous map's art/roads. Resource textures
-            // are Unity-owned and are never destroyed by this controller.
             _battleBgTexture = null;
             _debugBgLogged = false;
             if (string.IsNullOrWhiteSpace(resource))
@@ -638,8 +907,6 @@ namespace ShanhaiTD.Presentation
                 }
                 else
                 {
-                    // The level still runs on the programmatic wash; surface the missing
-                    // asset instead of silently shipping a stale map.
                     Debug.LogError($"[BattleBg] Missing background resource '{resource}'. " +
                                    "The battlefield falls back to the untextured wash.");
                 }
@@ -822,9 +1089,9 @@ namespace ShanhaiTD.Presentation
             return texture;
         }
 
-        private void EnsureStyles(float scale)
+        private void EnsureWorldStyles(float scale)
         {
-            if (_titleStyle != null && Mathf.Abs(_styledScale - scale) < 0.025f)
+            if (_smallStyle != null && Mathf.Abs(_styledScale - scale) < 0.025f && (HasExternalHud || _titleStyle != null))
             {
                 return;
             }
@@ -832,22 +1099,26 @@ namespace ShanhaiTD.Presentation
             _styledScale = scale;
             _font ??= ChineseGameFont.Shared;
             var font = _font != null ? _font : GUI.skin.font;
+            _smallStyle = LabelStyle(font, Mathf.RoundToInt(18f * scale), MutedInk, FontStyle.Normal, TextAnchor.MiddleCenter);
+            _smallLightStyle = LabelStyle(font, Mathf.RoundToInt(16f * scale), new Color(Paper.r, Paper.g, Paper.b, 0.72f), FontStyle.Normal, TextAnchor.MiddleLeft);
+            _enemyStyle = LabelStyle(font, Mathf.RoundToInt(20f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleCenter);
+            _towerGlyphStyle = LabelStyle(font, Mathf.RoundToInt(28f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleCenter);
+
+            if (HasExternalHud && _battleBgTexture != null)
+            {
+                return;
+            }
+
+            EnsureLegacyChromeTextures();
             _titleStyle = LabelStyle(font, Mathf.RoundToInt(27f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleLeft);
             _inkTitleStyle = LabelStyle(font, Mathf.RoundToInt(27f * scale), Ink, FontStyle.Bold, TextAnchor.MiddleLeft);
             _hudStyle = LabelStyle(font, Mathf.RoundToInt(22f * scale), Paper, FontStyle.Normal, TextAnchor.MiddleLeft);
             _hudStrongStyle = LabelStyle(font, Mathf.RoundToInt(22f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleLeft);
             _bodyStyle = LabelStyle(font, Mathf.RoundToInt(29f * scale), Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
             _bodyCenteredStyle = LabelStyle(font, Mathf.RoundToInt(31f * scale), Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
-            // Story prose is hard-wrapped by WrapCjk, so the style must not wrap on its own:
-            // IMGUI's wrap measures CJK bold glyphs narrower than they render and lets a
-            // centred line bleed outside the card on wide screens.
             _storyStyle = LabelStyle(font, Mathf.RoundToInt(26f * scale), Ink, FontStyle.Normal, TextAnchor.MiddleCenter);
             _storyStyle.wordWrap = false;
             _storyStyle.clipping = TextClipping.Clip;
-            _smallStyle = LabelStyle(font, Mathf.RoundToInt(18f * scale), MutedInk, FontStyle.Normal, TextAnchor.MiddleCenter);
-            _smallLightStyle = LabelStyle(font, Mathf.RoundToInt(16f * scale), new Color(Paper.r, Paper.g, Paper.b, 0.72f), FontStyle.Normal, TextAnchor.MiddleLeft);
-            _enemyStyle = LabelStyle(font, Mathf.RoundToInt(20f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleCenter);
-            _towerGlyphStyle = LabelStyle(font, Mathf.RoundToInt(28f * scale), Paper, FontStyle.Bold, TextAnchor.MiddleCenter);
 
             _buttonStyle = ButtonStyle(font, Mathf.RoundToInt(19f * scale),
                 _roundedPaperTexture, _roundedPaperShadowTexture, Ink, Ink);
@@ -932,23 +1203,6 @@ namespace ShanhaiTD.Presentation
             return style;
         }
 
-        private static Font TryCreateChineseFont()
-        {
-            try
-            {
-                return Font.CreateDynamicFontFromOSFont(new[]
-                {
-                    "Noto Sans CJK SC", "Noto Sans CJK", "Noto Sans SC", "Droid Sans Fallback", "sans-serif",
-                    "Microsoft YaHei UI", "Arial Unicode MS", "Arial"
-                }, 24);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[FirstBattle] Chinese system font fallback unavailable: {exception.Message}");
-                return null;
-            }
-        }
-
         private void OnDisable()
         {
             TeardownModelLayer();
@@ -957,6 +1211,7 @@ namespace ShanhaiTD.Presentation
         private void OnDestroy()
         {
             TeardownModelLayer();
+            ReleaseStaticCaches();
             DestroyRuntimeTexture(_whiteTexture);
             DestroyRuntimeTexture(_paperTexture);
             DestroyRuntimeTexture(_paperShadowTexture);
@@ -982,7 +1237,6 @@ namespace ShanhaiTD.Presentation
                     DestroyRuntimeTexture(mask);
                 }
             }
-            // ChineseGameFont owns the shared font across battle and shell screens.
         }
 
         private static void DestroyRuntimeTexture(Texture2D texture)

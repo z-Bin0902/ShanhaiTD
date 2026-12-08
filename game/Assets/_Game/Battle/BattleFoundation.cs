@@ -76,6 +76,17 @@ namespace ShanhaiTD.Battle
 
         public void SetPaused(bool paused) => IsPaused = paused;
 
+        public void DiscardAccumulatedStep() => _accumulatedSeconds = 0d;
+
+        public void Reset()
+        {
+            _accumulatedSeconds = 0d;
+            TickCount = 0;
+            DroppedTickCount = 0;
+            IsPaused = false;
+            Speed = BattleSpeed.OneX;
+        }
+
         public void SetSpeed(BattleSpeed speed)
         {
             if (speed != BattleSpeed.OneX && speed != BattleSpeed.TwoX)

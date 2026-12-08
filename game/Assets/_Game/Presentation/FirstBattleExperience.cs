@@ -77,7 +77,8 @@ namespace ShanhaiTD.Presentation
             ExperienceSettings.Save();
             if (_battle == null || _battle.Outcome != PrototypeBattleOutcome.InProgress) return;
             _paused = true;
-            _tickAccumulator = 0d;
+            _battleClock.SetPaused(true);
+            _battleClock.DiscardAccumulatedStep();
             _soundscape?.Update(true);
         }
 
@@ -91,17 +92,11 @@ namespace ShanhaiTD.Presentation
                 var previous = GUI.color;
                 GUI.color = affordable ? Color.white : new Color(0.6f, 0.6f, 0.6f);
                 GUI.DrawTextureWithTexCoords(new Rect(rect.center.x - size / 2, rect.y + 3f * scale, size, size),
-                    atlas, new Rect(((int)kind % 2) * 0.5f, (1 - (int)kind / 2) * 0.5f, 0.5f, 0.5f));
+                    atlas, PaintedTowerCrew.GetBaseUvRect(kind, 1));
                 GUI.color = previous;
             }
-            var role = kind switch {
-                ShanhaiTD.Content.TowerArchetype.JiNu => "穿甲 · 点杀",
-                ShanhaiTD.Content.TowerArchetype.SuiHuo => "爆燃 · 清群",
-                ShanhaiTD.Content.TowerArchetype.SiLing => "灵术 · 减速",
-                _ => "拦截 · 驻守"
-            };
             GUI.Label(new Rect(rect.x, rect.y + 77f * scale, rect.width, 58f * scale),
-                $"{title} · {cost}\n{role}", _buttonStyle);
+                $"{title} · {cost}\n{DescribeTowerRole(kind)}", _buttonStyle);
         }
     }
 }

@@ -4,10 +4,12 @@
   "references": [
     "ShanhaiTD.Core",
     "ShanhaiTD.Content",
+    "ShanhaiTD.Content.Authoring",
     "ShanhaiTD.Battle",
     "ShanhaiTD.Meta",
     "ShanhaiTD.Presentation",
-    "ShanhaiTD.UI"
+    "ShanhaiTD.UI",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

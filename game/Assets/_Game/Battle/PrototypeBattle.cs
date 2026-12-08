@@ -211,11 +211,22 @@ namespace ShanhaiTD.Battle
 
         public int SlotIndex { get; }
 
-        public int PathIndex { get; }
+        public int PathIndex { get; private set; }
 
-        public float RallyPathProgress { get; }
+        public float RallyPathProgress { get; private set; }
 
-        public NormalizedPoint RallyPosition { get; }
+        public NormalizedPoint RallyPosition { get; private set; }
+
+        internal void SetRally(int pathIndex, float rallyPathProgress, NormalizedPoint rallyPosition)
+        {
+            PathIndex = pathIndex;
+            RallyPathProgress = rallyPathProgress;
+            RallyPosition = rallyPosition;
+            if (!IsEngaged)
+            {
+                Position = rallyPosition;
+            }
+        }
 
         /// <summary>The current logical contact point; it is the rally point while idle.</summary>
         public NormalizedPoint Position { get; private set; }
@@ -368,11 +379,17 @@ namespace ShanhaiTD.Battle
         private const uint DefaultSeed = 0x5A17u;
         private const double DistanceEpsilon = 1e-9;
         private const double BattlefieldAspectYScale = 9d / 16d;
+        public const double MaxBarracksRallyRadius = 0.24d;
         private const double GuardEngagementRadius = 0.070d;
         private const double GuardFormationSpacing = 0.017d;
         private const int EnemyMeleeCooldownTicks = 24;
 
         private readonly List<PrototypeEnemyState> _enemies = new List<PrototypeEnemyState>();
+        private readonly List<PrototypeEnemyState> _livingEnemies = new List<PrototypeEnemyState>();
+        private readonly ReadOnlyCollection<PrototypeEnemyState> _readOnlyLivingEnemies;
+        private readonly Dictionary<EntityId, PrototypeEnemyState> _enemyById =
+            new Dictionary<EntityId, PrototypeEnemyState>();
+        private readonly List<PrototypeEnemyState> _splashCandidates = new List<PrototypeEnemyState>(16);
         private readonly ReadOnlyCollection<PrototypeEnemyState> _readOnlyEnemies;
         private readonly List<PrototypeTowerState> _towers = new List<PrototypeTowerState>();
         private readonly ReadOnlyCollection<PrototypeTowerState> _readOnlyTowers;
@@ -390,7 +407,10 @@ namespace ShanhaiTD.Battle
         private int _nextSpawnIndex;
         private int _spawnDelayRemaining;
 
-        public PrototypeBattle(PrototypeLevelDefinition level, uint seed = DefaultSeed)
+        public PrototypeBattle(
+            PrototypeLevelDefinition level,
+            uint seed = DefaultSeed,
+            BalanceTable balance = null)
         {
             Level = level ?? throw new ArgumentNullException(nameof(level));
             if (level.Paths == null || level.Paths.Count == 0)
@@ -398,7 +418,9 @@ namespace ShanhaiTD.Battle
                 throw new ArgumentException("A battle level requires at least one path.", nameof(level));
             }
 
+            Balance = balance ?? BalanceTable.Default;
             _readOnlyEnemies = _enemies.AsReadOnly();
+            _readOnlyLivingEnemies = _livingEnemies.AsReadOnly();
             _readOnlyTowers = _towers.AsReadOnly();
             _readOnlyGuards = _guards.AsReadOnly();
             _readOnlyCombatEvents = _combatEvents.AsReadOnly();
@@ -456,9 +478,16 @@ namespace ShanhaiTD.Battle
 
         public PrototypeLevelDefinition Level { get; }
 
+        public BalanceTable Balance { get; }
+
         public uint Seed { get; }
 
         public IReadOnlyList<PrototypeEnemyState> Enemies => _readOnlyEnemies;
+
+        /// <summary>Compact hot-path view containing only currently living enemies in spawn order.</summary>
+        public IReadOnlyList<PrototypeEnemyState> LivingEnemies => _readOnlyLivingEnemies;
+
+        public int LivingEnemyCount => _livingEnemies.Count;
 
         public IReadOnlyList<PrototypeTowerState> Towers => _readOnlyTowers;
 
@@ -485,6 +514,17 @@ namespace ShanhaiTD.Battle
             && !IsWaveActive
             && CurrentWaveNumber < TotalWaves;
 
+        /// <summary>
+        /// True when the active wave has finished spawning all entries, living enemies remain on
+        /// the field, and at least one subsequent wave can be called early for bonus supply.
+        /// </summary>
+        public bool CanCallWaveEarly => Outcome == PrototypeBattleOutcome.InProgress
+            && IsWaveActive
+            && CurrentWaveNumber < TotalWaves
+            && _activeWaveIndex >= 0
+            && _nextSpawnIndex >= Level.Waves[_activeWaveIndex].Spawns.Count
+            && HasLivingEnemies();
+
         public bool IsWaveActive { get; private set; }
 
         public PrototypeBattleOutcome Outcome { get; private set; }
@@ -497,14 +537,43 @@ namespace ShanhaiTD.Battle
         /// <summary>Returns a stable event batch and removes those events from the pending queue.</summary>
         public PrototypeCombatEvent[] ConsumeCombatEvents()
         {
+            if (_combatEvents.Count == 0)
+            {
+                return Array.Empty<PrototypeCombatEvent>();
+            }
+
             var events = _combatEvents.ToArray();
             _combatEvents.Clear();
             return events;
         }
 
+        /// <summary>
+        /// Drains pending combat events into a caller-owned reusable list without allocating an array.
+        /// </summary>
+        public int ConsumeCombatEvents(List<PrototypeCombatEvent> destination)
+        {
+            if (destination == null)
+            {
+                throw new ArgumentNullException(nameof(destination));
+            }
+
+            destination.Clear();
+            var count = _combatEvents.Count;
+            if (count == 0)
+            {
+                return 0;
+            }
+
+            destination.AddRange(_combatEvents);
+            _combatEvents.Clear();
+            return count;
+        }
+
+        public int GetBuildCost(TowerArchetype kind) => Balance.GetTowerDefinition(kind).Cost;
+
         public static int GetTowerCost(TowerArchetype kind)
         {
-            return PrototypeContent.GetTowerDefinition(kind).Cost;
+            return BalanceTable.Default.GetTowerDefinition(kind).Cost;
         }
 
         public bool TryBuildTower(int siteIndex, TowerArchetype kind)
@@ -519,7 +588,7 @@ namespace ShanhaiTD.Battle
             TowerDefinition definition;
             try
             {
-                definition = PrototypeContent.GetTowerDefinition(kind);
+                definition = Balance.GetTowerDefinition(kind);
             }
             catch (ArgumentOutOfRangeException)
             {
@@ -568,7 +637,7 @@ namespace ShanhaiTD.Battle
                 return false;
             }
 
-            var currentStats = PrototypeContent.GetTowerStats(tower.Kind, tower.Level);
+            var currentStats = Balance.GetTowerStats(tower.Kind, tower.Level);
             if (currentStats.UpgradeCost <= 0 || Gold < currentStats.UpgradeCost)
             {
                 return false;
@@ -585,7 +654,7 @@ namespace ShanhaiTD.Battle
         }
 
         /// <summary>
-        /// Removes the tower on a site and refunds 70% of the total invested gold.
+        /// Removes the tower on a site and refunds the configured share of the total invested gold.
         /// Returns the refund, or -1 when the site is empty or invalid.
         /// </summary>
         public int SellTower(int siteIndex)
@@ -603,7 +672,8 @@ namespace ShanhaiTD.Battle
                 return -1;
             }
 
-            var refund = (int)(tower.TotalInvested * 0.7);
+            var ratio = Math.Round(Balance.SellRefundRatio, 4);
+            var refund = (int)Math.Floor((tower.TotalInvested * ratio) + DistanceEpsilon);
             Gold += refund;
             _towers.Remove(tower);
             RemoveGuardsAtSite(siteIndex);
@@ -624,6 +694,91 @@ namespace ShanhaiTD.Battle
 
             var wave = Level.Waves[_activeWaveIndex];
             _spawnDelayRemaining = wave.Spawns.Count == 0 ? 0 : wave.Spawns[0].DelayTicks;
+            return true;
+        }
+
+        /// <summary>
+        /// Calls the next wave before current enemies are cleared, immediately settling the
+        /// outgoing wave's fixed supply plus an early-drum bonus proportional to remaining threats.
+        /// </summary>
+        public bool TryCallWaveEarly(out int bonusGold)
+        {
+            bonusGold = 0;
+            if (!CanCallWaveEarly)
+            {
+                return false;
+            }
+
+            var outgoingWave = Level.Waves[_activeWaveIndex];
+            if (outgoingWave.FixedSupply > 0)
+            {
+                Gold += outgoingWave.FixedSupply;
+            }
+
+            var livingCount = _livingEnemies.Count;
+            bonusGold = Math.Min(
+                Balance.EarlyWaveMaxBonus,
+                Math.Max(Balance.EarlyWaveMinBonus, livingCount * Balance.EarlyWavePerEnemyBonus));
+            Gold += bonusGold;
+
+            _activeWaveIndex = CurrentWaveNumber;
+            CurrentWaveNumber++;
+            _nextSpawnIndex = 0;
+            IsWaveActive = true;
+            var nextWave = Level.Waves[_activeWaveIndex];
+            _spawnDelayRemaining = nextWave.Spawns.Count == 0 ? 0 : nextWave.Spawns[0].DelayTicks;
+            return true;
+        }
+
+        /// <summary>
+        /// Projects a player-chosen point onto the nearest road segment within barracks command
+        /// radius and repositions that barracks' three guards around the new rally anchor.
+        /// </summary>
+        public bool TrySetRallyPoint(int siteIndex, NormalizedPoint desiredPoint)
+        {
+            if (Outcome != PrototypeBattleOutcome.InProgress
+                || siteIndex < 0
+                || siteIndex >= Level.BuildSites.Count)
+            {
+                return false;
+            }
+
+            var tower = FindTowerAt(siteIndex);
+            if (tower == null || tower.Kind != TowerArchetype.SheBing)
+            {
+                return false;
+            }
+
+            var towerSite = Level.BuildSites[siteIndex];
+            FindClosestRallyPoint(
+                desiredPoint,
+                out var pathIndex,
+                out var pathProgress,
+                out var projectedPosition,
+                out var tangentX,
+                out var tangentY);
+
+            var distFromTowerSq = MetricDistanceSquared(
+                (double)towerSite.X - projectedPosition.X,
+                (double)towerSite.Y - projectedPosition.Y);
+            if (distFromTowerSq > (MaxBarracksRallyRadius * MaxBarracksRallyRadius) + DistanceEpsilon)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < _guards.Count; index++)
+            {
+                var guard = _guards[index];
+                if (guard.SiteIndex != siteIndex)
+                {
+                    continue;
+                }
+
+                var slotPos = OffsetGuardRallyPosition(projectedPosition, tangentX, tangentY, guard.SlotIndex);
+                guard.ReleaseTarget();
+                guard.SetRally(pathIndex, pathProgress, slotPos);
+            }
+
             return true;
         }
 
@@ -683,17 +838,20 @@ namespace ShanhaiTD.Battle
 
         private void SpawnEnemy(EnemyArchetype kind, int pathIndex)
         {
-            var definition = PrototypeContent.GetEnemyDefinition(kind);
+            var definition = Balance.GetEnemyDefinition(kind);
             if (_nextEntityValue == 0)
             {
                 throw new InvalidOperationException("The prototype battle exhausted its entity id space.");
             }
 
-            _enemies.Add(new PrototypeEnemyState(
+            var enemy = new PrototypeEnemyState(
                 new EntityId(_nextEntityValue++),
                 kind,
                 definition.MaxHealth,
-                pathIndex));
+                pathIndex);
+            _enemies.Add(enemy);
+            _livingEnemies.Add(enemy);
+            _enemyById[enemy.Id] = enemy;
         }
 
         private void SpawnGuardsForTower(PrototypeTowerState tower)
@@ -773,7 +931,7 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private static void GetGuardLevelStats(
+        private void GetGuardLevelStats(
             int level,
             out int maxHealth,
             out int armor,
@@ -781,29 +939,13 @@ namespace ShanhaiTD.Battle
             out int attackCooldownTicks,
             out int respawnDurationTicks)
         {
-            var towerStats = PrototypeContent.GetTowerStats(TowerArchetype.SheBing, level);
+            var towerStats = Balance.GetTowerStats(TowerArchetype.SheBing, level);
+            var guardStats = Balance.GetGuardStats(level);
             attackDamage = towerStats.Damage;
             attackCooldownTicks = towerStats.CooldownTicks;
-            switch (level)
-            {
-                case 1:
-                    maxHealth = 70;
-                    armor = 0;
-                    respawnDurationTicks = 120;
-                    break;
-                case 2:
-                    maxHealth = 105;
-                    armor = 2;
-                    respawnDurationTicks = 105;
-                    break;
-                case 3:
-                    maxHealth = 145;
-                    armor = 5;
-                    respawnDurationTicks = 90;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(level));
-            }
+            maxHealth = guardStats.MaxHealth;
+            armor = guardStats.Armor;
+            respawnDurationTicks = guardStats.RespawnDurationTicks;
         }
 
         private void UpdateGuards()
@@ -854,22 +996,14 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private PrototypeEnemyState FindEnemyById(EntityId id)
+        public PrototypeEnemyState FindEnemyById(EntityId id)
         {
             if (!id.IsValid)
             {
                 return null;
             }
 
-            for (var index = 0; index < _enemies.Count; index++)
-            {
-                if (_enemies[index].Id == id)
-                {
-                    return _enemies[index];
-                }
-            }
-
-            return null;
+            return _enemyById.TryGetValue(id, out var enemy) ? enemy : null;
         }
 
         private bool CanGuardEngage(PrototypeGuardState guard, PrototypeEnemyState enemy)
@@ -884,9 +1018,9 @@ namespace ShanhaiTD.Battle
         private PrototypeEnemyState FindGuardTarget(PrototypeGuardState guard)
         {
             PrototypeEnemyState best = null;
-            for (var index = 0; index < _enemies.Count; index++)
+            for (var index = 0; index < _livingEnemies.Count; index++)
             {
-                var candidate = _enemies[index];
+                var candidate = _livingEnemies[index];
                 if (!CanGuardEngage(guard, candidate) || IsEnemyAssignedToAnotherGuard(candidate.Id, guard.Id))
                 {
                     continue;
@@ -917,8 +1051,8 @@ namespace ShanhaiTD.Battle
 
         private void ApplyGuardDamage(PrototypeEnemyState enemy, PrototypeGuardState guard)
         {
-            var enemyDefinition = PrototypeContent.GetEnemyDefinition(enemy.Kind);
-            var towerStats = PrototypeContent.GetTowerStats(TowerArchetype.SheBing, guard.Level);
+            var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
+            var towerStats = Balance.GetTowerStats(TowerArchetype.SheBing, guard.Level);
             var piercing = Math.Max(0f, Math.Min(1f, towerStats.ArmorPiercing));
             var remainingArmor = enemyDefinition.Armor * (1f - piercing);
             var damage = Math.Min(enemy.Health, Math.Max(1, (int)Math.Floor(guard.AttackDamage - remainingArmor)));
@@ -940,6 +1074,7 @@ namespace ShanhaiTD.Battle
                 damage);
             if (killed)
             {
+                _livingEnemies.Remove(enemy);
                 Gold += enemyDefinition.Bounty;
                 AddCombatEvent(
                     PrototypeCombatEventKind.EnemyDied,
@@ -955,7 +1090,7 @@ namespace ShanhaiTD.Battle
         {
             var sourcePosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
             var targetPosition = guard.Position;
-            var rawDamage = GetEnemyMeleeDamage(enemy);
+            var rawDamage = Balance.GetEnemyDefinition(enemy.Kind).MeleeDamage;
             var damage = Math.Min(guard.Health, Math.Max(1, rawDamage - guard.Armor));
             AddCombatEvent(
                 PrototypeCombatEventKind.EnemyCounterattacked,
@@ -984,12 +1119,6 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private static int GetEnemyMeleeDamage(PrototypeEnemyState enemy)
-        {
-            var definition = PrototypeContent.GetEnemyDefinition(enemy.Kind);
-            return Math.Max(1, 4 + definition.LeakDamage + (definition.Armor / 8));
-        }
-
         private void UpdateTowers()
         {
             for (var towerIndex = 0; towerIndex < _towers.Count; towerIndex++)
@@ -1012,7 +1141,7 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                var towerStats = PrototypeContent.GetTowerStats(tower.Kind, tower.Level);
+                var towerStats = Balance.GetTowerStats(tower.Kind, tower.Level);
                 var target = FindClosestToExitTarget(tower, towerStats.Range);
                 if (target == null)
                 {
@@ -1052,10 +1181,11 @@ namespace ShanhaiTD.Battle
             var rangeSquared = (double)range * range;
             PrototypeEnemyState best = null;
 
-            for (var index = 0; index < _enemies.Count; index++)
+            for (var index = 0; index < _livingEnemies.Count; index++)
             {
-                var candidate = _enemies[index];
+                var candidate = _livingEnemies[index];
                 if (!candidate.IsAlive
+                    || (tower.Kind == TowerArchetype.SuiHuo && candidate.Kind == EnemyArchetype.MoYa)
                     || DistanceSquared(towerPosition, candidate.PathIndex, candidate.PathProgress) > rangeSquared + DistanceEpsilon)
                 {
                     continue;
@@ -1090,10 +1220,11 @@ namespace ShanhaiTD.Battle
         {
             var center = GetPathPosition(primary.PathIndex, primary.PathProgress);
             var splashRadiusSquared = (double)towerStats.SplashRadius * towerStats.SplashRadius;
-            for (var index = 0; index < _enemies.Count; index++)
+            _splashCandidates.Clear();
+            for (var index = 0; index < _livingEnemies.Count; index++)
             {
-                var candidate = _enemies[index];
-                if (!candidate.IsAlive)
+                var candidate = _livingEnemies[index];
+                if (!candidate.IsAlive || (tower.Kind == TowerArchetype.SuiHuo && candidate.Kind == EnemyArchetype.MoYa))
                 {
                     continue;
                 }
@@ -1103,9 +1234,15 @@ namespace ShanhaiTD.Battle
                 var deltaY = ((double)candidatePosition.Y - center.Y) * BattlefieldAspectYScale;
                 if ((deltaX * deltaX) + (deltaY * deltaY) <= splashRadiusSquared + DistanceEpsilon)
                 {
-                    ApplyTowerDamage(candidate, towerStats, tower);
+                    _splashCandidates.Add(candidate);
                 }
             }
+
+            for (var index = 0; index < _splashCandidates.Count; index++)
+            {
+                ApplyTowerDamage(_splashCandidates[index], towerStats, tower);
+            }
+            _splashCandidates.Clear();
         }
 
         private void ApplyTowerDamage(
@@ -1113,7 +1250,7 @@ namespace ShanhaiTD.Battle
             TowerLevelStats towerStats,
             PrototypeTowerState tower)
         {
-            var enemyDefinition = PrototypeContent.GetEnemyDefinition(enemy.Kind);
+            var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
             var damage = CalculateTowerDamage(enemy, towerStats);
             var targetPosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
             var killed = enemy.TakeDamage(damage);
@@ -1130,6 +1267,7 @@ namespace ShanhaiTD.Battle
                 towerStats.SplashRadius);
             if (killed)
             {
+                _livingEnemies.Remove(enemy);
                 Gold += enemyDefinition.Bounty;
                 AddCombatEvent(
                     PrototypeCombatEventKind.EnemyDied,
@@ -1145,9 +1283,9 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private static int CalculateTowerDamage(PrototypeEnemyState enemy, TowerLevelStats tower)
+        private int CalculateTowerDamage(PrototypeEnemyState enemy, TowerLevelStats tower)
         {
-            var enemyDefinition = PrototypeContent.GetEnemyDefinition(enemy.Kind);
+            var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
             var piercing = Math.Max(0f, Math.Min(1f, tower.ArmorPiercing));
             var remainingArmor = enemyDefinition.Armor * (1f - piercing);
             return Math.Min(enemy.Health, Math.Max(1, (int)Math.Floor(tower.Damage - remainingArmor)));
@@ -1181,27 +1319,31 @@ namespace ShanhaiTD.Battle
 
         private void MoveEnemiesAndResolveLeaks()
         {
-            for (var enemyIndex = 0; enemyIndex < _enemies.Count; enemyIndex++)
+            for (var enemyIndex = 0; enemyIndex < _livingEnemies.Count;)
             {
-                var enemy = _enemies[enemyIndex];
+                var enemy = _livingEnemies[enemyIndex];
                 if (!enemy.IsAlive)
                 {
+                    _livingEnemies.RemoveAt(enemyIndex);
                     continue;
                 }
 
                 if (IsEnemyBlocked(enemy.Id))
                 {
+                    enemyIndex++;
                     continue;
                 }
 
-                var definition = PrototypeContent.GetEnemyDefinition(enemy.Kind);
+                var definition = Balance.GetEnemyDefinition(enemy.Kind);
                 enemy.Advance(definition.SpeedPerTick, _pathLengths[enemy.PathIndex]);
                 if (enemy.PathProgress < 1f)
                 {
+                    enemyIndex++;
                     continue;
                 }
 
                 enemy.Leak();
+                _livingEnemies.RemoveAt(enemyIndex);
                 Lives = Math.Max(0, Lives - definition.LeakDamage);
                 if (Lives == 0)
                 {
@@ -1256,18 +1398,7 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private bool HasLivingEnemies()
-        {
-            for (var index = 0; index < _enemies.Count; index++)
-            {
-                if (_enemies[index].IsAlive)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private bool HasLivingEnemies() => _livingEnemies.Count > 0;
 
         private PrototypeTowerState FindTowerAt(int siteIndex)
         {

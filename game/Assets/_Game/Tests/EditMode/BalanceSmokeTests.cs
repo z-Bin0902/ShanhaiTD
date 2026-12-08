@@ -44,9 +44,33 @@ namespace ShanhaiTD.Tests.EditMode
 
             Assert.That(noPierce.Lives, Is.LessThanOrEqualTo(full.Lives - 4),
                 "Dropping armor piercing must measurably increase leaks.");
-            // Known tuning debt: splash is currently redundant against this level's armor
-            // waves once pierce locks them down (probe shows no-splash also holds 20).
-            // Revisit when blind-test data arrives; see DECISIONS M6 record.
+            Assert.That(noSplash.Lives, Is.LessThanOrEqualTo(full.Lives - 4),
+                "Dropping ground splash must measurably increase leaks.");
+        }
+
+        [Test]
+        public void LevelTwo_FullLineupClears_ThreeTowersStrained_AndSingleRoleDefeats()
+        {
+            var full = RunLevelLineup(PrototypeContent.CreateLevelTwo(),
+                new[] { TowerArchetype.SiLing, TowerArchetype.JiNu, TowerArchetype.SuiHuo, TowerArchetype.SheBing },
+                earlyRouteIndex: 1);
+            var noPierce = RunLevelLineup(PrototypeContent.CreateLevelTwo(),
+                new[] { TowerArchetype.JiNu, TowerArchetype.SuiHuo, TowerArchetype.SheBing },
+                earlyRouteIndex: 1);
+            var noAntiAir = RunLevelLineup(PrototypeContent.CreateLevelTwo(),
+                new[] { TowerArchetype.SuiHuo, TowerArchetype.SheBing },
+                earlyRouteIndex: 1);
+            var singleRole = RunLevelLineup(PrototypeContent.CreateLevelTwo(),
+                new[] { TowerArchetype.JiNu },
+                earlyRouteIndex: 1);
+
+            Assert.That(full.Outcome, Is.EqualTo(PrototypeBattleOutcome.Victory));
+            Assert.That(full.Lives, Is.InRange(12, 20));
+            Assert.That(noPierce.Outcome, Is.EqualTo(PrototypeBattleOutcome.Victory));
+            Assert.That(noPierce.Lives, Is.LessThanOrEqualTo(full.Lives - 4));
+            Assert.That(noAntiAir.Outcome, Is.EqualTo(PrototypeBattleOutcome.Defeat),
+                "Ground-only defences must fail against flying MoYa waves on Zhaoyao Slope.");
+            Assert.That(singleRole.Outcome, Is.EqualTo(PrototypeBattleOutcome.Defeat));
         }
 
         [Test]
@@ -58,12 +82,18 @@ namespace ShanhaiTD.Tests.EditMode
                 "One tower role alone must not be able to hold every wave.");
         }
 
-        private static PrototypeBattle RunLineup(TowerArchetype[] buildOrder)
+        private static PrototypeBattle RunLineup(TowerArchetype[] buildOrder) =>
+            RunLevelLineup(PrototypeContent.CreateLevelOne(), buildOrder, earlyRouteIndex: 0);
+
+        private static PrototypeBattle RunLevelLineup(
+            PrototypeLevelDefinition level,
+            TowerArchetype[] buildOrder,
+            int earlyRouteIndex)
         {
-            var battle = new PrototypeBattle(PrototypeContent.CreateLevelOne(), seed: Seed);
+            var battle = new PrototypeBattle(level, seed: Seed);
             // Two towers per role so both routes are covered; a single tower per role
             // cannot defend the split roads.
-            var commander = new Commander(battle, buildOrder, buildOrder, copiesPerKind: 2);
+            var commander = new Commander(battle, buildOrder, buildOrder, copiesPerKind: 2, earlyRouteIndex: earlyRouteIndex);
 
             var guard = 0;
             while (battle.Outcome == PrototypeBattleOutcome.InProgress && guard < 200000)
@@ -89,13 +119,15 @@ namespace ShanhaiTD.Tests.EditMode
             private readonly TowerArchetype[] _buildOrder;
             private readonly TowerArchetype[] _upgradePriority;
             private readonly int _copiesPerKind;
+            private readonly int _earlyRouteIndex;
 
-            public Commander(PrototypeBattle battle, TowerArchetype[] buildOrder, TowerArchetype[] upgradePriority, int copiesPerKind = 1)
+            public Commander(PrototypeBattle battle, TowerArchetype[] buildOrder, TowerArchetype[] upgradePriority, int copiesPerKind = 1, int earlyRouteIndex = 0)
             {
                 _battle = battle;
                 _buildOrder = buildOrder;
                 _upgradePriority = upgradePriority;
                 _copiesPerKind = copiesPerKind;
+                _earlyRouteIndex = earlyRouteIndex;
             }
 
             public void SpendAll()
@@ -189,7 +221,7 @@ namespace ShanhaiTD.Tests.EditMode
                     {
                         // Early waves: hold the southern entry, prefer pads nearer the
                         // gate so early towers stay useful once routes merge.
-                        var holdsSouth = NearestRoute(site) == 0 ? 10f : 0f;
+                        var holdsSouth = NearestRoute(site) == _earlyRouteIndex ? 10f : 0f;
                         score = holdsSouth - DistanceToGate(site, gate) * 0.1f;
                     }
                     else if (wave == 4)
@@ -200,7 +232,7 @@ namespace ShanhaiTD.Tests.EditMode
                     else
                     {
                         // Split waves: reinforce the north line, spread within it.
-                        var holdsNorth = NearestRoute(site) == 1 ? 10f : 0f;
+                        var holdsNorth = NearestRoute(site) == (1 - _earlyRouteIndex) ? 10f : 0f;
                         score = holdsNorth + NearestTowerDistance(site) * 0.01f;
                     }
 

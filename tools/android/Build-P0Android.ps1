@@ -18,9 +18,9 @@ $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
 
 # 版本身份必须与 game/Assets/_Game/Editor/ProjectBootstrap.cs 的
 # BundleVersion / BundleVersionCode / BuildFileName 保持一致。
-$versionName = '0.0.9-p15'
-$versionCode = '15'
-$apkFileName = 'ShanhaiTD-p15-0.0.9.apk'
+$versionName = '0.0.11-p17'
+$versionCode = '17'
+$apkFileName = 'ShanhaiTD-p17-0.0.11.apk'
 $apkPath = Join-Path $artifactDirectory $apkFileName
 $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $buildLogPath = Join-Path $artifactDirectory 'build-latest.log'

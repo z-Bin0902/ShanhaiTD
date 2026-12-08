@@ -1,12 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using ShanhaiTD.Battle;
 using ShanhaiTD.Content;
-using ShanhaiTD.Core;
 using UnityEngine;
-using EntityId = ShanhaiTD.Core.EntityId;
 
 namespace ShanhaiTD.Presentation
 {
@@ -21,7 +18,7 @@ namespace ShanhaiTD.Presentation
 
             var safe = ToGuiRect(Screen.safeArea);
             var scale = ComputeUiScale();
-            EnsureStyles(scale);
+            EnsureWorldStyles(scale);
 
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _tealTexture);
             DrawBackgroundWash(safe, scale);
@@ -36,76 +33,71 @@ namespace ShanhaiTD.Presentation
             {
                 _layoutLogged = true;
                 LogInput($"layout {Screen.width}x{Screen.height} safe={safe} scale={scale:F2} " +
-                         $"map={mapRect} sites={_level.BuildSites.Count}");
+                         $"map={mapRect} sites={_level.BuildSites.Count} externalHud={HasExternalHud}");
             }
 
-            // Both the empty-site picker and the built-tower panel occupy this rectangle.
-            // Mask it in either state so invisible map-site buttons cannot steal its clicks.
             _activeTowerPanelRect = _selectedSiteIndex >= 0
                 ? GetTowerPickerRect(fieldRect, scale)
                 : Rect.zero;
 
             DrawBattlefield(battleViewportRect, mapRect, scale);
             DrawBattlefieldCornerMasks(battleViewportRect, scale);
-            DrawHud(hudRect, scale);
-            DrawNextWaveBrief(hudRect, scale);
 
-            if (_selectedSiteIndex >= 0 && HasTowerAt(_selectedSiteIndex))
+            if (!HasExternalHud)
             {
-                DrawTowerPanel(fieldRect, scale);
-            }
-            else if (_selectedSiteIndex >= 0)
-            {
-                DrawTowerPicker(fieldRect, scale);
+                DrawHud(hudRect, scale);
+                DrawNextWaveBrief(hudRect, scale);
+
+                if (_selectedSiteIndex >= 0 && HasTowerAt(_selectedSiteIndex))
+                {
+                    DrawTowerPanel(fieldRect, scale);
+                }
+                else if (_selectedSiteIndex >= 0)
+                {
+                    DrawTowerPicker(fieldRect, scale);
+                }
+
+                if (_paused && !_showStory && _battle.Outcome == PrototypeBattleOutcome.InProgress)
+                {
+                    DrawPausePanel(fieldRect, scale);
+                }
+
+                if (!string.IsNullOrEmpty(_notice) && Time.unscaledTime < _noticeUntil)
+                {
+                    var noticeRect = new Rect(safe.center.x - 230f * scale, hudRect.yMax + 18f * scale,
+                        460f * scale, 50f * scale);
+                    GUI.Label(noticeRect, _notice, _noticeStyle);
+                }
+
+                if (_showStory)
+                {
+                    DrawStoryCard(safe, scale);
+                }
             }
 
-            if (_paused && !_showStory && _battle.Outcome == PrototypeBattleOutcome.InProgress)
-            {
-                DrawPausePanel(fieldRect, scale);
-            }
-
-            if (!string.IsNullOrEmpty(_notice) && Time.unscaledTime < _noticeUntil)
-            {
-                var noticeRect = new Rect(safe.center.x - 230f * scale, hudRect.yMax + 18f * scale,
-                    460f * scale, 50f * scale);
-                GUI.Label(noticeRect, _notice, _noticeStyle);
-            }
-
-            if (_showStory)
-            {
-                DrawStoryCard(safe, scale);
-            }
-
-            // Site selection and blank-click dismissal run last, so any control drawn above
-            // (HUD, tower panel, story card) consumes the release first.
             HandleBattlefieldPointer(battleViewportRect, mapRect, hudRect, scale);
         }
 
         private void DrawBackgroundWash(Rect safe, float scale)
         {
-            // Battle mode draws the authored map once inside DrawBattlefield's
-            // fixed projection rect. Repeating it across the safe area here
-            // creates a second, stretched map behind the aligned one.
             if (_battleBgTexture != null)
             {
                 return;
             }
-            else
-            {
-                // Fallback: subtle mountain wash + horizontal lines
-                GUI.color = new Color(1f, 1f, 1f, 0.08f);
-                GUI.DrawTexture(new Rect(safe.x, safe.yMax - 180f * scale, safe.width, 180f * scale), _mountainTexture,
-                    ScaleMode.StretchToFill, true);
-                GUI.color = Color.white;
 
-                for (var i = 0; i < 5; i++)
-                {
-                    var y = safe.y + (128f + i * 172f) * scale;
-                    GUI.color = new Color(0.79f, 0.66f, 0.36f, 0.055f);
-                    GUI.DrawTexture(new Rect(safe.x + 28f * scale, y, safe.width - 56f * scale, 1f), _whiteTexture);
-                }
-                GUI.color = Color.white;
+            EnsureLegacyChromeTextures();
+            GUI.color = new Color(1f, 1f, 1f, 0.08f);
+            GUI.DrawTexture(new Rect(safe.x, safe.yMax - 180f * scale, safe.width, 180f * scale), _mountainTexture,
+                ScaleMode.StretchToFill, true);
+            GUI.color = Color.white;
+
+            for (var i = 0; i < 5; i++)
+            {
+                var y = safe.y + (128f + i * 172f) * scale;
+                GUI.color = new Color(0.79f, 0.66f, 0.36f, 0.055f);
+                GUI.DrawTexture(new Rect(safe.x + 28f * scale, y, safe.width - 56f * scale, 1f), _whiteTexture);
             }
+            GUI.color = Color.white;
         }
 
         private void DrawHud(Rect rect, float scale)
@@ -152,47 +144,43 @@ namespace ShanhaiTD.Presentation
 
             var canStart = !_showStory && !_paused && _battle.CanStartWave &&
                 _battle.Outcome == PrototypeBattleOutcome.InProgress;
-            var waveLabel = _battle.IsWaveActive ? "妖潮行进" :
+            var canCallEarly = !_showStory && !_paused && _battle.CanCallWaveEarly;
+            var waveLabel = canCallEarly ? "击鼓催阵" :
+                _battle.IsWaveActive ? "妖潮行进" :
                 (_battle.CurrentWaveNumber >= _battle.TotalWaves ? "末波已出" : "开始下一波");
-            if (DrawButton(waveRect, waveLabel, canStart, _redButtonStyle))
+            if (DrawButton(waveRect, waveLabel, canStart || canCallEarly, canCallEarly ? _goldButtonStyle : _redButtonStyle))
             {
-                if (_battle.TryStartNextWave())
-                {
-                    _soundscape?.Play(BattleSound.Wave);
-                    ShowNotice("墨痕涌动，妖潮入卷");
-                }
+                TriggerWaveOrEarlyCall();
             }
 
             if (DrawButton(pauseRect, _paused ? "续笔" : "暂停", !_showStory, _buttonStyle))
             {
-                _paused = !_paused;
-                if (!_paused) ExperienceSettings.Save();
-                _confirmLeaveBattle = false;
-                _tickAccumulator = 0d;
+                TogglePause();
             }
 
             if (DrawButton(speedOneRect, "1×", !_showStory,
                     _speedMultiplier == 1 ? _goldButtonStyle : _ghostButtonStyle))
             {
-                _speedMultiplier = 1;
+                SetSpeedMultiplier(1);
             }
 
             if (DrawButton(speedTwoRect, "2×", !_showStory,
                     _speedMultiplier == 2 ? _goldButtonStyle : _ghostButtonStyle))
             {
-                _speedMultiplier = 2;
+                SetSpeedMultiplier(2);
             }
         }
 
-        private static string BuildWaveBrief(PrototypeLevelDefinition level, WaveDefinition wave)
+        private static string BuildWaveBrief(PrototypeLevelDefinition level, WaveDefinition wave, BalanceTable balance)
         {
+            var resolvedBalance = balance ?? BalanceTable.Default;
             var routes = new List<string>();
             for (var index = 0; index < level.Paths.Count; index++)
             {
                 var routeIndex = index;
                 var groups = wave.Spawns.Where(spawn => spawn.PathIndex == routeIndex)
                     .GroupBy(spawn => spawn.Kind)
-                    .Select(group => $"{PrototypeContent.GetEnemyDefinition(group.Key).DisplayName}×{group.Count()}");
+                    .Select(group => $"{resolvedBalance.GetEnemyDefinition(group.Key).DisplayName}×{group.Count()}");
                 var enemies = string.Join("  ", groups);
                 routes.Add($"{level.Paths[index].DisplayName}：{(enemies.Length > 0 ? enemies : "无来敌")}");
             }
@@ -225,13 +213,8 @@ namespace ShanhaiTD.Presentation
                 _debugBgLogged = true;
             }
 
-            // Aspect-fill the authored 16:9 map on wide screens. Background, model RT,
-            // roads, build sites and hit targets all use mapRect, so the centered crop cannot
-            // introduce drift between painted terrain and gameplay coordinates.
             if (hasBg)
             {
-                // Do not reuse the paper panel's background here: it can retain an older
-                // battle texture and produce a second, stretched map behind mapRect.
                 GUI.color = new Color(0.03f, 0.12f, 0.13f, 0.96f);
                 GUI.DrawTexture(rect, _tealTexture, ScaleMode.StretchToFill, true);
                 GUI.color = Color.white;
@@ -239,6 +222,7 @@ namespace ShanhaiTD.Presentation
             }
             else
             {
+                EnsureLegacyChromeTextures();
                 GUI.Box(rect, GUIContent.none, _paperPanelStyle);
             }
 
@@ -288,8 +272,6 @@ namespace ShanhaiTD.Presentation
 
         private void DrawMapMarks(Rect rect, float scale)
         {
-            // The guide grid is useful for the paper-greybox fallback, but it makes the
-            // finished diorama art look like an editor overlay.
             if (_battleBgTexture != null)
             {
                 return;
@@ -320,12 +302,6 @@ namespace ShanhaiTD.Presentation
             }
 
             var hasBg = _battleBgTexture != null;
-            // When a background art is present, draw paths as subtle semi-transparent
-            // overlays so the illustrated road shows through. Without art, use the
-            // original opaque road for visibility.
-            // The painted background already contains the road. On the finished map only a
-            // narrow, translucent guide is drawn; a wide grey strip makes tiny coordinate
-            // errors look like a second road and can cover unit feet.
             var edgeAlpha = hasBg ? 0.07f : 0.72f;
             var roadAlpha = hasBg ? 0.05f : 1f;
             var edgeWidth = hasBg ? 12f * scale : 58f * scale;
@@ -367,7 +343,7 @@ namespace ShanhaiTD.Presentation
                 DrawRing(start, 70f * scale, 50f * scale, Cinnabar,
                     hasBg ? new Color(0f, 0f, 0f, 0f) : Paper);
             }
-            DrawRing(end, 76f * scale, 54f * scale, Gold, hasBg ? new Color(0f,0f,0f,0f) : Paper);
+            DrawRing(end, 76f * scale, 54f * scale, Gold, hasBg ? new Color(0f, 0f, 0f, 0f) : Paper);
         }
 
         private void DrawSelectedRange(Rect rect, float scale)
@@ -378,9 +354,9 @@ namespace ShanhaiTD.Presentation
             }
 
             var site = MapPoint(_level.BuildSites[_selectedSiteIndex], rect);
-            var definition = PrototypeContent.GetTowerDefinition(tower.Kind);
-            var diameterX = Mathf.Clamp(definition.Range * rect.width * 2f, 110f * scale, rect.width);
-            var diameterY = Mathf.Clamp(definition.Range * rect.height * 2f, 90f * scale, rect.height);
+            var stats = Balance.GetTowerStats(tower.Kind, tower.Level);
+            var diameterX = Mathf.Clamp(stats.Range * rect.width * 2f, 110f * scale, rect.width);
+            var diameterY = Mathf.Clamp(stats.Range * rect.height * 2f, 90f * scale, rect.height);
             DrawEllipse(site, diameterX, diameterY, _circleTexture, new Color(Gold.r, Gold.g, Gold.b, 0.16f));
             DrawEllipse(site, diameterX, diameterY, _ringTexture, new Color(Gold.r, Gold.g, Gold.b, 0.72f));
         }
@@ -397,18 +373,12 @@ namespace ShanhaiTD.Presentation
                     continue;
                 }
 
-                // Use exactly the same sampled map point as the model layer, including the
-                // tiny deterministic lane separation. Health bars can no longer trail or
-                // sit beside their rendered enemy.
                 var center = MapPoint(EnemyVisualMapPoint(enemy), rect);
                 var size = EnemySize(enemy.Kind) * scale;
                 _enemyModels.TryGetValue(enemy.Id, out var enemyModel);
                 var hasEnemyModel = _modelRt != null && enemyModel != null;
                 if (!hasEnemyModel)
                 {
-                    // No 3D layer: fall back to the 2D enemy icon (circle + glyph).
-                    // With the 3D model layer active the enemy model itself is rendered
-                    // underneath, so the icon is skipped (only the health bar stays).
                     var color = EnemyColor(enemy.Kind);
                     DrawCircle(center + new Vector2(3f * scale, 4f * scale), size + 8f * scale,
                         new Color(Ink.r, Ink.g, Ink.b, 0.30f));
@@ -483,9 +453,6 @@ namespace ShanhaiTD.Presentation
                         _towerModels.TryGetValue(siteIndex, out var towerModel) && towerModel != null;
                     if (!hasTowerModel)
                     {
-                        // No 3D layer: fall back to the 2D tower icon (circle + glyph).
-                        // With the 3D model layer active we skip the icon so the actual
-                        // 3D tower (rendered underneath into the RT) is what the player sees.
                         DrawCircle(center + new Vector2(2f * scale, 5f * scale), 66f * scale,
                             new Color(Ink.r, Ink.g, Ink.b, 0.38f));
                         DrawCircle(center, 62f * scale, TowerColor(tower.Kind));
@@ -511,8 +478,6 @@ namespace ShanhaiTD.Presentation
                 {
                     if (_battleBgTexture != null)
                     {
-                        // The illustrated background already draws a stone platform at this
-                        // exact spot; only mark the selection / hover state on top.
                         if (selected)
                         {
                             DrawRing(center, 52f * scale, 44f * scale, Cinnabar, new Color(0f, 0f, 0f, 0f));
@@ -546,9 +511,32 @@ namespace ShanhaiTD.Presentation
             }
 
             var pointer = currentEvent.mousePosition;
+            if (HasExternalHud && ExternalPointerBlocker != null && ExternalPointerBlocker(pointer))
+            {
+                return;
+            }
+
             if (!battleViewportRect.Contains(pointer) || hudRect.Contains(pointer) ||
                 _activeTowerPanelRect.Contains(pointer))
             {
+                return;
+            }
+
+            if (_rallyPickSiteIndex >= 0 && mapRect.width > 1f && mapRect.height > 1f)
+            {
+                var nx = Mathf.Clamp01((pointer.x - mapRect.x) / mapRect.width);
+                var ny = Mathf.Clamp01((pointer.y - mapRect.y) / mapRect.height);
+                if (_battle.TrySetRallyPoint(_rallyPickSiteIndex, new NormalizedPoint(nx, ny)))
+                {
+                    _soundscape?.Play(BattleSound.Build, nx);
+                    ShowNotice("社兵已移驻新集结点");
+                }
+                else
+                {
+                    ShowNotice("超出社兵营戍卫半径，请点选营旁道路");
+                }
+                _rallyPickSiteIndex = -1;
+                currentEvent.Use();
                 return;
             }
 
@@ -615,7 +603,7 @@ namespace ShanhaiTD.Presentation
             for (var i = 0; i < kinds.Length; i++)
             {
                 var kind = kinds[i];
-                var definition = PrototypeContent.GetTowerDefinition(kind);
+                var definition = Balance.GetTowerDefinition(kind);
                 var choiceRect = new Rect(choicesX + i * (choiceWidth + gap), panelRect.y + 14f * scale,
                     choiceWidth, panelRect.height - 28f * scale);
                 var affordable = _battle.Gold >= definition.Cost;
@@ -623,19 +611,7 @@ namespace ShanhaiTD.Presentation
                 DrawTowerChoiceArt(choiceRect, kind, definition.DisplayName, definition.Cost, affordable, scale);
                 if (clicked)
                 {
-                    var built = _battle.TryBuildTower(_selectedSiteIndex, kind);
-                    LogInput($"picker {kind} on site {_selectedSiteIndex} built={built} gold={_battle.Gold}");
-                    if (built)
-                    {
-                        CelebrateConstruction(_selectedSiteIndex, false);
-                        ShowNotice($"{definition.DisplayName} 已落印");
-                        _selectedSiteIndex = -1;
-                        TrackAttackFlashes(true);
-                    }
-                    else
-                    {
-                        ShowNotice("灵材不足，暂不能落印");
-                    }
+                    TryBuildAtSelectedSite(kind);
                 }
             }
         }
@@ -659,61 +635,66 @@ namespace ShanhaiTD.Presentation
             var panelRect = GetTowerPickerRect(fieldRect, scale);
             GUI.Box(panelRect, GUIContent.none, _panelStyle);
 
-            var towerDefinition = PrototypeContent.GetTowerDefinition(tower.Kind);
-            var stats = PrototypeContent.GetTowerStats(tower.Kind, tower.Level);
+            var towerDefinition = Balance.GetTowerDefinition(tower.Kind);
+            var stats = Balance.GetTowerStats(tower.Kind, tower.Level);
             var maxed = tower.Level >= PrototypeBattle.MaxTowerLevel;
 
-            var infoWidth = 240f * scale;
-            GUI.Label(new Rect(panelRect.x + 14f * scale, panelRect.y + 12f * scale,
-                infoWidth, 36f * scale),
-                $"{towerDefinition.DisplayName} · {RomanNumeral(tower.Level)}", _hudStrongStyle);
-            GUI.Label(new Rect(panelRect.x + 14f * scale, panelRect.y + 52f * scale,
-                infoWidth, 40f * scale),
+            var infoWidth = 276f * scale;
+            var iconSize = 72f * scale;
+            var textOffsetX = 14f * scale;
+            if (_towerChoiceAtlas != null)
+            {
+                var previewLevel = maxed ? tower.Level : tower.Level + 1;
+                GUI.DrawTextureWithTexCoords(
+                    new Rect(panelRect.x + 12f * scale, panelRect.center.y - iconSize * 0.5f, iconSize, iconSize),
+                    _towerChoiceAtlas,
+                    PaintedTowerCrew.GetBaseUvRect(tower.Kind, previewLevel));
+                textOffsetX = 92f * scale;
+            }
+            GUI.Label(new Rect(panelRect.x + textOffsetX, panelRect.y + 12f * scale,
+                infoWidth - textOffsetX + 14f * scale, 36f * scale),
+                $"{towerDefinition.DisplayName} · {FormatTierNumeral(tower.Level)}", _hudStrongStyle);
+            GUI.Label(new Rect(panelRect.x + textOffsetX, panelRect.y + 52f * scale,
+                infoWidth - textOffsetX + 14f * scale, 40f * scale),
                 $"伤害 {stats.Damage} · 射程 {Mathf.RoundToInt(stats.Range * 100)}%", _smallLightStyle);
 
-            var gap = 9f * scale;
-            var buttonsX = panelRect.x + infoWidth + 28f * scale;
+            var gap = 8f * scale;
+            var buttonsX = panelRect.x + infoWidth + 20f * scale;
             var buttonsWidth = panelRect.xMax - buttonsX - 14f * scale;
-            var buttonWidth = (buttonsWidth - gap) * 0.5f;
+            var isBarracks = tower.Kind == TowerArchetype.SheBing;
+            var buttonCount = isBarracks ? 3 : 2;
+            var buttonWidth = (buttonsWidth - gap * (buttonCount - 1)) / buttonCount;
             var buttonY = panelRect.y + 14f * scale;
             var buttonHeight = panelRect.height - 28f * scale;
 
-            var upgradeRect = new Rect(buttonsX, buttonY, buttonWidth, buttonHeight);
+            var cursorX = buttonsX;
+            var upgradeRect = new Rect(cursorX, buttonY, buttonWidth, buttonHeight);
+            cursorX += buttonWidth + gap;
             var upgradeAffordable = !maxed && _battle.Gold >= stats.UpgradeCost;
             var upgradeLabel = maxed
                 ? "已至圆满"
-                : $"升级 · {stats.UpgradeCost} 灵材";
+                : $"升级 · {stats.UpgradeCost}";
             if (DrawButton(upgradeRect, upgradeLabel, upgradeAffordable,
                     maxed ? _ghostButtonStyle : _goldButtonStyle))
             {
-                if (_battle.TryUpgradeTower(_selectedSiteIndex))
+                TryUpgradeSelectedTower();
+            }
+
+            if (isBarracks)
+            {
+                var rallyRect = new Rect(cursorX, buttonY, buttonWidth, buttonHeight);
+                cursorX += buttonWidth + gap;
+                if (DrawButton(rallyRect, "调集结点", true, _buttonStyle))
                 {
-                    CelebrateConstruction(_selectedSiteIndex, true);
-                    ShowNotice($"{towerDefinition.DisplayName} 升至 {RomanNumeral(tower.Level)}");
-                }
-                else
-                {
-                    ShowNotice("灵材不足，暂不能升级");
+                    BeginRallyPointPickForSelectedSite();
                 }
             }
 
-            var sellRect = new Rect(buttonsX + buttonWidth + gap, buttonY, buttonWidth, buttonHeight);
-            var refund = (int)(tower.TotalInvested * 0.7);
+            var sellRect = new Rect(cursorX, buttonY, buttonWidth, buttonHeight);
+            var refund = (int)Math.Floor((tower.TotalInvested * Math.Round(Balance.SellRefundRatio, 4)) + 1e-9d);
             if (DrawButton(sellRect, $"出售 · 返还 {refund}", true, _redButtonStyle))
             {
-                var returned = _battle.SellTower(_selectedSiteIndex);
-                _selectedSiteIndex = -1;
-                ShowNotice($"塔已拆除，灵材返还 {returned}");
-            }
-        }
-
-        private static string RomanNumeral(int level)
-        {
-            switch (level)
-            {
-                case 2: return "贰";
-                case 3: return "叁";
-                default: return "壹";
+                SellSelectedTower();
             }
         }
 
@@ -749,9 +730,7 @@ namespace ShanhaiTD.Presentation
                 250f * scale, 54f * scale);
             if (GUI.Button(buttonRect, "轻触入卷", _redButtonStyle))
             {
-                _showStory = false;
-                _tickAccumulator = 0d;
-                ShowNotice("先择塔落印，再启妖潮");
+                DismissStory();
             }
         }
 
@@ -769,17 +748,14 @@ namespace ShanhaiTD.Presentation
                 panel.width - 80f * scale, 52f * scale);
             if (DrawButton(resume, "续笔", true, _buttonStyle))
             {
-                _paused = false;
-                ExperienceSettings.Save();
-                _confirmLeaveBattle = false;
-                _tickAccumulator = 0d;
+                SetPaused(false);
             }
 
             var leave = new Rect(panel.x + 40f * scale, panel.y + 232f * scale,
                 panel.width - 80f * scale, 50f * scale);
             if (DrawButton(leave, "返回南山", true, _goldButtonStyle))
             {
-                _confirmLeaveBattle = true;
+                RequestLeaveConfirmation();
             }
 
             if (_confirmLeaveBattle)
@@ -803,16 +779,14 @@ namespace ShanhaiTD.Presentation
                 (modal.width - 124f * scale) * 0.5f, 58f * scale);
             if (DrawButton(keep, "留在本局", true, _buttonStyle))
             {
-                _confirmLeaveBattle = false;
+                CancelLeaveConfirmation();
             }
 
             var abandon = new Rect(keep.xMax + 20f * scale, keep.y, keep.width, keep.height);
             if (DrawButton(abandon, "放弃并返回", true, _redButtonStyle))
             {
-                ExperienceSettings.Save();
-                ReturnToCampaignRequested?.Invoke();
+                ConfirmLeaveToCampaign();
             }
         }
-
     }
 }

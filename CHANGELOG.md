@@ -11,6 +11,25 @@
 
 ---
 
+## [0.0.11-p17] - 2026-12-08（架构重构：原生 uGUI 战斗界面、ScriptableObject 数值表与模拟热路径优化）
+
+- **战斗 HUD 与交互面板全面迁至原生 `uGUI`（`BattleHudView`）**：在 `Shell Canvas`（`1920x1080` 自适应安全区）上落地原生 uGUI 顶部资源波次栏、波前双路敌情卡、浮层通知、底部四塔建造器（`RawImage` 直切 `tower_bases_p16` 一阶建筑图标）、已建塔升级/集结/出售面板（含下一阶建筑预览）、卷首故事卡（`ChineseTextLayout` 中文折行）以及暂停/音效 `Slider` 设置与退关确认弹窗；接入脏标记缓存避免每帧字符串 GC，并在 `FirstBattleController` 侧通过 `HasExternalHud` 与 `ExternalPointerBlocker` 剥离旧版 `OnGUI` 控件绘制及触控穿透。
+- **战斗数值与塔/敌/社兵属性迁入 `ScriptableObject`（`BalanceTable` + `BalanceAsset`）**：新增纯 C# 不可变数值表 `BalanceTable`（零 `UnityEngine` 依赖）与 `BalanceAsset`（`Resources/Content/Balance/balance.default.asset`），将四塔三级属性、社兵三级耐久/护甲/复活时长、五种山海异兽属性（含近战反击伤害 `MeleeDamage`）、售塔返还比例与击鼓催阵奖励系数全部数据驱动化；扩展 `ContentValidator.ValidateBalance`、`LevelCatalog.TryCreateDefaultBalance` 与 `ContentTools.BakeBalance` / `ValidateLevels`。
+- **模拟热路径存活索引、步进时钟统一与静态缓存回收**：`PrototypeBattle` 新增紧凑存活列表 `_livingEnemies`、$O(1)$ 字典 `_enemyById` 与零分配事件消费接口 `ConsumeCombatEvents(List<PrototypeCombatEvent>)`，保持 `Enemies` 历史快照兼容的同时消除全波次死敌线性扫描与每 tick 数组分配；`FirstBattleController` 统一改用 `BattleClock` 驱动 30 Hz 固定步进，复用帧内集合缓冲区消除每帧 `HashSet`/`List` 分配，并新增 `ReleaseStaticCaches()` 在退出战斗与销毁时彻底释放静态材质与网格。
+- **自动化测试补齐**：新增 `BalanceAssetTests`（EditMode）与 `BattleHudUguiTests`（PlayMode），并补齐 `ShanhaiTD.UI.asmdef` 及 `ShanhaiTD.PlayModeTests.asmdef` 显式程序集引用。
+
+## [0.0.10-p16] 2026-12-08
+
+全战场青绿山水视觉统一、第二关精绘底图接入、战斗战术补齐与本地 CI/Resources 瘦身。
+
+- **建筑与角色全套重制**：
+  - 四塔三级（L1/L2/L3 共 12 座）重制为同心暖黄圆石基 + 38° 俯视青绿绘卷建筑图集 `tower_bases_p16.png`，消除底图圆台偏位露边与升级无外观变化问题；升级面板增加下一等级外观预览；
+  - 四塔操作员 `tower_crews_p16.png`、社兵 `guard_spear_p8.png` 与墨傀 `enemy_mokui_p10.png` 统一为 3.8 头身 3/4 俯视比例与分等级平台锚点；
+  - 新增 `enemies_shanhai_p16.png`（山獐、疾猿、甲魈、墨鸦各 8 姿态完整待机/移动/攻击/受击/化墨死亡动画），替换旧版 `EnemyWalkP7` 跨画风占位图。
+- **第二关「招摇草坡」精绘地图**：新增 `bg_zhaoyao_caopo_p16.png` 双路线（上路石脊双拱桥、下路花草缓坡、迷榖神树山门）与 12 座圆石台亚像素对齐，同步更新 `PrototypeContent` 与 `level.south-01.zhaoyao-caopo.asset`。
+- **战斗规则与操作深度**：燧火台禁对空瞄准/溅射飞行墨鸦（消除第一关无溅射冗余欠债）；社兵营支持手动调整集结点（`TrySetRallyPoint`）；波次刷完且场上有敌时开放「击鼓催阵」（`TryCallWaveEarly`）提前召波获额外灵材；新增第二关 `BalanceSmokeTests` 与对应单测。
+- **工程与包体瘦身**：修复 `tools/ci/Test-Project.ps1` 中 `-runTests` 误带 `-quit` 的假绿缺陷，增加 NUnit XML 断言、PlayMode/ContentTools 校验及三处版本核对；新增 `tools/ci/Move-UnusedResources.ps1` 将 85 个未引用/旧版 `Resources` 资产连同 `.meta` 归档至 `ArtSource/ArchivedResources/`。
+
 ## [0.0.9-p11] 2026-10-21
 
 工程清理版：不新增玩法，只把「代码/仓库状态与文档不一致」的欠债清掉，并给出一个身份正确、可安装的包。
