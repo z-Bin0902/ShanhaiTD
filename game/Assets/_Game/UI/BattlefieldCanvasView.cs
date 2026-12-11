@@ -445,11 +445,38 @@ namespace ShanhaiTD.UI
                 return;
             }
 
-            _builtForLevel = null;
+            ReleaseBoundTextures();
             DeactivateAllPopups();
             _root.gameObject.SetActive(false);
         }
 
+        public void ReleaseBoundTextures()
+        {
+            if (_backgroundImage != null)
+            {
+                _backgroundImage.texture = null;
+            }
+
+            if (_modelLayerImage != null)
+            {
+                _modelLayerImage.texture = null;
+                _modelLayerImage.enabled = false;
+            }
+
+            _builtForLevel = null;
+            _appliedViewportAspect = -1f;
+        }
+
+        private void OnDisable()
+        {
+            ReleaseBoundTextures();
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseBoundTextures();
+        }
+        
         private static bool ExceededTapDrift(PointerEventData eventData)
         {
             var maxDrift = Screen.dpi > 0f ? Mathf.Clamp(Screen.dpi * 0.18f, 48f, 96f) : 48f;
