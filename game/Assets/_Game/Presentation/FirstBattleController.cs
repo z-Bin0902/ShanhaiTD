@@ -67,7 +67,7 @@ namespace ShanhaiTD.Presentation
         private Texture2D _roundedRedTexture;
         private Texture2D _roundedGoldTexture;
         private Texture2D[] _battleCornerMasks;
-        private Texture2D _battleBgTexture;
+        private Texture2D _battleBgTexture; private string _loadedBgResource;
         private bool _legacyChromeTexturesCreated;
         private bool _debugBgLogged;
         private bool _layoutLogged;
@@ -1204,7 +1204,7 @@ namespace ShanhaiTD.Presentation
             _balance = null;
             _battleClock.Reset();
             TeardownModelLayer();
-            ReleaseStaticCaches();
+            ReleaseStaticCaches(); _battleBgTexture = null; _loadedBgResource = null; ReleaseLegacyChromeTextures(); ClearLazyAtlasReferences(); if (Application.isPlaying) Resources.UnloadUnusedAssets();
             enabled = false;
         }
 
@@ -1577,9 +1577,9 @@ namespace ShanhaiTD.Presentation
             _roundedRedTexture = CreateRoundedRectTexture("UI Rounded Cinnabar", Hex(0xD94A32));
             _roundedGoldTexture = CreateRoundedRectTexture("UI Rounded Gold", Hex(0xF2C14E));
         }
-
+        private void ReleaseLegacyChromeTextures() { DestroyGeneratedObject(_paperTexture); _paperTexture = null; DestroyGeneratedObject(_paperShadowTexture); _paperShadowTexture = null; DestroyGeneratedObject(_tealLightTexture); _tealLightTexture = null; DestroyGeneratedObject(_dimTexture); _dimTexture = null; DestroyGeneratedObject(_mountainTexture); _mountainTexture = null; DestroyGeneratedObject(_roundedPaperTexture); _roundedPaperTexture = null; DestroyGeneratedObject(_roundedPaperShadowTexture); _roundedPaperShadowTexture = null; DestroyGeneratedObject(_roundedInkTexture); _roundedInkTexture = null; DestroyGeneratedObject(_roundedTealLightTexture); _roundedTealLightTexture = null; DestroyGeneratedObject(_roundedRedTexture); _roundedRedTexture = null; DestroyGeneratedObject(_roundedGoldTexture); _roundedGoldTexture = null; _legacyChromeTexturesCreated = false; }
         private void LoadBattleBackground(string resource)
-        {
+        { if (!string.IsNullOrWhiteSpace(resource) && resource == _loadedBgResource && _battleBgTexture != null) return; _loadedBgResource = resource;
             _battleBgTexture = null;
             _debugBgLogged = false;
             if (string.IsNullOrWhiteSpace(resource))
@@ -1897,11 +1897,11 @@ namespace ShanhaiTD.Presentation
         {
             TeardownModelLayer();
         }
-
+        private void ClearLazyAtlasReferences() { _towerSpecializationAtlas = null; _moKuiAtlas = null; _speciesEnemyAtlas = null; _bossAtlas = null; _guardAtlas = null; }
         private void OnDestroy()
         {
             TeardownModelLayer();
-            ReleaseStaticCaches();
+            ReleaseStaticCaches(); _battleBgTexture = null; _loadedBgResource = null; ReleaseLegacyChromeTextures(); ClearLazyAtlasReferences();
             DestroyGeneratedObject(_whiteTexture);
             DestroyGeneratedObject(_paperTexture);
             DestroyGeneratedObject(_paperShadowTexture);
