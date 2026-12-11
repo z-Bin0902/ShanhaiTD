@@ -3014,15 +3014,15 @@ namespace ShanhaiTD.Presentation
             }
 
             if (_modelRt != null)
-            {
+            {                if (_modelCamera != null && _modelCamera.targetTexture == _modelRt) _modelCamera.targetTexture = null; if (RenderTexture.active == _modelRt) RenderTexture.active = null;
                 _modelRt.Release();
-                DestroyGeneratedObject(_modelRt);
+                DestroyGeneratedObject(_modelRt); _modelRt = null;
             }
 
             _modelRt = new RenderTexture(rtWidth, rtHeight, 16, RenderTextureFormat.ARGB32)
             {
                 name = "Battle Model RT"
-            };
+            }; _modelRt.hideFlags = HideFlags.DontSave;
             _modelCamera.targetTexture = _modelRt;
             Debug.Log($"[BattleModel] RT resized to {rtWidth}x{rtHeight} (field {modelFieldRect.width:F0}x{modelFieldRect.height:F0})");
         }
@@ -3158,11 +3158,11 @@ namespace ShanhaiTD.Presentation
                 }
             }
             GuardMeshCache.Clear();
-
+            foreach (var pair in PortraitWalkFrameCache) { if (pair.Value == null) continue; for (int i = 0; i < pair.Value.Length; i++) { if (pair.Value[i] != null) DestroyGeneratedObject(pair.Value[i]); } }
             PortraitCache.Clear();
             PortraitWalkFrameCache.Clear();
             ModelPrefabCache.Clear();
-            EnemyAnimationAtlas = null;
+            EnemyAnimationAtlas = null; TowerActionRig.ReleaseStaticCaches();
         }
 
         private void DestroyAllTowerModels()
