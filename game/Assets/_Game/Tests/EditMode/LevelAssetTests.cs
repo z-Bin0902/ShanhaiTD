@@ -31,6 +31,7 @@ namespace ShanhaiTD.Tests.EditMode
                 Assert.That(roundTrip.Paths.Count, Is.EqualTo(source.Paths.Count));
                 Assert.That(roundTrip.BuildSites.Count, Is.EqualTo(source.BuildSites.Count));
                 Assert.That(roundTrip.Waves.Count, Is.EqualTo(source.Waves.Count));
+                Assert.That(roundTrip.Landmarks.Count, Is.EqualTo(source.Landmarks.Count));
 
                 for (var waveIndex = 0; waveIndex < source.Waves.Count; waveIndex++)
                 {
@@ -44,6 +45,22 @@ namespace ShanhaiTD.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(asset);
+            }
+        }
+        [Test]
+        public void PlayableLevelAssets_PreserveLandmarksAndNineSites()
+        {
+            foreach (var idText in LevelCatalog.PlayableLevelIds)
+            {
+                Assert.That(LevelCatalog.TryLoadLevelAsset(new ContentId(idText), out var asset), Is.True, idText);
+                var def = asset.ToDefinition();
+                Assert.That(def.BuildSites.Count, Is.InRange(8, 9), idText + " must expose 8..9 spacious sites.");
+                Assert.That(PrototypeContent.TryCreateLevel(new ContentId(idText), out var authored), Is.True, idText);
+                Assert.That(def.Waves.Count, Is.EqualTo(authored.Waves.Count), idText);
+                Assert.That(def.Paths.Count, Is.EqualTo(authored.Paths.Count), idText);
+                Assert.That(def.BackgroundResource, Is.EqualTo(authored.BackgroundResource), idText);
+                Assert.That(def.Landmarks.Count, Is.EqualTo(2), idText + " must expose 2 interactive landmarks.");
+                Assert.That(ContentValidator.Validate(def), Is.Empty, idText);
             }
         }
     }

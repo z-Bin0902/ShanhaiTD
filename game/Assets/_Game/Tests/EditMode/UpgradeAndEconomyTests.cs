@@ -210,6 +210,182 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(battle.Gold, Is.EqualTo(bounty + FixedSupply), "Wave clear must grant bounty plus fixed supply.");
         }
 
+        [Test]
+        public void Specialization_RequiresLevelThreeDeductsCostAndRefundsFullInvestedOnSell()
+        {
+            var battle = new PrototypeBattle(CreateLevel(startingGold: 5000));
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.JiNu), Is.True);
+
+            // Cannot specialize at Lv.1 or Lv.2
+            Assert.That(battle.TrySpecializeTower(0, TowerSpecializationBranch.BranchA), Is.False);
+            Assert.That(battle.TryUpgradeTower(0), Is.True);
+            Assert.That(battle.Towers[0].Level, Is.EqualTo(2));
+            Assert.That(battle.TrySpecializeTower(0, TowerSpecializationBranch.BranchB), Is.False);
+
+            // Reach Lv.3 -> linear upgrade stops, specialization unlocks
+            Assert.That(battle.TryUpgradeTower(0), Is.True);
+            Assert.That(battle.Towers[0].Level, Is.EqualTo(3));
+            Assert.That(battle.TryUpgradeTower(0), Is.False);
+            Assert.That(battle.TrySpecializeTower(0, TowerSpecializationBranch.None), Is.False);
+
+            var goldBeforeSpec = battle.Gold;
+            var investedBeforeSpec = battle.Towers[0].TotalInvested;
+            var specB = battle.Balance.GetTowerSpecialization(TowerArchetype.JiNu, TowerSpecializationBranch.BranchB);
+
+            Assert.That(battle.TrySpecializeTower(0, TowerSpecializationBranch.BranchB), Is.True);
+            var tower = battle.Towers[0];
+            Assert.That(tower.Level, Is.EqualTo(PrototypeBattle.SpecializedTowerLevel));
+            Assert.That(tower.IsSpecialized, Is.True);
+            Assert.That(tower.Specialization, Is.EqualTo(TowerSpecializationBranch.BranchB));
+            Assert.That(battle.Gold, Is.EqualTo(goldBeforeSpec - specB.SpecializationCost));
+            Assert.That(tower.TotalInvested, Is.EqualTo(investedBeforeSpec + specB.SpecializationCost));
+            Assert.That(battle.GetEffectiveTowerStats(tower).Damage, Is.EqualTo(specB.Damage));
+
+            // Cannot re-specialize or linear-upgrade a Lv.4 tower
+            Assert.That(battle.TrySpecializeTower(0, TowerSpecializationBranch.BranchA), Is.False);
+            Assert.That(battle.TryUpgradeTower(0), Is.False);
+
+            var expectedRefund = (int)Math.Floor(tower.TotalInvested * 0.70 + 1e-9);
+            Assert.That(battle.SellTower(0), Is.EqualTo(expectedRefund));
+        }
+
+        [Test]
+        public void AllEightSpecializations_TriggerIndependentCooldownSkillsAndApplyDistinctCombatEffects()
+        {
+            // 1. JiNu Branch A (神机连弩阁 · 天罗缚足): slays 40-HP flying MoYa in mid-air & snares surviving JiaXiao to 30% speed
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.JiNu, TowerSpecializationBranch.BranchA,
+                    new[] { Spawn(EnemyArchetype.MoYa, 0), Spawn(EnemyArchetype.JiaXiao, 0) });
+                b.Tick();
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.EqualTo(240));
+                Assert.That(b.Enemies[0].IsAlive, Is.False, "42-damage anti-air net must down 40-HP MoYa.");
+                Assert.That(b.Enemies[1].IsSlowed, Is.True, "Surviving JiaXiao in AoE net must be snared.");
+                Assert.That(b.Enemies[1].ActiveSlowMultiplier, Is.EqualTo(0.30f).Within(1e-4f));
+            }
+
+            // 2. JiNu Branch B (破云神臂楼 · 贯日神矢): snipes highest-HP JiaXiao with true damage & sunders armor
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.JiNu, TowerSpecializationBranch.BranchB,
+                    new[] { Spawn(EnemyArchetype.MoKui, 0), Spawn(EnemyArchetype.JiaXiao, 0) });
+                b.Tick();
+                var jiaXiao = b.Enemies[1];
+                Assert.That(jiaXiao.IsArmorSundered, Is.True);
+                Assert.That(jiaXiao.Health, Is.LessThanOrEqualTo(300 - 145));
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.EqualTo(270));
+            }
+
+            // 3. SuiHuo Branch A (赤焰丹鼎台 · 流火焚原): ignites ground enemy & ticks true burn damage
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SuiHuo, TowerSpecializationBranch.BranchA,
+                    new[] { Spawn(EnemyArchetype.JiaXiao, 0) });
+                b.Tick();
+                var jiaXiao = b.Enemies[0];
+                Assert.That(jiaXiao.IsBurning, Is.True);
+                var hpAfterBlast = jiaXiao.Health;
+                for (var t = 0; t < 16; t++) b.Tick();
+                Assert.That(jiaXiao.Health, Is.LessThan(hpAfterBlast), "Burning DoT must deal periodic damage.");
+            }
+
+            // 4. SuiHuo Branch B (震天雷火铳 · 雷霆震地): stuns ground enemy so it cannot advance
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SuiHuo, TowerSpecializationBranch.BranchB,
+                    new[] { Spawn(EnemyArchetype.JiaXiao, 0) });
+                b.Tick();
+                var jiaXiao = b.Enemies[0];
+                Assert.That(jiaXiao.IsStunned, Is.True);
+                var stunnedProgress = jiaXiao.PathProgress;
+                b.Tick();
+                Assert.That(jiaXiao.PathProgress, Is.EqualTo(stunnedProgress), "Stunned enemy must not advance.");
+            }
+
+            // 5. SiLing Branch A (太虚破妄坛 · 九霄雷链): chains across multiple simultaneous targets & sunders armor on all
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SiLing, TowerSpecializationBranch.BranchA,
+                    new[] { Spawn(EnemyArchetype.JiaXiao, 0), Spawn(EnemyArchetype.JiaXiao, 0), Spawn(EnemyArchetype.MoYa, 0) });
+                b.Tick();
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.EqualTo(240));
+                Assert.That(b.Enemies[0].IsArmorSundered, Is.True);
+                Assert.That(b.Enemies[1].IsArmorSundered, Is.True);
+                Assert.That(b.Enemies[2].IsAlive, Is.False, "78-damage chain lightning jump must also down flying MoYa.");
+            }
+
+            // 6. SiLing Branch B (玄冥镇魂阁 · 归墟回风): holds until enemy advances >0.015, then rewinds along road!
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SiLing, TowerSpecializationBranch.BranchB,
+                    new[] { Spawn(EnemyArchetype.JiaXiao, 0) });
+                var peakProgress = 0f;
+                var rewound = false;
+                for (var t = 0; t < 25; t++)
+                {
+                    b.Tick();
+                    var p = b.Enemies[0].PathProgress;
+                    if (p + 0.005f < peakProgress)
+                    {
+                        rewound = true;
+                        break;
+                    }
+                    if (p > peakProgress) peakProgress = p;
+                }
+                Assert.That(rewound, Is.True, "ChronoVortex must rewind advancing enemy backward along its path.");
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.GreaterThan(0));
+            }
+
+            // 7. SheBing Branch A (虎贲镇岳府 · 镇岳金钟): Lv.4 paladin stats (235 HP / 10 Armor), heals & grants +6 bonus armor
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SheBing, TowerSpecializationBranch.BranchA,
+                    new[] { Spawn(EnemyArchetype.JiaXiao, 0) });
+                var guard = b.Guards[0];
+                Assert.That(guard.MaxHealth, Is.EqualTo(235));
+                Assert.That(guard.Armor, Is.EqualTo(10));
+                for (var t = 0; t < 10 && b.Towers[0].SkillCooldownRemainingTicks == 0; t++) b.Tick();
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.EqualTo(240));
+                Assert.That(guard.EffectiveArmor, Is.EqualTo(16));
+            }
+
+            // 8. SheBing Branch B (飞羽游弈营 · 惊鸿裂甲戟): squad rangers hurl anti-air javelins that hit flying MoYa!
+            {
+                var b = CreateSpecializedSkillFixture(TowerArchetype.SheBing, TowerSpecializationBranch.BranchB,
+                    new[] { Spawn(EnemyArchetype.MoYa, 0) });
+                b.Tick();
+                Assert.That(b.Towers[0].SkillCooldownRemainingTicks, Is.EqualTo(195));
+                Assert.That(b.Enemies[0].IsAlive, Is.False,
+                    "Three 58-damage anti-air javelins from Lv.4 Falcon Rangers must slay a 40-HP flying MoYa.");
+            }
+        }
+
+        private static PrototypeBattle CreateSpecializedSkillFixture(
+            TowerArchetype kind,
+            TowerSpecializationBranch branch,
+            IEnumerable<EnemySpawnDefinition> spawns)
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.lv4-skill"),
+                "肆阶绝技试炼",
+                "验证四塔八宗独立冷却塔技。",
+                startingGold: 5000,
+                startingLives: 20,
+                path: new[]
+                {
+                    new NormalizedPoint(0.15f, 0.50f),
+                    new NormalizedPoint(0.85f, 0.50f)
+                },
+                buildSites: new[]
+                {
+                    new NormalizedPoint(0.18f, 0.48f)
+                },
+                waves: new[]
+                {
+                    new WaveDefinition("试炼波", spawns, fixedSupply: 10)
+                });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryBuildTower(0, kind), Is.True);
+            Assert.That(battle.TryUpgradeTower(0), Is.True);
+            Assert.That(battle.TryUpgradeTower(0), Is.True);
+            Assert.That(battle.TrySpecializeTower(0, branch), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            return battle;
+        }
+
         private const int FixedSupply = 15;
 
         private static PrototypeLevelDefinition CreateLevel(

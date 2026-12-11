@@ -4,7 +4,7 @@ using Object = UnityEngine.Object;
 
 namespace ShanhaiTD.Presentation
 {
-    public enum BattleSound { Build, Upgrade, Arrow, Fire, Spell, Hit, Wave, Death, Leak, Victory, Defeat }
+    public enum BattleSound { Build, Upgrade, Arrow, Fire, Spell, Hit, Wave, Death, Leak, Victory, Defeat, Skyfire, Militia, ArmorBreak }
 
     /// <summary>Original synthesized cues; bounded voices and per-cue throttles, no external audio rights.</summary>
     public sealed class BattleSoundscape : IDisposable
@@ -104,7 +104,8 @@ namespace ShanhaiTD.Presentation
         {
             const int rate = 22050;
             var duration = cue == BattleSound.Victory ? 1.4f : cue == BattleSound.Wave ? 0.85f :
-                cue == BattleSound.Defeat ? 1.1f : cue == BattleSound.Spell || cue == BattleSound.Upgrade ? 0.55f : 0.28f;
+                cue == BattleSound.Defeat ? 1.1f : cue == BattleSound.Skyfire ? 0.68f :
+                cue == BattleSound.Spell || cue == BattleSound.Upgrade || cue == BattleSound.Militia ? 0.52f : 0.28f;
             var output = new float[(int)(duration * rate)];
             uint noiseState = 0x27A4E91u + (uint)cue * 713u;
             var filtered = 0f;
@@ -141,6 +142,27 @@ namespace ShanhaiTD.Presentation
                         break;
                     case BattleSound.Defeat:
                         sample = (Mathf.Sin(t * 2 * Mathf.PI * 146.83f) + Mathf.Sin(t * 2 * Mathf.PI * 220f) * 0.35f) * fade * 0.45f;
+                        break;
+                    case BattleSound.Skyfire:
+                        var boomT = Mathf.Max(0f, t - 0.12f);
+                        var descend = Mathf.Sin(2f * Mathf.PI * (520f * t - 260f * t * t)) * Mathf.Exp(-t * 5.5f) * 0.38f;
+                        var sealSlam = t >= 0.12f
+                            ? (Mathf.Sin(2f * Mathf.PI * 116.5f * boomT) * 0.62f + filtered * 1.65f) * Mathf.Exp(-boomT * 7.5f)
+                            : 0f;
+                        sample = (descend + sealSlam) * fade;
+                        break;
+                    case BattleSound.Militia:
+                        var callStep = t < 0.18f ? 293.66f : 440f;
+                        var horn = (Mathf.Sin(t * 2f * Mathf.PI * callStep) * 0.46f +
+                                    Mathf.Sin(t * 2f * Mathf.PI * callStep * 1.5f) * 0.22f) *
+                                   Mathf.Exp(-Mathf.Repeat(t, 0.18f) * 7f);
+                        var spearTap = filtered * Mathf.Exp(-t * 18f) * 0.55f;
+                        sample = (horn + spearTap) * fade;
+                        break;
+                    case BattleSound.ArmorBreak:
+                        sample = (Mathf.Sin(t * 2f * Mathf.PI * 880f) * 0.44f +
+                                  Mathf.Sin(t * 2f * Mathf.PI * 1318.5f) * 0.34f +
+                                  noise * Mathf.Exp(-t * 36f) * 0.42f) * Mathf.Exp(-t * 8f) * fade;
                         break;
                     default:
                         var pitch = cue == BattleSound.Build ? 240f : cue == BattleSound.Death ? 100f : 175f;

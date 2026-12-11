@@ -47,6 +47,20 @@ namespace ShanhaiTD.Tests.EditMode
                         Assert.That(actualTier.SlowMultiplier, Is.EqualTo(expectedTier.SlowMultiplier).Within(1e-5f));
                         Assert.That(actualTier.UpgradeCost, Is.EqualTo(expectedTier.UpgradeCost));
                     }
+
+                    foreach (var branch in new[] { TowerSpecializationBranch.BranchA, TowerSpecializationBranch.BranchB })
+                    {
+                        var expectedSpec = source.GetTowerSpecialization(kind, branch);
+                        var actualSpec = roundTrip.GetTowerSpecialization(kind, branch);
+                        Assert.That(actualSpec.DisplayName, Is.EqualTo(expectedSpec.DisplayName));
+                        Assert.That(actualSpec.SpecializationCost, Is.EqualTo(expectedSpec.SpecializationCost));
+                        Assert.That(actualSpec.Damage, Is.EqualTo(expectedSpec.Damage));
+                        Assert.That(actualSpec.Range, Is.EqualTo(expectedSpec.Range).Within(1e-5f));
+                        Assert.That(actualSpec.SkillKind, Is.EqualTo(expectedSpec.SkillKind));
+                        Assert.That(actualSpec.SkillName, Is.EqualTo(expectedSpec.SkillName));
+                        Assert.That(actualSpec.SkillCooldownTicks, Is.EqualTo(expectedSpec.SkillCooldownTicks));
+                        Assert.That(actualSpec.SkillPower, Is.EqualTo(expectedSpec.SkillPower));
+                    }
                 }
 
                 for (var level = 1; level <= 3; level++)

@@ -564,6 +564,42 @@ namespace ShanhaiTD.Tests.EditMode
         }
 
         [Test]
+        public void DistantRally_GuardsMarchBeforeTheyCanAttackOrBlock()
+        {
+            var entry = new NormalizedPoint(0.30f, 0.5f);
+            var tower = new NormalizedPoint(0.51f, 0.5f);
+            var level = new PrototypeLevelDefinition(new ContentId("test.guard-march"), "Test", "Test", 300, 20,
+                new[] { entry, new NormalizedPoint(0.9f, 0.5f) }, new[] { tower },
+                new[] { new WaveDefinition("Wave", new[] { Spawn(EnemyArchetype.JiaXiao, 0) }) });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SheBing), Is.True);
+            Assert.That(battle.TrySetRallyPoint(0, entry), Is.True);
+            var first = battle.Guards[0];
+            Assert.That(first.Position, Is.EqualTo(tower));
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+            var enemy = battle.Enemies.Single();
+            Assert.That(first.PreviousPosition, Is.EqualTo(tower));
+            Assert.That(first.Position.X, Is.InRange(entry.X + 0.1f, tower.X - 0.001f));
+            Assert.That(battle.Guards.Any(g => g.IsEngaged), Is.False);
+            Assert.That(enemy.Health, Is.EqualTo(enemy.MaxHealth));
+            Assert.That(enemy.PathProgress, Is.GreaterThan(0f));
+
+            for (var tick = 0; tick < 40 && !first.IsEngaged; tick++) battle.Tick();
+            Assert.That(first.IsEngaged, Is.True);
+            Assert.That(enemy.Health, Is.LessThan(enemy.MaxHealth));
+            var blockedAt = enemy.PathProgress;
+            battle.Tick();
+            Assert.That(enemy.PathProgress, Is.EqualTo(blockedAt));
+            var beforeRecall = first.Position;
+            Assert.That(battle.TrySetRallyPoint(0, tower), Is.True);
+            Assert.That(first.Position, Is.EqualTo(beforeRecall));
+            Assert.That(first.IsEngaged, Is.False);
+            battle.Tick();
+            Assert.That(enemy.PathProgress, Is.GreaterThan(blockedAt));
+        }
+
+        [Test]
         public void TryCallWaveEarly_AwardsBonusGoldAndAdvancesWaveOnceSpawnsFinish()
         {
             var level = new PrototypeLevelDefinition(
@@ -586,6 +622,241 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(bonus, Is.GreaterThanOrEqualTo(4));
             Assert.That(battle.Gold, Is.EqualTo(goldBefore + 20 + bonus));
             Assert.That(battle.CurrentWaveNumber, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SkyfireSeal_HitsGroundAndFlyingEnemies_SundersArmor_AwardsBounty_AndEnforcesCooldown()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.skyfire"), "Test", "Test",
+                startingGold: 300, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.1f, 0.5f), new NormalizedPoint(0.9f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.25f, 0.44f) },
+                waves: new[]
+                {
+                    new WaveDefinition("Mixed", new[]
+                    {
+                        new EnemySpawnDefinition(EnemyArchetype.MoYa, 0),
+                        new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 0)
+                    }),
+                    new WaveDefinition("Followup", new[] { new EnemySpawnDefinition(EnemyArchetype.MoKui, 0) })
+                });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.CanCastSkill(PrototypeActiveSkillKind.SkyfireSeal), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+
+            var flying = battle.Enemies[0];
+            var heavy = battle.Enemies[1];
+            var goldBefore = battle.Gold;
+            var hitCount = 0;
+            Assert.That(battle.TryCastSkyfire(new NormalizedPoint(0.11f, 0.50f), out hitCount), Is.True);
+            Assert.That(hitCount, Is.EqualTo(2), "Skyfire Seal must hit both flying MoYa and ground JiaXiao.");
+            Assert.That(flying.IsAlive, Is.False, "Flying MoYa should be slain by direct Skyfire strike.");
+            Assert.That(battle.Gold, Is.GreaterThan(goldBefore), "Skyfire kill must award enemy bounty immediately.");
+            Assert.That(heavy.IsAlive, Is.True);
+            Assert.That(heavy.IsArmorSundered, Is.True, "Surviving heavy JiaXiao must have sundered armor.");
+            Assert.That(heavy.EffectiveArmor, Is.Zero);
+            Assert.That(battle.CanCastSkill(PrototypeActiveSkillKind.SkyfireSeal), Is.False);
+            Assert.That(battle.SkyfireCooldownRemainingTicks, Is.EqualTo(PrototypeBattle.SkyfireCooldownTicks));
+
+            var ignoredHits = 0;
+            Assert.That(battle.TryCastSkyfire(new NormalizedPoint(0.11f, 0.50f), out ignoredHits), Is.False,
+                "Skyfire must reject casts while on cooldown.");
+
+            // Build JiNu crossbow and verify sundered JiaXiao takes full unmitigated arrow damage.
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.JiNu), Is.True);
+            var healthBeforeArrow = heavy.Health;
+            battle.Tick();
+            var jiNuBaseDamage = battle.Balance.GetTowerStats(TowerArchetype.JiNu, 1).Damage;
+            Assert.That(healthBeforeArrow - heavy.Health, Is.EqualTo(jiNuBaseDamage),
+                "Sundered armor must allow JiNu arrows to deal full unmitigated damage.");
+
+            for (var tick = 0; tick < PrototypeBattle.SkyfireCooldownTicks; tick++)
+            {
+                battle.Tick();
+            }
+            Assert.That(battle.SkyfireCooldownRemainingTicks, Is.Zero);
+        }
+
+        [Test]
+        public void MilitiaCall_SnapsToRoad_InterceptsGroundEnemies_RejectsFarPoints_AndExpiresCleanly()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.militia"), "Test", "Test",
+                startingGold: 100, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.1f, 0.5f), new NormalizedPoint(0.9f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.5f, 0.2f) },
+                waves: new[]
+                {
+                    new WaveDefinition("Ground", new[] { new EnemySpawnDefinition(EnemyArchetype.MoKui, 0) }),
+                    new WaveDefinition("Followup", new[] { new EnemySpawnDefinition(EnemyArchetype.MoKui, 0) })
+                });
+            var battle = new PrototypeBattle(level);
+
+            NormalizedPoint rejectedSnap;
+            Assert.That(battle.TrySummonMilitia(new NormalizedPoint(0.5f, 0.02f), out rejectedSnap), Is.False,
+                "Tapping far outside MaxMilitiaSnapRadius must reject without spending cooldown.");
+            Assert.That(battle.CanCastSkill(PrototypeActiveSkillKind.MilitiaCall), Is.True);
+
+            NormalizedPoint snappedPoint;
+            Assert.That(battle.TrySummonMilitia(new NormalizedPoint(0.22f, 0.56f), out snappedPoint), Is.True);
+            Assert.That(snappedPoint.Y, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(battle.Guards.Count, Is.EqualTo(PrototypeBattle.MilitiaCount));
+            Assert.That(battle.Guards[0].IsSummonedMilitia, Is.True);
+            Assert.That(battle.Guards[0].RemainingLifetimeTicks, Is.EqualTo(PrototypeBattle.MilitiaLifetimeTicks));
+            Assert.That(battle.CanCastSkill(PrototypeActiveSkillKind.MilitiaCall), Is.False);
+
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            var engagedAnyTick = false;
+            for (var tick = 0; tick < 80; tick++)
+            {
+                battle.Tick();
+                for (var g = 0; g < battle.Guards.Count; g++)
+                {
+                    if (battle.Guards[g].IsEngaged)
+                    {
+                        engagedAnyTick = true;
+                    }
+                }
+            }
+            Assert.That(engagedAnyTick, Is.True, "Summoned militia must intercept approaching ground enemies.");
+
+            for (var tick = 0; tick < PrototypeBattle.MilitiaLifetimeTicks + 5; tick++)
+            {
+                battle.Tick();
+            }
+            Assert.That(battle.Guards.Count, Is.Zero,
+                "Temporary militia must expire permanently after MilitiaLifetimeTicks without respawning.");
+        }
+
+        [Test]
+        public void SiLing_MarksPiercingHitWithoutLoweringOtherAttackersEffectiveArmor()
+        {
+            var level = new PrototypeLevelDefinition(
+                new ContentId("test.siling-mark"), "Test", "Test",
+                startingGold: 300, startingLives: 20,
+                path: new[] { new NormalizedPoint(0.1f, 0.5f), new NormalizedPoint(0.9f, 0.5f) },
+                buildSites: new[] { new NormalizedPoint(0.18f, 0.45f), new NormalizedPoint(0.19f, 0.45f) },
+                waves: new[]
+                {
+                    new WaveDefinition("Heavy", new[] { new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 0) })
+                });
+            var battle = new PrototypeBattle(level);
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.SiLing), Is.True);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+
+            var heavy = battle.Enemies[0];
+            Assert.That(heavy.HasArmorPierceMark, Is.True);
+            Assert.That(heavy.EffectiveArmor, Is.EqualTo(battle.Balance.GetEnemyDefinition(heavy.Kind).Armor));
+            Assert.That(heavy.IsArmorSundered, Is.False, "SiLing mark must not alter passive armor math for other towers.");
+            var health = heavy.Health;
+            Assert.That(battle.TryBuildTower(1, TowerArchetype.JiNu), Is.True);
+            battle.Tick();
+            Assert.That(health - heavy.Health, Is.EqualTo(1), "Piercing a heavy enemy leaves its armor intact for arrows.");
+            Assert.That(battle.TryCastSkyfire(new NormalizedPoint(0.11f, 0.5f), out _), Is.True);
+            Assert.That(heavy.EffectiveArmor, Is.Zero);
+        }
+        [Test]
+        public void LevelOne_InteractiveLandmarks_BellStunsAndDamages_BeaconBoostsGlobalRangeAndAwardsGold()
+        {
+            var levelOne = PrototypeContent.CreateLevelOne();
+            Assert.That(levelOne.Landmarks.Count, Is.EqualTo(2));
+            Assert.That(levelOne.Landmarks[0].Kind, Is.EqualTo(BattlefieldLandmarkKind.BellPavilion));
+            Assert.That(levelOne.Landmarks[1].Kind, Is.EqualTo(BattlefieldLandmarkKind.SignalBeacon));
+
+            var bellPos = levelOne.Landmarks[0].Position;
+            var testLevel = new PrototypeLevelDefinition(
+                new ContentId("test.p25.landmarks.l1"), "TestL1", "Story",
+                startingGold: 300, startingLives: 20,
+                paths: new[] { new PrototypePath(new ContentId("p.bell"), "BellPath", new[] { bellPos, new NormalizedPoint(0.88f, 0.48f) }) },
+                buildSites: new[] { new NormalizedPoint(0.35f, 0.75f) },
+                waves: new[] { new WaveDefinition("W1", new[] { new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 0) }) },
+                landmarks: levelOne.Landmarks);
+
+            var battle = new PrototypeBattle(testLevel);
+            Assert.That(battle.TryBuildTower(0, TowerArchetype.JiNu), Is.True);
+            var tower = battle.Towers[0];
+            var baseRange = battle.GetEffectiveTowerStats(tower).Range;
+
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+            var enemy = battle.Enemies[0];
+            var hpBefore = enemy.Health;
+
+            // Trigger BellPavilion (free, 660 ticks CD, stun + 32 true damage)
+            Assert.That(battle.TryInteractLandmark(0), Is.True);
+            Assert.That(enemy.IsStunned, Is.True, "BellPavilion must stun enemies within sonic radius.");
+            Assert.That(enemy.Health, Is.EqualTo(hpBefore - 32));
+            Assert.That(battle.TryInteractLandmark(0), Is.False, "BellPavilion must respect cooldown before re-ringing.");
+
+            // Trigger SignalBeacon (costs 55 gold, awards +20 scout gold, permanently boosts global tower range +8%)
+            var goldBeforeBeacon = battle.Gold;
+            Assert.That(battle.TryInteractLandmark(1), Is.True);
+            Assert.That(battle.Gold, Is.EqualTo(goldBeforeBeacon - 55 + 20));
+            Assert.That(battle.GlobalRangeMultiplier, Is.EqualTo(1.08f).Within(0.0001f));
+            Assert.That(battle.GetEffectiveTowerStats(tower).Range, Is.EqualTo(baseRange * 1.08f).Within(0.0005f));
+            Assert.That(battle.TryInteractLandmark(1), Is.False, "Permanent SignalBeacon cannot be purchased twice.");
+        }
+
+        [Test]
+        public void LevelTwo_InteractiveLandmarks_MiguTreeSlowsAndGrantsGold_RuneSteleAutoPulsesArmorSunder()
+        {
+            var levelTwo = PrototypeContent.CreateLevelTwo();
+            Assert.That(levelTwo.Landmarks.Count, Is.EqualTo(2));
+            Assert.That(levelTwo.Landmarks[0].Kind, Is.EqualTo(BattlefieldLandmarkKind.MiguSacredTree));
+            Assert.That(levelTwo.Landmarks[1].Kind, Is.EqualTo(BattlefieldLandmarkKind.ZhaoyaoRuneStele));
+
+            var miguPos = levelTwo.Landmarks[0].Position;
+            var stelePos = levelTwo.Landmarks[1].Position;
+            var testLevel = new PrototypeLevelDefinition(
+                new ContentId("test.p25.landmarks.l2"), "TestL2", "Story",
+                startingGold: 360, startingLives: 20,
+                paths: new[]
+                {
+                    new PrototypePath(new ContentId("p.migu"), "MiguPath", new[] { miguPos, new NormalizedPoint(0.90f, 0.50f) }),
+                    new PrototypePath(new ContentId("p.stele"), "StelePath", new[] { stelePos, new NormalizedPoint(0.90f, 0.50f) })
+                },
+                buildSites: new[] { new NormalizedPoint(0.25f, 0.79f) },
+                waves: new[]
+                {
+                    new WaveDefinition("W1", new[]
+                    {
+                        new EnemySpawnDefinition(EnemyArchetype.JiYuan, 0, 0),
+                        new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 310, 1)
+                    })
+                },
+                landmarks: levelTwo.Landmarks);
+
+            var battle = new PrototypeBattle(testLevel);
+            Assert.That(battle.TryStartNextWave(), Is.True);
+            battle.Tick();
+
+            var runner = battle.Enemies[0];
+            var goldBefore = battle.Gold;
+            Assert.That(battle.TryInteractLandmark(0), Is.True);
+            Assert.That(battle.Gold, Is.EqualTo(goldBefore + 12));
+            Assert.That(runner.IsSlowed, Is.True, "MiguSacredTree leaf storm must slow enemies in radius.");
+
+            // Awaken ZhaoyaoRuneStele (costs 60 gold); after 300 ticks cooldown expires, incoming JiaXiao triggers auto-pulse!
+            Assert.That(battle.TryInteractLandmark(1), Is.True);
+            Assert.That(battle.Landmarks[1].IsActivated, Is.True);
+
+            var sawAutoSunder = false;
+            for (var t = 0; t < 340; t++)
+            {
+                battle.Tick();
+                for (var e = 0; e < battle.Enemies.Count; e++)
+                {
+                    if (battle.Enemies[e].Kind == EnemyArchetype.JiaXiao && battle.Enemies[e].IsArmorSundered)
+                    {
+                        sawAutoSunder = true;
+                    }
+                }
+            }
+
+            Assert.That(sawAutoSunder, Is.True, "Awakened ZhaoyaoRuneStele must automatically pulse and sunder armored enemies.");
         }
     }
 }

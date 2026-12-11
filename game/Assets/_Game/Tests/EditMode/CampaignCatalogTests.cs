@@ -19,36 +19,39 @@ namespace ShanhaiTD.Tests.EditMode
         }
 
         [Test]
-        public void SouthChapter_FirstTwoNodesArePlayable()
+        public void SouthChapter_AllSevenNodesArePlayableInCanonicalOrder()
         {
             var chapter = PrototypeContent.CreateSouthChapterCatalog();
             var playable = chapter.Nodes.Where(node => node.IsPlayable).ToList();
 
-            Assert.That(playable.Count, Is.EqualTo(2));
-            Assert.That(playable[0].LevelId, Is.EqualTo(new ContentId("level.south-01.juanjiao-yi")));
-            Assert.That(playable[0].DisplayName, Is.EqualTo("卷角驿"));
-            Assert.That(playable[1].LevelId, Is.EqualTo(new ContentId("level.south-01.zhaoyao-caopo")));
-            Assert.That(playable[1].DisplayName, Is.EqualTo("招摇草坡"));
+            Assert.That(playable.Count, Is.EqualTo(7));
+            Assert.That(playable.Select(n => n.LevelId.Value).ToArray(), Is.EqualTo(new[]
+            {
+                "level.south-01.juanjiao-yi",
+                "level.south-01.zhaoyao-caopo",
+                "level.south-01.migu-lin",
+                "level.south-01.niuyang-shuikou",
+                "level.south-01.lushu-yaogu",
+                "level.south-01.qingqiu-sancha",
+                "level.south-01.jiuwei-guiqiu"
+            }));
+            Assert.That(playable.Select(n => n.DisplayName).ToArray(), Is.EqualTo(new[]
+            {
+                "卷角驿", "招摇草坡", "迷榖林", "杻阳水口", "鹿蜀谣谷", "青丘三岔", "九尾归丘"
+            }));
         }
 
         [Test]
-        public void TryCreateLevel_ResolvesOnlyPlayableNodes()
+        public void TryCreateLevel_ResolvesAllSevenPlayableNodes()
         {
             var chapter = PrototypeContent.CreateSouthChapterCatalog();
 
             foreach (var node in chapter.Nodes)
             {
                 var exists = PrototypeContent.TryCreateLevel(node.LevelId, out var level);
-                Assert.That(exists, Is.EqualTo(node.IsPlayable));
-                if (exists)
-                {
-                    Assert.That(level, Is.Not.Null);
-                    Assert.That(level.Id, Is.EqualTo(node.LevelId));
-                }
-                else
-                {
-                    Assert.That(level, Is.Null, "Locked nodes must not fabricate playable levels.");
-                }
+                Assert.That(exists, Is.True, node.LevelId.Value);
+                Assert.That(level, Is.Not.Null);
+                Assert.That(level.Id, Is.EqualTo(node.LevelId));
             }
         }
 

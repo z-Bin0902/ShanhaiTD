@@ -1,21 +1,22 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    本地工程校验入口：清单 + 版本一致性 + 内容资产/Resources 卫生 + Roslyn 静态编译 + 可选 Unity 测试与出包。
+    本地工程校验入口: 清单 + 版本一致性 + 进程等待隔离自检 + 内容资产/Resources 卫生 + Roslyn 静态编译 + 可选 Unity 测试与出包。
 
 .DESCRIPTION
-    默认执行四项不启动编辑器的秒级静态门禁：
+    默认执行五项不启动编辑器的秒级静态门禁:
       1. 校验 Packages/manifest.json 可解析，包含必需包且不含已移除的 13 个冗余包；
-      2. 校验 ProjectBootstrap.cs, ProjectSettings.asset 与 Build-P0Android.ps1 三处版本身份一致；
-      3. 校验章节/可玩关卡 ScriptableObject 资产、背景引用与 Resources 目录 .meta 完整性；
-      4. 使用 Unity 自带的 NetCoreRuntime + Roslyn 编译器按依赖顺序静态编译全部 8 个运行时程序集。
+      2. 校验 ProjectBootstrap.cs, ProjectSettings.asset, Build-P0Android.ps1 与 Deploy-LatestP0ToDevice.ps1 四处版本身份一致；
+      3. 校验进程等待辅助函数仅等待直接子进程句柄，不被常驻后台孙进程阻塞且准确传递非 0 退出码；
+      4. 校验章节/可玩关卡/默认数值表 ScriptableObject 资产、背景引用与 Resources 目录 .meta 完整性；
+      5. 使用 Unity 自带的 NetCoreRuntime + Roslyn 编译器按依赖顺序静态编译全部 8 个运行时程序集。
 
-    可选的 Unity 批处理门禁：
-      -ValidateContent  ：调用 ContentTools.ValidateLevels 执行跨字段内容校验（-executeMethod 需带 -quit）；
-      -RunEditModeTests ：运行 EditMode 测试（严禁带 -quit，并解析 NUnit XML 断言 total > 0 且 failed == 0）；
-      -RunPlayModeTests ：运行 PlayMode 测试（严禁带 -quit，并解析 NUnit XML 断言 total > 0 且 failed == 0）；
-      -BuildAndroid     ：执行 Android 开发包构建；
-      -StrictResources  ：若 Resources 下仍残留 .bytes 离线烘焙源则直接报错失败。
+    可选的 Unity 批处理门禁:
+      -ValidateContent  : 调用 ContentTools.ValidateLevels 执行跨字段内容校验 (-executeMethod 需带 -quit)；
+      -RunEditModeTests : 运行 EditMode 测试 (严禁带 -quit，并解析 NUnit XML 断言 total > 0 且 failed == 0)；
+      -RunPlayModeTests : 运行 PlayMode 测试 (严禁带 -quit，并解析 NUnit XML 断言 total > 0 且 failed == 0)；
+      -BuildAndroid     : 执行 Android 开发包构建；
+      -StrictResources  : 若 Resources 下仍残留 .bytes 离线烘焙源则直接报错失败。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\ci\Test-Project.ps1
@@ -60,10 +61,99 @@ function Write-Step {
     Write-Host "== $Message" -ForegroundColor Cyan
 }
 
+function Format-NativeArgument {
+    param([AllowEmptyString()][string] $Value)
+    if ([string]::IsNullOrEmpty($Value)) {
+        return '""'
+    }
+    if ($Value -notmatch '[\s"]') {
+        return $Value
+    }
+    $escaped = $Value -replace '(\\*)"', '$1$1\"'
+    $escaped = $escaped -replace '(\\+)$', '$1$1'
+    return '"' + $escaped + '"'
+}
+
+function Invoke-DirectProcess {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $FilePath,
+
+        [string[]] $ArgumentList = @(),
+
+        [string] $RawArguments = $null,
+
+        [switch] $Quiet
+    )
+
+    # 切勿使用 Start-Process -Wait: Windows PowerShell 5.1 的 -Wait 会创建 Win32 Job Object 并等待
+    # 全部后代子进程结束，导致 Unity 6 拉起的 VBCSCompiler.exe / Gradle java.exe / UnityPackageManager.exe
+    # 后台守护进程阻塞外层脚本。直接对所启动进程自身的句柄调用 WaitForExit() 可在 Unity 退出瞬间立即返回。
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $FilePath
+    if ($PSBoundParameters.ContainsKey('RawArguments')) {
+        $psi.Arguments = $RawArguments
+    } else {
+        $psi.Arguments = (@($ArgumentList | ForEach-Object { Format-NativeArgument ([string]$_) }) -join ' ')
+    }
+    $psi.WorkingDirectory = $workspaceRoot
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    $psi.RedirectStandardInput = $false
+    $psi.RedirectStandardOutput = $false
+    $psi.RedirectStandardError = $false
+
+    $process = [System.Diagnostics.Process]::Start($psi)
+    if ($null -eq $process) {
+        throw "无法启动进程: $FilePath"
+    }
+
+    try {
+        if (-not $Quiet) {
+            Write-Host ("   已启动进程 PID={0}，仅等待该进程自身退出..." -f $process.Id)
+        }
+        $process.WaitForExit()
+        $process.Refresh()
+        return [int]$process.ExitCode
+    } finally {
+        $process.Dispose()
+    }
+}
+
+function Test-ProcessWaitIsolation {
+    Write-Step '进程等待隔离自检 (防止后台孙守护进程阻塞与退出码丢失)'
+    $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
+    if (-not (Test-Path -LiteralPath $cmdExe -PathType Leaf)) {
+        Write-Warning '未检测到 System32\cmd.exe，跳过进程等待隔离自检。'
+        return
+    }
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $okCode = Invoke-DirectProcess -FilePath $cmdExe `
+        -RawArguments '/d /c "start /b ping -n 7 127.0.0.1 >nul 2>&1 & exit /b 0"' `
+        -Quiet
+    $sw.Stop()
+
+    if ($okCode -ne 0) {
+        throw "进程等待自检期望退出码 0，实际为 $okCode"
+    }
+    if ($sw.Elapsed.TotalSeconds -ge 4.5) {
+        throw ("进程等待被后台孙进程阻塞 (耗时 {0:F2}s >= 4.5s)，请检查等待逻辑！" -f $sw.Elapsed.TotalSeconds)
+    }
+
+    $failCode = Invoke-DirectProcess -FilePath $cmdExe -ArgumentList @('/d', '/c', 'exit', '/b', '19') -Quiet
+    if ($failCode -ne 19) {
+        throw "进程等待自检未能准确透传非零退出码 (期望 19，实际 $failCode)"
+    }
+
+    Write-Host ("   直接进程等待在 {0:F2}s 内立即返回 (未受后台守护孙进程阻塞)，非零退出码透传正常。" -f $sw.Elapsed.TotalSeconds)
+}
+
 function Resolve-UnityEditor {
     if ($UnityPath) {
         if (Test-Path -LiteralPath $UnityPath -PathType Leaf) { return $UnityPath }
-        throw "指定的 Unity 可执行文件不存在：$UnityPath"
+        throw "指定的 Unity 可执行文件不存在: $UnityPath"
     }
 
     if ($env:UNITY_EDITOR -and (Test-Path -LiteralPath $env:UNITY_EDITOR -PathType Leaf)) {
@@ -102,7 +192,7 @@ function Test-Manifest {
 
     $violations = @($names | Where-Object { $RemovedPackages -contains $_ })
     if ($violations.Count -gt 0) {
-        throw "manifest.json 仍包含已决定移除的包：$($violations -join ', ')"
+        throw "manifest.json 仍包含已决定移除的包: $($violations -join ', ')"
     }
 
     foreach ($required in @(
@@ -112,14 +202,14 @@ function Test-Manifest {
         'com.unity.inputsystem',
         'com.unity.test-framework'
     )) {
-        if (-not ($names -contains $required)) { throw "manifest.json 缺少必需包：$required" }
+        if (-not ($names -contains $required)) { throw "manifest.json 缺少必需包: $required" }
     }
 
     Write-Host ("   {0} 个依赖，必需包齐全且未包含已移除包。" -f $names.Count)
 }
 
 function Test-VersionIdentity {
-    Write-Step '版本身份一致性（ Bootstrap / ProjectSettings / BuildScript）'
+    Write-Step '版本身份一致性 (Bootstrap / ProjectSettings / BuildScript / DeployScript)'
     $bootstrapPath = Join-Path $projectPath 'Assets\_Game\Editor\ProjectBootstrap.cs'
     $settingsPath = Join-Path $projectPath 'ProjectSettings\ProjectSettings.asset'
     $buildScriptPath = Join-Path $workspaceRoot 'tools\android\Build-P0Android.ps1'
@@ -127,7 +217,7 @@ function Test-VersionIdentity {
 
     foreach ($file in @($bootstrapPath, $settingsPath, $buildScriptPath, $deployScriptPath)) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
-            throw "缺少版本核对文件：$file"
+            throw "缺少版本核对文件: $file"
         }
     }
 
@@ -155,11 +245,12 @@ function Test-VersionIdentity {
     $scriptApk = $Matches[1]
 
     if ($bootVersion -ne $settingsVersion -or $bootVersion -ne $scriptVersion) {
-        throw "bundleVersion 不一致： Bootstrap=$bootVersion, ProjectSettings=$settingsVersion, BuildScript=$scriptVersion"
+        throw "bundleVersion 不一致: Bootstrap=$bootVersion, ProjectSettings=$settingsVersion, BuildScript=$scriptVersion"
     }
     if ($bootCode -ne $settingsCode -or $bootCode -ne $scriptCode) {
-        throw "versionCode 不一致： Bootstrap=$bootCode, ProjectSettings=$settingsCode, BuildScript=$scriptCode"
+        throw "versionCode 不一致: Bootstrap=$bootCode, ProjectSettings=$settingsCode, BuildScript=$scriptCode"
     }
+
     $deployScriptText = Get-Content -LiteralPath $deployScriptPath -Raw -Encoding UTF8
     if ($deployScriptText -notmatch "\`$expectedVersionName\s*=\s*'([^']+)'") { throw '无法从 Deploy-LatestP0ToDevice.ps1 解析 $expectedVersionName' }
     $deployVersion = $Matches[1]
@@ -181,7 +272,7 @@ function Test-VersionIdentity {
 function Test-ContentAndResources {
     Write-Step '内容资产与 Resources 目录卫生'
     if (-not (Test-Path -LiteralPath $resourcesRoot -PathType Container)) {
-        throw "缺少 Resources 目录：$resourcesRoot"
+        throw "缺少 Resources 目录: $resourcesRoot"
     }
 
     $chapterPath = Join-Path $resourcesRoot 'Content\Chapters\chapter.south-01.asset'
@@ -211,13 +302,13 @@ function Test-ContentAndResources {
     }
 
     if ($playableIds.Count -eq 0) {
-        throw "章节资产 $chapterPath 未声明任何可玩节点（ isPlayable: 1）。"
+        throw "章节资产 $chapterPath 未声明任何可玩节点 (isPlayable: 1)。"
     }
 
     foreach ($levelId in $playableIds) {
         $levelAssetPath = Join-Path $resourcesRoot ("Content\Levels\{0}.asset" -f $levelId)
         if (-not (Test-Path -LiteralPath $levelAssetPath -PathType Leaf)) {
-            throw "章节可玩节点 '$levelId' 缺少对应的关卡资产：$levelAssetPath"
+            throw "章节可玩节点 '$levelId' 缺少对应的关卡资产: $levelAssetPath"
         }
 
         $levelText = Get-Content -LiteralPath $levelAssetPath -Raw -Encoding UTF8
@@ -231,7 +322,7 @@ function Test-ContentAndResources {
                     Where-Object { $_.Extension -ne '.meta' -and [System.IO.Path]::GetFileNameWithoutExtension($_.Name) -eq $bgLeaf })
             }
             if ($bgMatches.Count -eq 0) {
-                throw "关卡 '$levelId' 引用的背景资源在 Resources 下不存在：$($Matches[1])"
+                throw "关卡 '$levelId' 引用的背景资源在 Resources 下不存在: $($Matches[1])"
             }
         }
     }
@@ -267,13 +358,13 @@ function Test-ContentAndResources {
     }
 
     if ($orphanMetas.Count -gt 0) {
-        throw "Resources 存在孤立 .meta 文件：$($orphanMetas -join '; ')"
+        throw "Resources 存在孤立 .meta 文件: $($orphanMetas -join '; ')"
     }
     if ($missingMetas.Count -gt 0) {
-        throw "Resources 存在缺失 .meta 的资产或目录：$($missingMetas -join '; ')"
+        throw "Resources 存在缺失 .meta 的资产或目录: $($missingMetas -join '; ')"
     }
     if ($offlineBytes.Count -gt 0) {
-        $msg = "Resources 下仍包含离线烘焙源 .bytes 文件（将被无条件打进 APK）：$($offlineBytes -join '; ')。请运行 tools\ci\Move-UnusedResources.ps1 归档。"
+        $msg = "Resources 下仍包含离线烘焙源 .bytes 文件 (将被无条件打进 APK): $($offlineBytes -join '; ')。请运行 tools\ci\Move-UnusedResources.ps1 归档。"
         if ($StrictResources) {
             throw $msg
         }
@@ -281,17 +372,17 @@ function Test-ContentAndResources {
     }
 
     $sizeMb = [Math]::Round($assetTotalBytes / 1MB, 2)
-    Write-Host ("   章节可玩关卡 {0} 个已核对； Resources 共 {1} 个文件 ({2} MB），.meta 完整。" -f $playableIds.Count, $assetFileCount, $sizeMb)
+    Write-Host ("   章节可玩关卡 {0} 个已核对；Resources 共 {1} 个文件 ({2} MB)，.meta 完整。" -f $playableIds.Count, $assetFileCount, $sizeMb)
 }
 
 function Invoke-StaticCompile {
-    Write-Step '静态编译（ Unity Roslyn）'
+    Write-Step '静态编译 (Unity Roslyn)'
     $unity = Resolve-UnityEditor
     $editorRoot = Split-Path -Parent $unity
     $dataRoot = Join-Path $editorRoot 'Data'
     $csc = Join-Path $dataRoot 'DotNetSdkRoslyn\csc.dll'
     if (-not (Test-Path -LiteralPath $csc -PathType Leaf)) {
-        Write-Warning "未找到 Roslyn（$csc），跳过静态编译。"
+        Write-Warning "未找到 Roslyn ($csc)，跳过静态编译。"
         return
     }
 
@@ -308,7 +399,7 @@ function Invoke-StaticCompile {
     }
 
     $netstandard = Join-Path $dataRoot 'NetStandard\ref\2.1.0\netstandard.dll'
-    if (-not (Test-Path -LiteralPath $netstandard -PathType Leaf)) { throw "缺少 netstandard 引用：$netstandard" }
+    if (-not (Test-Path -LiteralPath $netstandard -PathType Leaf)) { throw "缺少 netstandard 引用: $netstandard" }
 
     $references = New-Object System.Collections.Generic.List[string]
     $references.Add($netstandard) | Out-Null
@@ -353,7 +444,7 @@ function Invoke-StaticCompile {
         $exitCode = $LASTEXITCODE
         if ($exitCode -ne 0) {
             ($result | Select-Object -Last 40) | ForEach-Object { Write-Host $_ }
-            throw "静态编译失败： ShanhaiTD.$($domain.Name)（退出码 $exitCode）"
+            throw "静态编译失败: ShanhaiTD.$($domain.Name) (退出码 $exitCode)"
         }
 
         Write-Host ("   ShanhaiTD.{0,-17} {1,3} 个源文件" -f $domain.Name, $sources.Count)
@@ -361,7 +452,7 @@ function Invoke-StaticCompile {
 }
 
 function Invoke-ContentValidation {
-    Write-Step 'Unity 跨字段内容校验（ ContentTools.ValidateLevels）'
+    Write-Step 'Unity 跨字段内容校验 (ContentTools.ValidateLevels)'
     $unity = Resolve-UnityEditor
     New-Item -ItemType Directory -Force -Path $ReportDirectory | Out-Null
     $log = Join-Path $ReportDirectory 'validate-levels-latest.log'
@@ -369,25 +460,23 @@ function Invoke-ContentValidation {
         Remove-Item -LiteralPath $log -Force
     }
 
-    # 注意：-executeMethod 执行静态入口方法需要配合 -quit 退出进程；
-    # ContentTools.ValidateLevels 在 batchMode 下发现错误会直接抛异常使退出码非 0。
     $arguments = @(
         '-batchmode', '-quit', '-projectPath', $projectPath,
         '-executeMethod', 'ShanhaiTD.Editor.ContentTools.ValidateLevels',
         '-logFile', $log
     )
-    $process = Start-Process -FilePath $unity -ArgumentList $arguments -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        throw "ContentTools.ValidateLevels 校验失败（退出码 $($process.ExitCode)），日志：$log"
+    $unityExitCode = Invoke-DirectProcess -FilePath $unity -ArgumentList $arguments
+    if ($unityExitCode -ne 0) {
+        throw "ContentTools.ValidateLevels 校验失败 (退出码 $unityExitCode)，日志: $log"
     }
     if (-not (Test-Path -LiteralPath $log -PathType Leaf)) {
-        throw "ContentTools.ValidateLevels 未生成日志文件：$log"
+        throw "ContentTools.ValidateLevels 未生成日志文件: $log"
     }
     $logText = Get-Content -LiteralPath $log -Raw -Encoding UTF8
     if ($logText -notmatch '\[Content\]\s+\d+\s+level\(s\)\s+validated,\s+no problems found\.') {
-        throw "ContentTools.ValidateLevels 日志未出现通过标记，请检查：$log"
+        throw "ContentTools.ValidateLevels 日志未出现通过标记，请检查: $log"
     }
-    Write-Host "   跨字段内容校验通过，日志：$log"
+    Write-Host "   跨字段内容校验通过，日志: $log"
 }
 
 function Invoke-UnityTests {
@@ -404,30 +493,28 @@ function Invoke-UnityTests {
     $results = Join-Path $ReportDirectory "$slug-latest.xml"
     $log = Join-Path $ReportDirectory "$slug-latest.log"
 
-    # 先清理历史 XML，防止 Unity 异常提前退出时误读上一次遗留的通过报告。
     if (Test-Path -LiteralPath $results -PathType Leaf) {
         Remove-Item -LiteralPath $results -Force
     }
 
-    # 严禁在此处传入 -quit: Unity 6 下 -runTests 搭配 -quit 会在测试启动前直接退出并返回 0（假绿）。
-    # Test Runner 跑完用例后会自动结束编辑器进程并返回真实退出码。
+    # 严禁在此处传入 -quit: Unity 6 下 -runTests 搭配 -quit 会在测试启动前直接退出并返回 0 (假绿)。
     $arguments = @(
         '-batchmode', '-projectPath', $projectPath,
         '-runTests', '-testPlatform', $TestPlatform,
         '-testResults', $results, '-logFile', $log
     )
-    $process = Start-Process -FilePath $unity -ArgumentList $arguments -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        throw "$TestPlatform 测试失败（退出码 $($process.ExitCode)），日志：$log"
+    $unityExitCode = Invoke-DirectProcess -FilePath $unity -ArgumentList $arguments
+    if ($unityExitCode -ne 0) {
+        throw "$TestPlatform 测试失败 (退出码 $unityExitCode)，日志: $log"
     }
     if (-not (Test-Path -LiteralPath $results -PathType Leaf)) {
-        throw "$TestPlatform 测试进程返回 0，但未产出结果 XML（可能被提前终止），日志：$log"
+        throw "$TestPlatform 测试进程返回 0，但未产出结果 XML (可能被提前终止)，日志: $log"
     }
 
     [xml]$xml = Get-Content -LiteralPath $results -Raw -Encoding UTF8
     $run = $xml.'test-run'
     if ($null -eq $run) {
-        throw "$TestPlatform 测试报告格式异常（缺少 test-run 节点）：$results"
+        throw "$TestPlatform 测试报告格式异常 (缺少 test-run 节点): $results"
     }
 
     $total = [int]$run.total
@@ -437,13 +524,13 @@ function Invoke-UnityTests {
     $inconclusive = [int]$run.inconclusive
 
     if ($total -le 0) {
-        throw "$TestPlatform 测试未执行任何用例（ total=$total），拒绝判定为通过：$results"
+        throw "$TestPlatform 测试未执行任何用例 (total=$total)，拒绝判定为通过: $results"
     }
     if ($failed -gt 0) {
-        throw "$TestPlatform 存在失败用例 (failed=$failed / total=$total），报告：$results"
+        throw "$TestPlatform 存在失败用例 (failed=$failed / total=$total)，报告: $results"
     }
 
-    Write-Host ("   {0} 通过: {1}/{2}（跳过 {3}，未决 {4}） | 报告: {5}" -f $TestPlatform, $passed, $total, $skipped, $inconclusive, $results)
+    Write-Host ("   {0} 通过: {1}/{2} (跳过 {3}，未决 {4}) | 报告: {5}" -f $TestPlatform, $passed, $total, $skipped, $inconclusive, $results)
 }
 
 function Invoke-AndroidBuild {
@@ -456,22 +543,23 @@ function Invoke-AndroidBuild {
         '-executeMethod', 'ShanhaiTD.Editor.ProjectBootstrap.BuildAndroidDevelopment',
         '-logFile', $log
     )
-    $process = Start-Process -FilePath $unity -ArgumentList $arguments -Wait -PassThru
-    if ($process.ExitCode -ne 0) { throw "Android 构建失败（退出码 $($process.ExitCode)），日志：$log" }
-    Write-Host "   日志：$log"
+    $unityExitCode = Invoke-DirectProcess -FilePath $unity -ArgumentList $arguments
+    if ($unityExitCode -ne 0) { throw "Android 构建失败 (退出码 $unityExitCode)，日志: $log" }
+    Write-Host "   日志: $log"
 }
 
 function Resolve-AndroidCapableUnity {
     $unity = Resolve-UnityEditor
     $playerRoot = Join-Path (Split-Path -Parent $unity) 'Data\PlaybackEngines\AndroidPlayer'
     if (-not (Test-Path -LiteralPath $playerRoot -PathType Container)) {
-        throw "该 Unity 未安装 Android 播放器模块：$playerRoot"
+        throw "该 Unity 未安装 Android 播放器模块: $playerRoot"
     }
     return $unity
 }
 
 Test-Manifest
 Test-VersionIdentity
+Test-ProcessWaitIsolation
 Test-ContentAndResources
 Invoke-StaticCompile
 

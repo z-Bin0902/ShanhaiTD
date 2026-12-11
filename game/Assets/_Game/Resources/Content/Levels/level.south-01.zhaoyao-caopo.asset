@@ -15,108 +15,141 @@ MonoBehaviour:
   levelId: level.south-01.zhaoyao-caopo
   displayName: "\u62DB\u6447\u8349\u5761"
   storyLine: "\u6751\u6C11\u5FAA\u8349\u5761\u77ED\u5F84\u64A4\u5F80\u8FF7\u6996\u6797\uFF0C\u5B98\u56FE\u5374\u5C06\u6B64\u8DEF\u62B9\u53BB\u3002\u5C91\u9752\u7559\u4E0B\u4E00\u884C\u6821\u8BB0\uFF1A\u8DEF\u4ECD\u6709\u4EBA\u884C\uFF0C\u4E0D\u80FD\u53EA\u4FE1\u5377\u4E0A\u58A8\u7EBF\u3002"
-  tacticalHint: "\u4E0B\u8DEF\u77ED\u3001\u4E0A\u8DEF\u66F2\u6298\uFF1B\u7B2C\u4E03\u6CE2\u91CD\u7532\u6362\u81F3\u4E0B\u8DEF\uFF0C\u7559\u610F\u6CE2\u524D\u654C\u60C5\u3002"
+  tacticalHint: "\u4E0B\u8DEF\u77ED\u3001\u4E0A\u8DEF\u66F2\u6298\uFF1B\u53EF\u5524\u9192\u5317\u5CAD\u9547\u5C71\u7891\u4E0E\u6C47\u6D41\u8FF7\u6996\u91D1\u6811\uFF0C\u70B9\u9009\u5F02\u517D\u53EF\u67E5\u5C5E\u6027\u3002"
   backgroundResource: Art/Battle/bg_zhaoyao_caopo_p16
-  startingGold: 320
+  startingGold: 300
   startingLives: 20
   paths:
   - id: path.south-01.zhaoyao-caopo.ridge
-    displayName: "\u4E0A\u8DEF\xB7\u77F3\u810A\u957F\u5F84"
+    displayName: "\u4E0A\u8DEF\u00B7\u77F3\u810A\u957F\u5F84"
     points:
-    - x: 0.0
-      y: 0.352
-    - x: 0.095
-      y: 0.368
-    - x: 0.185
-      y: 0.364
-    - x: 0.232
-      y: 0.305
-    - x: 0.268
-      y: 0.232
-    - x: 0.33
-      y: 0.215
-    - x: 0.39
-      y: 0.242
-    - x: 0.448
-      y: 0.278
-    - x: 0.535
-      y: 0.296
-    - x: 0.592
+    - x: 0
+      y: 0.118
+    - x: 0.072
+      y: 0.145
+    - x: 0.105
+      y: 0.218
+    - x: 0.175
+      y: 0.282
+    - x: 0.245
+      y: 0.335
+    - x: 0.325
+      y: 0.375
+    - x: 0.368
+      y: 0.456
+    - x: 0.436
+      y: 0.486
+    - x: 0.504
+      y: 0.434
+    - x: 0.492
       y: 0.342
-    - x: 0.582
-      y: 0.402
-    - x: 0.534
-      y: 0.46
-    - x: 0.56
-      y: 0.518
-    - x: 0.635
-      y: 0.556
+    - x: 0.418
+      y: 0.262
+    - x: 0.418
+      y: 0.185
+    - x: 0.488
+      y: 0.138
+    - x: 0.565
+      y: 0.165
+    - x: 0.595
+      y: 0.248
+    - x: 0.652
+      y: 0.305
     - x: 0.688
-      y: 0.585
-    - x: 0.735
-      y: 0.62
-    - x: 0.81
-      y: 0.598
-    - x: 0.875
-      y: 0.548
-    - x: 0.912
+      y: 0.365
+    - x: 0.674
+      y: 0.448
+    - x: 0.662
+      y: 0.532
+    - x: 0.7
+      y: 0.6
+    - x: 0.778
+      y: 0.618
+    - x: 0.852
+      y: 0.57
+    - x: 0.905
       y: 0.502
   - id: path.south-01.zhaoyao-caopo.trail
-    displayName: "\u4E0B\u8DEF\xB7\u8349\u5761\u77ED\u5F84"
+    displayName: "\u4E0B\u8DEF\u00B7\u8349\u5761\u77ED\u5F84"
     points:
-    - x: 0.0
+    - x: 0
+      y: 0.875
+    - x: 0.092
+      y: 0.852
+    - x: 0.168
+      y: 0.785
+    - x: 0.246
+      y: 0.764
+    - x: 0.328
+      y: 0.766
+    - x: 0.406
       y: 0.792
-    - x: 0.105
-      y: 0.788
-    - x: 0.198
-      y: 0.768
-    - x: 0.295
-      y: 0.738
-    - x: 0.388
-      y: 0.752
-    - x: 0.478
-      y: 0.798
-    - x: 0.575
-      y: 0.822
-    - x: 0.665
-      y: 0.796
-    - x: 0.718
-      y: 0.72
-    - x: 0.735
-      y: 0.62
-    - x: 0.81
-      y: 0.598
-    - x: 0.875
-      y: 0.548
-    - x: 0.912
+    - x: 0.485
+      y: 0.818
+    - x: 0.585
+      y: 0.818
+    - x: 0.672
+      y: 0.772
+    - x: 0.712
+      y: 0.69
+    - x: 0.7
+      y: 0.6
+    - x: 0.778
+      y: 0.618
+    - x: 0.852
+      y: 0.57
+    - x: 0.905
       y: 0.502
   buildSites:
-  - x: 0.1538
-    y: 0.289
-  - x: 0.3194
-    y: 0.149
-  - x: 0.5066
-    y: 0.1789
-  - x: 0.6474
-    y: 0.275
-  - x: 0.4223
-    y: 0.352
-  - x: 0.6235
-    y: 0.4641
-  - x: 0.4543
-    y: 0.5487
-  - x: 0.1616
-    y: 0.6925
-  - x: 0.2534
-    y: 0.8525
-  - x: 0.45
-    y: 0.9086
-  - x: 0.5841
-    y: 0.7462
-  - x: 0.7981
-    y: 0.7382
+  - x: 0.222
+    y: 0.402
+  - x: 0.33
+    y: 0.304
+  - x: 0.432
+    y: 0.412
+  - x: 0.53
+    y: 0.304
+  - x: 0.615
+    y: 0.438
+  - x: 0.271
+    y: 0.556
+  - x: 0.576
+    y: 0.59
+  - x: 0.328
+    y: 0.696
+  - x: 0.486
+    y: 0.706
+  landmarks:
+  - id: landmark.zhaoyao.migu
+    kind: 2
+    displayName: "\u8FF7\u6996\u795E\u6811"
+    actionLabel: "\u6447\u6811\u843D\u91D1"
+    summary: "\u514D\u8D39\u89E6\u53D1\uFF0822\u79D2\u51B7\u5374\uFF09\uFF1A\u91D1\u53F6\u7075\u98CE\u5E2D\u5377\u6C47\u6D41\u53E3\u7F13\u901F45%\u3001\u9020\u621034\u7075\u4F24\u5E76\u83B712\u7075\u6750"
+    position:
+      x: 0.762
+      y: 0.435
+    goldCost: 0
+    cooldownTicks: 660
+    isOneTimePermanent: 0
+    effectRadius: 0.25
+    effectPower: 34
+    bonusGold: 12
+  - id: landmark.zhaoyao.stele
+    kind: 3
+    displayName: "\u62DB\u6447\u9547\u5C71\u7891"
+    actionLabel: "\u542F\u7891\u788E\u7532 \u00B7 60"
+    summary: "\u801760\u7075\u6750\u5524\u9192\u53E4\u7891\uFF1A\u6BCF10\u79D2\u5411\u77F3\u810A\u654C\u519B\u9707\u843D\u7834\u7532\u7075\u6CE2\uFF08\u788E\u75323.5\u79D2\u5E76\u9020\u621040\u7075\u4F24\uFF09"
+    position:
+      x: 0.638
+      y: 0.162
+    goldCost: 60
+    cooldownTicks: 300
+    isOneTimePermanent: 1
+    effectRadius: 0.24
+    effectPower: 40
+    bonusGold: 0
   waves:
-  - displayName: "\u4E00\xB7\u8349\u95F4\u8DB3\u8FF9"
+  - displayName: "\u4E00\u00B7\u8349\u95F4\u8DB3\u8FF9"
     fixedSupply: 24
     spawns:
     - kind: 3
@@ -143,7 +176,7 @@ MonoBehaviour:
     - kind: 3
       delayTicks: 26
       pathIndex: 1
-  - displayName: "\u4E8C\xB7\u77F3\u810A\u58A8\u5F71"
+  - displayName: "\u4E8C\u00B7\u77F3\u810A\u58A8\u5F71"
     fixedSupply: 28
     spawns:
     - kind: 0
@@ -176,7 +209,7 @@ MonoBehaviour:
     - kind: 0
       delayTicks: 16
       pathIndex: 0
-  - displayName: "\u4E09\xB7\u77ED\u5F84\u6025\u884C"
+  - displayName: "\u4E09\u00B7\u77ED\u5F84\u6025\u884C"
     fixedSupply: 32
     spawns:
     - kind: 1
@@ -209,20 +242,23 @@ MonoBehaviour:
     - kind: 1
       delayTicks: 20
       pathIndex: 1
-  - displayName: "\u56DB\xB7\u7532\u8FC7\u77F3\u810A"
+  - displayName: "\u56DB\u00B7\u7532\u8FC7\u77F3\u810A"
     fixedSupply: 34
     spawns:
     - kind: 2
       delayTicks: 0
       pathIndex: 0
     - kind: 0
-      delayTicks: 18
-      pathIndex: 0
-    - kind: 0
       delayTicks: 16
       pathIndex: 0
     - kind: 2
-      delayTicks: 30
+      delayTicks: 22
+      pathIndex: 0
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 24
       pathIndex: 0
     - kind: 3
       delayTicks: 18
@@ -231,7 +267,7 @@ MonoBehaviour:
       delayTicks: 18
       pathIndex: 1
     - kind: 2
-      delayTicks: 30
+      delayTicks: 24
       pathIndex: 0
     - kind: 0
       delayTicks: 16
@@ -239,50 +275,41 @@ MonoBehaviour:
     - kind: 3
       delayTicks: 18
       pathIndex: 1
-    - kind: 0
-      delayTicks: 16
-      pathIndex: 0
-  - displayName: "\u4E94\xB7\u9E26\u8D8A\u8349\u5761"
-    fixedSupply: 36
+  - displayName: "\u4E94\u00B7\u9E26\u8D8A\u8349\u5761"
+    fixedSupply: 38
     spawns:
     - kind: 4
       delayTicks: 0
       pathIndex: 1
     - kind: 4
-      delayTicks: 18
+      delayTicks: 22
       pathIndex: 1
     - kind: 0
-      delayTicks: 14
+      delayTicks: 16
       pathIndex: 0
     - kind: 4
-      delayTicks: 18
+      delayTicks: 20
       pathIndex: 0
     - kind: 1
-      delayTicks: 16
-      pathIndex: 1
-    - kind: 4
       delayTicks: 18
       pathIndex: 1
     - kind: 4
-      delayTicks: 18
+      delayTicks: 22
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 20
       pathIndex: 0
     - kind: 3
-      delayTicks: 16
-      pathIndex: 1
-    - kind: 4
       delayTicks: 18
       pathIndex: 1
     - kind: 4
-      delayTicks: 18
+      delayTicks: 22
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 20
       pathIndex: 0
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 1
-    - kind: 4
-      delayTicks: 18
-      pathIndex: 1
-  - displayName: "\u516D\xB7\u4E0A\u91CD\u4E0B\u75BE"
-    fixedSupply: 40
+  - displayName: "\u516D\u00B7\u4E0A\u91CD\u4E0B\u75BE"
+    fixedSupply: 42
     spawns:
     - kind: 2
       delayTicks: 0
@@ -291,248 +318,218 @@ MonoBehaviour:
       delayTicks: 16
       pathIndex: 1
     - kind: 3
-      delayTicks: 14
-      pathIndex: 1
-    - kind: 0
-      delayTicks: 14
-      pathIndex: 0
-    - kind: 2
-      delayTicks: 26
-      pathIndex: 0
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 1
-    - kind: 1
       delayTicks: 16
       pathIndex: 1
     - kind: 0
       delayTicks: 14
       pathIndex: 0
     - kind: 2
-      delayTicks: 26
-      pathIndex: 0
-    - kind: 3
-      delayTicks: 14
-      pathIndex: 1
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 1
-    - kind: 0
-      delayTicks: 14
+      delayTicks: 28
       pathIndex: 0
     - kind: 1
-      delayTicks: 16
+      delayTicks: 18
       pathIndex: 1
     - kind: 3
-      delayTicks: 14
-      pathIndex: 1
-  - displayName: "\u4E03\xB7\u58A8\u6F6E\u6362\u5F84"
-    fixedSupply: 44
-    spawns:
-    - kind: 2
-      delayTicks: 0
-      pathIndex: 1
-    - kind: 1
       delayTicks: 16
-      pathIndex: 0
+      pathIndex: 1
     - kind: 0
       delayTicks: 14
-      pathIndex: 1
-    - kind: 4
-      delayTicks: 18
       pathIndex: 0
     - kind: 2
-      delayTicks: 26
-      pathIndex: 1
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 0
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 14
-      pathIndex: 1
-    - kind: 2
-      delayTicks: 26
-      pathIndex: 1
-    - kind: 4
-      delayTicks: 18
-      pathIndex: 0
-    - kind: 1
-      delayTicks: 16
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 14
-      pathIndex: 1
-    - kind: 4
-      delayTicks: 18
+      delayTicks: 28
       pathIndex: 0
     - kind: 3
-      delayTicks: 14
+      delayTicks: 16
       pathIndex: 1
-  - displayName: "\u516B\xB7\u5BC6\u5F71\u5408\u6D41"
+    - kind: 1
+      delayTicks: 18
+      pathIndex: 1
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 0
+  - displayName: "\u4E03\u00B7\u58A8\u6F6E\u6362\u5F84"
     fixedSupply: 46
     spawns:
     - kind: 2
       delayTicks: 0
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
-    - kind: 3
-      delayTicks: 12
-      pathIndex: 0
-    - kind: 2
-      delayTicks: 24
-      pathIndex: 1
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
-    - kind: 3
-      delayTicks: 12
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
       pathIndex: 1
     - kind: 2
-      delayTicks: 24
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
+      delayTicks: 10
       pathIndex: 1
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 0
-    - kind: 3
-      delayTicks: 12
+    - kind: 2
+      delayTicks: 10
       pathIndex: 1
     - kind: 1
       delayTicks: 14
       pathIndex: 0
-    - kind: 0
+    - kind: 2
       delayTicks: 12
       pathIndex: 1
-  - displayName: "\u4E5D\xB7\u98CE\u6025\u7FBD\u4E71"
-    fixedSupply: 50
+    - kind: 4
+      delayTicks: 20
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 1
+      delayTicks: 16
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 2
+      delayTicks: 16
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 20
+      pathIndex: 0
+    - kind: 3
+      delayTicks: 16
+      pathIndex: 1
+  - displayName: "\u516B\u00B7\u5BC6\u5F71\u5408\u6D41"
+    fixedSupply: 48
+    spawns:
+    - kind: 2
+      delayTicks: 0
+      pathIndex: 1
+    - kind: 2
+      delayTicks: 12
+      pathIndex: 1
+    - kind: 0
+      delayTicks: 12
+      pathIndex: 0
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 3
+      delayTicks: 12
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 16
+      pathIndex: 1
+    - kind: 0
+      delayTicks: 12
+      pathIndex: 0
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 2
+      delayTicks: 20
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 16
+      pathIndex: 1
+    - kind: 0
+      delayTicks: 12
+      pathIndex: 0
+    - kind: 3
+      delayTicks: 14
+      pathIndex: 1
+    - kind: 1
+      delayTicks: 16
+      pathIndex: 0
+    - kind: 0
+      delayTicks: 14
+      pathIndex: 1
+  - displayName: "\u4E5D\u00B7\u98CE\u6025\u7FBD\u4E71"
+    fixedSupply: 52
     spawns:
     - kind: 4
       delayTicks: 0
       pathIndex: 1
     - kind: 1
-      delayTicks: 14
+      delayTicks: 18
       pathIndex: 0
     - kind: 4
-      delayTicks: 14
+      delayTicks: 20
       pathIndex: 0
-    - kind: 1
-      delayTicks: 14
+    - kind: 3
+      delayTicks: 16
       pathIndex: 1
     - kind: 4
-      delayTicks: 14
+      delayTicks: 20
       pathIndex: 1
     - kind: 2
       delayTicks: 24
       pathIndex: 0
     - kind: 4
-      delayTicks: 14
+      delayTicks: 20
       pathIndex: 0
     - kind: 1
-      delayTicks: 14
+      delayTicks: 18
       pathIndex: 1
     - kind: 4
-      delayTicks: 14
+      delayTicks: 20
       pathIndex: 1
-    - kind: 1
-      delayTicks: 14
-      pathIndex: 0
     - kind: 2
-      delayTicks: 24
+      delayTicks: 16
       pathIndex: 1
-    - kind: 4
-      delayTicks: 14
-      pathIndex: 0
-    - kind: 1
+    - kind: 2
       delayTicks: 14
       pathIndex: 1
     - kind: 4
-      delayTicks: 14
-      pathIndex: 1
-    - kind: 1
-      delayTicks: 14
+      delayTicks: 20
       pathIndex: 0
     - kind: 4
-      delayTicks: 14
+      delayTicks: 20
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 20
       pathIndex: 0
-  - displayName: "\u5341\xB7\u7559\u8DEF\u4E8E\u5377"
+  - displayName: "\u5341\u00B7\u7559\u8DEF\u4E8E\u5377"
     fixedSupply: 54
     spawns:
     - kind: 2
       delayTicks: 0
-      pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
-    - kind: 4
-      delayTicks: 14
-      pathIndex: 0
-    - kind: 1
-      delayTicks: 14
       pathIndex: 1
     - kind: 2
-      delayTicks: 22
+      delayTicks: 8
       pathIndex: 1
-    - kind: 0
-      delayTicks: 12
+    - kind: 2
+      delayTicks: 8
+      pathIndex: 1
+    - kind: 2
+      delayTicks: 10
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 18
       pathIndex: 0
     - kind: 3
       delayTicks: 12
       pathIndex: 1
-    - kind: 4
-      delayTicks: 14
+    - kind: 2
+      delayTicks: 12
       pathIndex: 1
-    - kind: 1
+    - kind: 2
+      delayTicks: 12
+      pathIndex: 1
+    - kind: 0
       delayTicks: 14
       pathIndex: 0
     - kind: 2
-      delayTicks: 22
+      delayTicks: 18
       pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
     - kind: 4
-      delayTicks: 14
-      pathIndex: 0
-    - kind: 3
-      delayTicks: 12
-      pathIndex: 0
+      delayTicks: 18
+      pathIndex: 1
     - kind: 1
-      delayTicks: 14
+      delayTicks: 16
+      pathIndex: 0
+    - kind: 2
+      delayTicks: 12
       pathIndex: 1
     - kind: 2
-      delayTicks: 22
-      pathIndex: 1
-    - kind: 0
       delayTicks: 12
+      pathIndex: 1
+    - kind: 4
+      delayTicks: 18
       pathIndex: 0
     - kind: 4
-      delayTicks: 14
+      delayTicks: 18
       pathIndex: 1
     - kind: 1
-      delayTicks: 14
+      delayTicks: 16
       pathIndex: 0
-    - kind: 0
-      delayTicks: 12
-      pathIndex: 1
-    - kind: 1
-      delayTicks: 14
-      pathIndex: 1

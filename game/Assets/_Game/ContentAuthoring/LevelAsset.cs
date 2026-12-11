@@ -45,6 +45,23 @@ namespace ShanhaiTD.Content.Authoring
             public SpawnData[] spawns;
         }
 
+        [Serializable]
+        public struct LandmarkData
+        {
+            public string id;
+            public BattlefieldLandmarkKind kind;
+            public string displayName;
+            public string actionLabel;
+            public string summary;
+            public PointData position;
+            public int goldCost;
+            public int cooldownTicks;
+            public bool isOneTimePermanent;
+            public float effectRadius;
+            public int effectPower;
+            public int bonusGold;
+        }
+
         [Header("Identity")]
         [SerializeField] private string levelId = "level.south-01.example";
         [SerializeField] private string displayName = "示例关";
@@ -61,6 +78,7 @@ namespace ShanhaiTD.Content.Authoring
         [Header("Layout")]
         [SerializeField] private PathData[] paths = Array.Empty<PathData>();
         [SerializeField] private PointData[] buildSites = Array.Empty<PointData>();
+        [SerializeField] private LandmarkData[] landmarks = Array.Empty<LandmarkData>();
 
         [Header("Waves")]
         [SerializeField] private WaveData[] waves = Array.Empty<WaveData>();
@@ -100,6 +118,34 @@ namespace ShanhaiTD.Content.Authoring
                 runtimeWaves[index] = new WaveDefinition(wave.displayName, spawns, wave.fixedSupply);
             }
 
+            IReadOnlyList<BattlefieldLandmarkDefinition> resolvedLandmarks;
+            if (landmarks != null && landmarks.Length > 0)
+            {
+                var arr = new BattlefieldLandmarkDefinition[landmarks.Length];
+                for (var i = 0; i < landmarks.Length; i++)
+                {
+                    var lm = landmarks[i];
+                    arr[i] = new BattlefieldLandmarkDefinition(
+                        new ContentId(lm.id),
+                        lm.kind,
+                        lm.displayName,
+                        lm.actionLabel,
+                        lm.summary,
+                        new NormalizedPoint(lm.position.x, lm.position.y),
+                        lm.goldCost,
+                        lm.cooldownTicks,
+                        lm.isOneTimePermanent,
+                        lm.effectRadius,
+                        lm.effectPower,
+                        lm.bonusGold);
+                }
+                resolvedLandmarks = arr;
+            }
+            else
+            {
+                resolvedLandmarks = ResolveDefaultLandmarks(levelId);
+            }
+
             return new PrototypeLevelDefinition(
                 new ContentId(levelId),
                 displayName,
@@ -110,7 +156,8 @@ namespace ShanhaiTD.Content.Authoring
                 runtimeSites,
                 runtimeWaves,
                 backgroundResource: string.IsNullOrEmpty(backgroundResource) ? null : backgroundResource,
-                tacticalHint: tacticalHint);
+                tacticalHint: tacticalHint,
+                landmarks: resolvedLandmarks);
         }
 
         /// <summary>Replaces this asset's data with a runtime definition (used by the bake menu).</summary>
@@ -148,6 +195,27 @@ namespace ShanhaiTD.Content.Authoring
                 buildSites[index] = new PointData { x = level.BuildSites[index].X, y = level.BuildSites[index].Y };
             }
 
+            landmarks = new LandmarkData[level.Landmarks.Count];
+            for (var index = 0; index < landmarks.Length; index++)
+            {
+                var lm = level.Landmarks[index];
+                landmarks[index] = new LandmarkData
+                {
+                    id = lm.Id.Value,
+                    kind = lm.Kind,
+                    displayName = lm.DisplayName,
+                    actionLabel = lm.ActionLabel,
+                    summary = lm.Summary,
+                    position = new PointData { x = lm.Position.X, y = lm.Position.Y },
+                    goldCost = lm.GoldCost,
+                    cooldownTicks = lm.CooldownTicks,
+                    isOneTimePermanent = lm.IsOneTimePermanent,
+                    effectRadius = lm.EffectRadius,
+                    effectPower = lm.EffectPower,
+                    bonusGold = lm.BonusGold
+                };
+            }
+
             waves = new WaveData[level.Waves.Count];
             for (var index = 0; index < waves.Length; index++)
             {
@@ -182,6 +250,15 @@ namespace ShanhaiTD.Content.Authoring
             }
 
             return points;
+        }
+
+        private static IReadOnlyList<BattlefieldLandmarkDefinition> ResolveDefaultLandmarks(string id)
+        {
+            if (PrototypeContent.TryCreateLevel(new ContentId(id), out var authored))
+            {
+                return authored.Landmarks;
+            }
+            return Array.Empty<BattlefieldLandmarkDefinition>();
         }
     }
 }

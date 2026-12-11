@@ -23,10 +23,10 @@ namespace ShanhaiTD.Editor
     public static class ProjectBootstrap
     {
         public const string CompanyName = "Shanhai Tower Defense";
-        public const string ProductName = "Shanhai TD";
+        public const string ProductName = "山海·正名";
         public const string BundleIdentifier = "com.shanhaitd.prototype";
-        public const string BundleVersion = "0.0.11-p17";
-        public const int BundleVersionCode = 17;
+        public const string BundleVersion = "1.0.0";
+        public const int BundleVersionCode = 100;
         public const string BootScenePath = "Assets/_Game/Scenes/Boot.unity";
 
         // This is the single source of truth for both Editor Build Settings and
@@ -37,8 +37,9 @@ namespace ShanhaiTD.Editor
         };
 
         private const string ProjectSettingsAssetPath = "ProjectSettings/ProjectSettings.asset";
-        private const string BuildFileName = "ShanhaiTD-p17-0.0.11.apk";
-        private const string EmulatorBuildFileName = "ShanhaiTD-p17-Emulator-ARM64-0.0.11.apk";
+        private const string AppIconAssetPath = "Assets/_Game/Content/Art/app_icon_shanhai.png";
+        private const string BuildFileName = "ShanhaiTD-v1.0.0.apk";
+        private const string EmulatorBuildFileName = "ShanhaiTD-v1.0.0-Emulator-ARM64.apk";
         private const string AndroidPlayerRoot =
             @"C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor\Data\PlaybackEngines\AndroidPlayer";
         private const string AndroidSdkLongRoot = AndroidPlayerRoot + @"\SDK";
@@ -176,6 +177,7 @@ namespace ShanhaiTD.Editor
 
             SetPlayerSettingsBoolean("gcIncremental", true);
             SetInputSystemOnly();
+            ConfigureDefaultAppIcon();
 
             AssetDatabase.SaveAssets();
             Debug.Log(
@@ -855,6 +857,32 @@ namespace ShanhaiTD.Editor
             }
 
             SetSerializedPlayerSetting("activeInputHandler", property => property.intValue = 1);
+        }
+
+        private static void ConfigureDefaultAppIcon()
+        {
+            var iconTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconAssetPath);
+            if (iconTexture == null)
+            {
+                return;
+            }
+
+            SetSerializedPlayerSetting("m_BuildTargetIcons", iconsProp =>
+            {
+                iconsProp.arraySize = 1;
+                var entry = iconsProp.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("m_BuildTarget").stringValue = string.Empty;
+                var subIcons = entry.FindPropertyRelative("m_Icons");
+                subIcons.arraySize = 1;
+                var iconSlot = subIcons.GetArrayElementAtIndex(0);
+                var textures = iconSlot.FindPropertyRelative("m_Textures");
+                textures.arraySize = 1;
+                textures.GetArrayElementAtIndex(0).objectReferenceValue = iconTexture;
+                iconSlot.FindPropertyRelative("m_Width").intValue = 0;
+                iconSlot.FindPropertyRelative("m_Height").intValue = 0;
+                iconSlot.FindPropertyRelative("m_Kind").intValue = 0;
+                iconSlot.FindPropertyRelative("m_SubKind").stringValue = string.Empty;
+            });
         }
 
         private static void SetPlayerSettingsBoolean(string propertyName, bool value)

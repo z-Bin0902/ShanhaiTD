@@ -18,9 +18,9 @@ $artifactDirectory = Join-Path $workspaceRoot 'artifacts\android'
 
 # 版本身份必须与 game/Assets/_Game/Editor/ProjectBootstrap.cs 的
 # BundleVersion / BundleVersionCode / BuildFileName 保持一致。
-$versionName = '0.0.11-p17'
-$versionCode = '17'
-$apkFileName = 'ShanhaiTD-p17-0.0.11.apk'
+$versionName = '1.0.0'
+$versionCode = '100'
+$apkFileName = 'ShanhaiTD-v1.0.0.apk'
 $apkPath = Join-Path $artifactDirectory $apkFileName
 $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $buildLogPath = Join-Path $artifactDirectory 'build-latest.log'
@@ -35,13 +35,79 @@ $apksignerPath = Join-Path $androidPlayerRoot 'SDK\build-tools\36.0.0\apksigner.
 $executeMethod = 'ShanhaiTD.Editor.ProjectBootstrap.BuildAndroidDevelopment'
 $savedJavaHome = [System.Environment]::GetEnvironmentVariable('JAVA_HOME', 'Process')
 
+function Format-NativeArgument {
+    param([AllowEmptyString()][string] $Value)
+    if ([string]::IsNullOrEmpty($Value)) {
+        return '""'
+    }
+    if ($Value -notmatch '[\s"]') {
+        return $Value
+    }
+    $escaped = $Value -replace '(\\*)"', '$1$1\"'
+    $escaped = $escaped -replace '(\\+)$', '$1$1'
+    return '"' + $escaped + '"'
+}
+
+function Invoke-UnityProcess {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $FilePath,
+
+        [Parameter(Mandatory = $true)]
+        [string[]] $ArgumentList
+    )
+
+    # 切勿使用 Start-Process -Wait: Windows PowerShell 5.1 的 -Wait 会创建 Win32 Job Object 并等待
+    # 全部后代子进程结束；Unity 6 构建 Android 时拉起的 Gradle 守护进程 (java.exe), Roslyn 编译服务
+    # (VBCSCompiler.exe) 或 ADB 守护进程常驻后台，会导致 Unity.exe 已退出 (ExitCode = 0) 后脚本仍挂起。
+    # 直接通过 System.Diagnostics.Process 启动且不重定向标准流，仅等待该 Unity.exe 进程句柄本身结束。
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $FilePath
+    $psi.Arguments = (@($ArgumentList | ForEach-Object { Format-NativeArgument ([string]$_) }) -join ' ')
+    $psi.WorkingDirectory = $workspaceRoot
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    $psi.RedirectStandardInput = $false
+    $psi.RedirectStandardOutput = $false
+    $psi.RedirectStandardError = $false
+
+    $process = [System.Diagnostics.Process]::Start($psi)
+    if ($null -eq $process) {
+        throw "无法启动 Unity 进程: $FilePath"
+    }
+
+    try {
+        Write-Host ("   已启动 Unity (PID={0})，等待该编辑器进程完成..." -f $process.Id)
+        $process.WaitForExit()
+        $process.Refresh()
+        return [int]$process.ExitCode
+    } finally {
+        $process.Dispose()
+    }
+}
+
 function Invoke-UnityStep {
     param([string] $Method, [string] $LogPath)
+    $logDir = Split-Path -Parent $LogPath
+    if ($logDir -and -not (Test-Path -LiteralPath $logDir -PathType Container)) {
+        New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+    }
     $unityArguments = @('-quit', '-projectPath', $projectPath, '-buildTarget', 'Android',
         '-executeMethod', $Method, '-logFile', $LogPath)
     if ($BatchMode) { $unityArguments = @('-batchmode') + $unityArguments }
-    $process = Start-Process -FilePath $unityPath -WindowStyle Hidden -ArgumentList $unityArguments -Wait -PassThru
-    if ($process.ExitCode -ne 0) { throw "Unity 退出码 $($process.ExitCode)，详见 $LogPath" }
+    $unityExitCode = Invoke-UnityProcess -FilePath $unityPath -ArgumentList $unityArguments
+    if ($unityExitCode -ne 0) {
+        $hint = ''
+        if (Test-Path -LiteralPath $LogPath -PathType Leaf) {
+            $errLines = @(Select-String -LiteralPath $LogPath -Pattern 'error CS|Exception:|Aborting batchmode|BuildFailedException' |
+                Select-Object -Last 8 | ForEach-Object { $_.Line.Trim() })
+            if ($errLines.Count -gt 0) {
+                $hint = [System.Environment]::NewLine + ($errLines -join [System.Environment]::NewLine)
+            }
+        }
+        throw "Unity 退出码 $unityExitCode，详见 $LogPath$hint"
+    }
 }
 
 function Assert-PlainFile {
@@ -54,14 +120,14 @@ function Assert-PlainFile {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "$Description 不存在：$Path"
+        throw "$Description 不存在: $Path"
     }
     $item = Get-Item -LiteralPath $Path -Force
     if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-        throw "$Description 不能是链接或重解析点：$Path"
+        throw "$Description 不能是链接或重解析点: $Path"
     }
     if ([long]$item.Length -le 0) {
-        throw "$Description 是空文件：$Path"
+        throw "$Description 是空文件: $Path"
     }
 }
 
@@ -90,7 +156,7 @@ function Invoke-CheckedNative {
         if ($detail.Length -gt 1600) {
             $detail = $detail.Substring(0, 1600) + '...'
         }
-        throw "$FailureMessage（退出码 $nativeExitCode）$([System.Environment]::NewLine)$detail"
+        throw "$FailureMessage (退出码 $nativeExitCode)$([System.Environment]::NewLine)$detail"
     }
     return [string[]]$output
 }
@@ -135,7 +201,7 @@ try {
     if (-not $currentScriptPath.Equals(
             [System.IO.Path]::GetFullPath($expectedScriptPath),
             [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "脚本位置异常。请从固定位置运行：$expectedScriptPath"
+        throw "脚本位置异常。请从固定位置运行: $expectedScriptPath"
     }
 
     Assert-PlainFile -Path $commonScriptPath -Description '构建清单公共脚本'
@@ -154,7 +220,7 @@ try {
     if (-not $Incremental) {
         $gradleProject = Join-Path $projectPath 'Library\Bee\Android\Prj\IL2CPP\Gradle'
         if (Test-Path -LiteralPath $gradleProject) {
-            Write-Host '[0/5] 清理 Gradle 中间工程（避免重复打包 data.unity3d）...' -ForegroundColor Cyan
+            Write-Host '[0/5] 清理 Gradle 中间工程 (避免重复打包 data.unity3d)...' -ForegroundColor Cyan
             Remove-Item -LiteralPath $gradleProject -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
@@ -206,7 +272,7 @@ try {
     if ($packageMatch.Groups['package'].Value -ne 'com.shanhaitd.prototype' -or
         $packageMatch.Groups['name'].Value -ne $versionName -or
         $packageMatch.Groups['code'].Value -ne $versionCode) {
-        throw "新 APK 身份不正确：$($packageMatch.Value)（期望 $versionName / $versionCode）"
+        throw "新 APK 身份不正确: $($packageMatch.Value) (期望 $versionName / $versionCode)"
     }
 
     Write-Host '[4/5] 计算 APK 与当前源码指纹...' -ForegroundColor Cyan
@@ -231,10 +297,10 @@ try {
     Write-AtomicJsonFile -Path $manifestPath -Value $manifest
 
     Write-Host ''
-    Write-Host '完成：新 APK、签名、版本和源码身份均已写入最新构建清单。' -ForegroundColor Green
-    Write-Host "APK：$apkPath"
-    Write-Host "清单：$manifestPath"
-    Write-Host "SHA-256：$apkSha256"
+    Write-Host '完成: 新 APK、签名、版本和源码身份均已写入最新构建清单。' -ForegroundColor Green
+    Write-Host "APK: $apkPath"
+    Write-Host "清单: $manifestPath"
+    Write-Host "SHA-256: $apkSha256"
 } catch {
     $exitCode = 1
     $failure = $_.Exception.Message
@@ -246,11 +312,11 @@ try {
                 -Failure $failure
             Write-AtomicJsonFile -Path $manifestPath -Value $failedManifest
         } catch {
-            Write-Warning "构建失败清单也未能写入：$($_.Exception.Message)"
+            Write-Warning "构建失败清单也未能写入: $($_.Exception.Message)"
         }
     }
     Write-Host ''
-    Write-Host "构建已停止：$failure" -ForegroundColor Red
+    Write-Host "构建已停止: $failure" -ForegroundColor Red
 } finally {
     if ($null -eq $savedJavaHome) { Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue }
     else { $env:JAVA_HOME = $savedJavaHome }

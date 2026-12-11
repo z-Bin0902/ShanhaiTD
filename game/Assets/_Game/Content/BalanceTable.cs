@@ -13,7 +13,11 @@ namespace ShanhaiTD.Content
     {
         private readonly ReadOnlyCollection<TowerLevelStats> _tiers;
 
-        public TowerBalanceEntry(TowerDefinition definition, IEnumerable<TowerLevelStats> tiers)
+        public TowerBalanceEntry(
+            TowerDefinition definition,
+            IEnumerable<TowerLevelStats> tiers,
+            TowerSpecializationDefinition branchA = null,
+            TowerSpecializationDefinition branchB = null)
         {
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
             if (tiers == null)
@@ -37,12 +41,30 @@ namespace ShanhaiTD.Content
                 }
             }
 
+            var resolvedA = branchA ?? PrototypeContent.CreateDefaultSpecialization(definition.Kind, TowerSpecializationBranch.BranchA);
+            var resolvedB = branchB ?? PrototypeContent.CreateDefaultSpecialization(definition.Kind, TowerSpecializationBranch.BranchB);
+            if (resolvedA.TowerKind != definition.Kind || resolvedA.Branch != TowerSpecializationBranch.BranchA)
+            {
+                throw new ArgumentException($"BranchA specialization mismatch for '{definition.Kind}'.", nameof(branchA));
+            }
+
+            if (resolvedB.TowerKind != definition.Kind || resolvedB.Branch != TowerSpecializationBranch.BranchB)
+            {
+                throw new ArgumentException($"BranchB specialization mismatch for '{definition.Kind}'.", nameof(branchB));
+            }
+
             _tiers = copy.AsReadOnly();
+            BranchA = resolvedA;
+            BranchB = resolvedB;
         }
 
         public TowerDefinition Definition { get; }
 
         public IReadOnlyList<TowerLevelStats> Tiers => _tiers;
+
+        public TowerSpecializationDefinition BranchA { get; }
+
+        public TowerSpecializationDefinition BranchB { get; }
 
         public TowerLevelStats GetTier(int level)
         {
@@ -52,6 +74,19 @@ namespace ShanhaiTD.Content
             }
 
             return _tiers[level - 1];
+        }
+
+        public TowerSpecializationDefinition GetSpecialization(TowerSpecializationBranch branch)
+        {
+            switch (branch)
+            {
+                case TowerSpecializationBranch.BranchA:
+                    return BranchA;
+                case TowerSpecializationBranch.BranchB:
+                    return BranchB;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(branch));
+            }
         }
     }
 
@@ -75,7 +110,12 @@ namespace ShanhaiTD.Content
             float sellRefundRatio = 0.70f,
             int earlyWaveMinBonus = 4,
             int earlyWaveMaxBonus = 18,
-            int earlyWavePerEnemyBonus = 2)
+            int earlyWavePerEnemyBonus = 2,
+            float skyfireCooldownScale = 1.0f,
+            int skyfireBonusDamage = 0,
+            float militiaCooldownScale = 1.0f,
+            float militiaDurationScale = 1.0f,
+            int militiaBonusHealth = 0)
         {
             if (!id.IsValid)
             {
@@ -121,6 +161,34 @@ namespace ShanhaiTD.Content
             if (earlyWavePerEnemyBonus < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(earlyWavePerEnemyBonus));
+            }
+
+            if (float.IsNaN(skyfireCooldownScale) || float.IsInfinity(skyfireCooldownScale) ||
+                skyfireCooldownScale <= 0.1f || skyfireCooldownScale > 2.0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(skyfireCooldownScale));
+            }
+
+            if (skyfireBonusDamage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(skyfireBonusDamage));
+            }
+
+            if (float.IsNaN(militiaCooldownScale) || float.IsInfinity(militiaCooldownScale) ||
+                militiaCooldownScale <= 0.1f || militiaCooldownScale > 2.0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(militiaCooldownScale));
+            }
+
+            if (float.IsNaN(militiaDurationScale) || float.IsInfinity(militiaDurationScale) ||
+                militiaDurationScale <= 0.2f || militiaDurationScale > 3.0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(militiaDurationScale));
+            }
+
+            if (militiaBonusHealth < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(militiaBonusHealth));
             }
 
             var towerKinds = (TowerArchetype[])Enum.GetValues(typeof(TowerArchetype));
@@ -212,6 +280,11 @@ namespace ShanhaiTD.Content
             EarlyWaveMinBonus = earlyWaveMinBonus;
             EarlyWaveMaxBonus = earlyWaveMaxBonus;
             EarlyWavePerEnemyBonus = earlyWavePerEnemyBonus;
+            SkyfireCooldownScale = skyfireCooldownScale;
+            SkyfireBonusDamage = skyfireBonusDamage;
+            MilitiaCooldownScale = militiaCooldownScale;
+            MilitiaDurationScale = militiaDurationScale;
+            MilitiaBonusHealth = militiaBonusHealth;
             _towerEntries = towerList.AsReadOnly();
             _readOnlyGuardTiers = new ReadOnlyCollection<GuardLevelStats>(_guardTiers);
             _enemyEntries = enemyList.AsReadOnly();
@@ -230,6 +303,16 @@ namespace ShanhaiTD.Content
         public int EarlyWaveMaxBonus { get; }
 
         public int EarlyWavePerEnemyBonus { get; }
+
+        public float SkyfireCooldownScale { get; }
+
+        public int SkyfireBonusDamage { get; }
+
+        public float MilitiaCooldownScale { get; }
+
+        public float MilitiaDurationScale { get; }
+
+        public int MilitiaBonusHealth { get; }
 
         public IReadOnlyList<TowerBalanceEntry> Towers => _towerEntries;
 
@@ -251,6 +334,9 @@ namespace ShanhaiTD.Content
         public TowerDefinition GetTowerDefinition(TowerArchetype kind) => GetTowerEntry(kind).Definition;
 
         public TowerLevelStats GetTowerStats(TowerArchetype kind, int level) => GetTowerEntry(kind).GetTier(level);
+
+        public TowerSpecializationDefinition GetTowerSpecialization(TowerArchetype kind, TowerSpecializationBranch branch) =>
+            GetTowerEntry(kind).GetSpecialization(branch);
 
         public GuardLevelStats GetGuardStats(int level)
         {

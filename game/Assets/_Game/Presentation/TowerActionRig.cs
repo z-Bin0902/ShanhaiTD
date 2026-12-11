@@ -21,7 +21,9 @@ namespace ShanhaiTD.Presentation
             Arrow,
             Bow,
             Flame,
-            Rune
+            Rune,
+            Octagram,
+            Swallowtail
         }
 
         private const float ForegroundZ = -0.038f;
@@ -42,10 +44,21 @@ namespace ShanhaiTD.Presentation
         private Transform _projectile;
         private TowerArchetype _archetype;
         private float _attackStartedAt = float.NegativeInfinity;
+        private float _aimFacingSign = 1f;
         private bool _disposed;
         private PaintedTowerCrew _painted;
+        private bool _isArchitecturalMechanism;
+        private int _mechanismTier = 1;
+        private TowerSpecializationBranch _mechanismBranch = TowerSpecializationBranch.None;
+        private bool _hasTrackedTarget;
+        private float _desiredAimPitchDeg;
+        private float _currentAimPitchDeg;
         public bool UsesPaintedCrew => _painted != null;
+        public bool UsesArchitecturalMechanism => _isArchitecturalMechanism;
         public int PaintedPose => _painted?.Pose ?? -1;
+        public bool IsTrackingTarget => _hasTrackedTarget;
+        public float CurrentAimPitchDegrees => _currentAimPitchDeg;
+        public float AimFacingSign => _aimFacingSign;
 
         private TowerActionRig()
         {
@@ -61,15 +74,58 @@ namespace ShanhaiTD.Presentation
 
         public void AimAt(Vector3 target)
         {
-            if (_painted == null || !IsAvailable) return;
+            if (!IsAvailable) return;
+            if (_painted == null && !(_isArchitecturalMechanism && _archetype == TowerArchetype.JiNu)) return;
             var local = _rigObject.transform.parent.InverseTransformPoint(target);
-            if (Mathf.Abs(local.x) > 0.01f)
-                _rigObject.transform.localScale = new Vector3(local.x < 0f ? -1f : 1f, 1f, 1f);
+            if (Mathf.Abs(local.x) > 0.015f)
+            {
+                _aimFacingSign = local.x < 0f ? -1f : 1f;
+                var current = _rigObject.transform.localScale;
+                var absX = Mathf.Abs(current.x) > 0.001f ? Mathf.Abs(current.x) : 1f;
+                _rigObject.transform.localScale = new Vector3(_aimFacingSign * absX, current.y, current.z);
+            }
+
+            if (_isArchitecturalMechanism && _archetype == TowerArchetype.JiNu && _actor != null)
+            {
+                var dx = Mathf.Max(0.18f, Mathf.Abs(local.x));
+                var dy = local.y - _actor.localPosition.y;
+                _desiredAimPitchDeg = Mathf.Clamp(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg * 0.62f, -24f, 22f);
+            }
+        }
+
+        /// <summary>
+        /// Smoothly swivels &amp; charges rooftop mechanisms toward the leading enemy in range
+        /// every frame (or relaxes smoothly to patrol idle when no enemy is in range).
+        /// </summary>
+        public void TrackTarget(Vector3? worldTarget, float dt)
+        {
+            if (!IsAvailable) return;
+            var clampedDt = Mathf.Clamp(dt, 0f, 0.25f);
+            if (worldTarget.HasValue)
+            {
+                _hasTrackedTarget = true;
+                AimAt(worldTarget.Value);
+                var alpha = 1f - Mathf.Exp(-14f * clampedDt);
+                _currentAimPitchDeg = Mathf.Lerp(_currentAimPitchDeg, _desiredAimPitchDeg, alpha);
+            }
+            else
+            {
+                _hasTrackedTarget = false;
+                _desiredAimPitchDeg = 0f;
+                var alpha = 1f - Mathf.Exp(-5.5f * clampedDt);
+                _currentAimPitchDeg = Mathf.Lerp(_currentAimPitchDeg, 0f, alpha);
+            }
+        }
+
+        public void SetElasticScale(float scaleX, float scaleY)
+        {
+            if (!IsAvailable) return;
+            _rigObject.transform.localScale = new Vector3(_aimFacingSign * Mathf.Abs(scaleX), scaleY, 1f);
         }
 
         public void AlignToBaseArt(float basePivotY)
         {
-            if (_painted != null) return;
+            if (_painted != null || _isArchitecturalMechanism) return;
             // Sockets are authored once in the source sprite's normalized coordinates.
             // Root, pad and shadows remain at the shared map projection.
             var socket = _archetype == TowerArchetype.JiNu ? 0.64f :
@@ -123,12 +179,27 @@ namespace ShanhaiTD.Presentation
             ClearPartReferences();
             _archetype = archetype;
             _attackStartedAt = float.NegativeInfinity;
+            _aimFacingSign = 1f;
+            _isArchitecturalMechanism = false;
+            _hasTrackedTarget = false;
+            _desiredAimPitchDeg = 0f;
+            _currentAimPitchDeg = 0f;
 
             _rigObject = new GameObject("Tower Action Rig - " + archetype);
             _rigObject.transform.SetParent(root, false);
             _rigObject.transform.localPosition = Vector3.zero;
             _rigObject.transform.localRotation = Quaternion.identity;
             _rigObject.transform.localScale = Vector3.one;
+
+            if (root.Find("P25 Architectural Mechanism") != null)
+            {
+                _isArchitecturalMechanism = true;
+                ResolveMechanismPlacement(root, out _mechanismTier, out _mechanismBranch);
+                BuildArchitecturalMechanism(archetype);
+                MuzzleAnchor = CreateNode(_weapon != null ? _weapon : _rigObject.transform, "MuzzleAnchor", Vector3.zero);
+                Tick(0f);
+                return;
+            }
 
             var crewTexture = Resources.Load<Texture2D>(PaintedTowerCrew.CrewResource);
             if (root.Find("P9 Painted Base") != null && crewTexture != null)
@@ -207,6 +278,7 @@ namespace ShanhaiTD.Presentation
         private void SamplePose(float now, float phase, bool attacking)
         {
             if (_painted != null) { _painted.Sample(now, phase, attacking); return; }
+            if (_isArchitecturalMechanism) { TickArchitecturalMechanism(now, phase, attacking); return; }
             switch (_archetype)
             {
                 case TowerArchetype.JiNu:
@@ -234,6 +306,329 @@ namespace ShanhaiTD.Presentation
             _disposed = true;
             DestroyOwnedHierarchy();
             ClearPartReferences();
+        }
+
+
+        private static void ResolveMechanismPlacement(
+            Transform towerRoot,
+            out int level,
+            out TowerSpecializationBranch branch)
+        {
+            level = 1;
+            branch = TowerSpecializationBranch.None;
+            if (towerRoot == null) return;
+            for (var i = 0; i < towerRoot.childCount; i++)
+            {
+                var name = towerRoot.GetChild(i).name;
+                if (name.EndsWith("_L4A_A", StringComparison.Ordinal))
+                {
+                    level = 4;
+                    branch = TowerSpecializationBranch.BranchA;
+                    return;
+                }
+                if (name.EndsWith("_L4B_A", StringComparison.Ordinal))
+                {
+                    level = 4;
+                    branch = TowerSpecializationBranch.BranchB;
+                    return;
+                }
+                if (name.EndsWith("_L3_A", StringComparison.Ordinal)) { level = 3; return; }
+                if (name.EndsWith("_L2_A", StringComparison.Ordinal)) { level = 2; return; }
+                if (name.EndsWith("_L1_A", StringComparison.Ordinal)) { level = 1; return; }
+            }
+        }
+
+        private void BuildArchitecturalMechanism(TowerArchetype archetype)
+        {
+            var root = _rigObject.transform;
+            var isSpecB = _mechanismTier >= 4 && _mechanismBranch == TowerSpecializationBranch.BranchB;
+            var isSpecA = _mechanismTier >= 4 && _mechanismBranch == TowerSpecializationBranch.BranchA;
+
+            switch (archetype)
+            {
+                case TowerArchetype.JiNu:
+                {
+                    var yMount = _mechanismTier >= 4 ? 0.45f : (0.38f + (_mechanismTier - 1) * 0.025f);
+                    _actor = CreateNode(root, "JiNu Turret Mount", new Vector3(0f, yMount, ForegroundZ));
+                    var stockColor = isSpecB
+                        ? new Color(0.46f, 0.24f, 0.12f, 0.96f)
+                        : new Color(0.32f, 0.21f, 0.11f, 0.96f);
+                    _leftArm = CreatePart(_actor, "Ballista Carriage Stock", Shape.Quad, stockColor,
+                        new Vector3(0.014f, 0f, -0.004f), new Vector3(0.225f, 0.036f, 1f), 28);
+                    var limbColor = isSpecB
+                        ? new Color(0.98f, 0.74f, 0.24f, 0.98f)
+                        : (isSpecA ? new Color(0.24f, 0.78f, 0.72f, 0.98f) : new Color(0.72f, 0.50f, 0.21f, 0.96f));
+                    _weapon = CreatePart(_actor, "Ballista Bow Limb", Shape.Bow, limbColor,
+                        new Vector3(0.048f, 0f, -0.007f), new Vector3(0.232f, 0.300f, 1f), 29);
+                    _accentB = CreatePivotPart(_actor, "Upper Silk Bowstring", new Vector3(0.042f, 0.006f, -0.009f),
+                        new Vector3(-0.038f, 0.064f, 0f), new Vector3(0.011f, 0.156f, 1f),
+                        new Color(0.99f, 0.94f, 0.80f, 0.94f), 30);
+                    _accentC = CreatePivotPart(_actor, "Lower Silk Bowstring", new Vector3(0.042f, -0.006f, -0.009f),
+                        new Vector3(-0.038f, -0.064f, 0f), new Vector3(0.011f, 0.156f, 1f),
+                        new Color(0.99f, 0.94f, 0.80f, 0.94f), 30);
+                    var boltColor = isSpecB
+                        ? new Color(1.00f, 0.52f, 0.16f, 0.99f)
+                        : (isSpecA ? new Color(0.38f, 0.96f, 0.88f, 0.99f) : new Color(0.99f, 0.85f, 0.30f, 0.99f));
+                    _projectile = CreatePart(_actor, "Loaded Crossbow Bolt", Shape.Arrow, boltColor,
+                        new Vector3(0.052f, 0f, -0.012f), new Vector3(0.252f, 0.068f, 1f), 31);
+                    break;
+                }
+
+                case TowerArchetype.SuiHuo:
+                {
+                    var yHearth = _mechanismTier >= 4 ? 0.36f : (0.29f + (_mechanismTier - 1) * 0.025f);
+                    _actor = CreateNode(root, "SuiHuo Furnace Flue", new Vector3(0.01f, yHearth, ForegroundZ));
+                    var coreColor = isSpecB
+                        ? new Color(1.00f, 0.60f, 0.12f, 0.96f)
+                        : new Color(1.00f, 0.30f, 0.05f, 0.96f);
+                    var outerFlameColor = isSpecA
+                        ? new Color(1.00f, 0.44f, 0.08f, 0.96f)
+                        : new Color(1.00f, 0.74f, 0.16f, 0.96f);
+                    _weapon = CreatePart(_actor, "Furnace Ember Core", Shape.Disc, coreColor,
+                        new Vector3(0f, 0f, -0.006f), new Vector3(0.140f, 0.094f, 1f), 28);
+                    _accentA = CreatePart(_actor, "Hearth Flame Tongue", Shape.Flame, outerFlameColor,
+                        new Vector3(0f, 0.074f, -0.009f), new Vector3(0.132f, 0.196f, 1f), 30);
+                    _leftArm = CreatePart(_actor, "Inner White-Hot Tongue", Shape.Flame,
+                        new Color(1.00f, 0.95f, 0.62f, 0.94f),
+                        new Vector3(0f, 0.056f, -0.011f), new Vector3(0.074f, 0.124f, 1f), 31);
+                    _rightArm = CreatePart(_actor, "Chimney Smoke Puff", Shape.Disc,
+                        new Color(0.26f, 0.23f, 0.22f, 0.44f),
+                        new Vector3(0.02f, 0.20f, -0.004f), new Vector3(0.078f, 0.054f, 1f), 27);
+                    _accentB = CreatePart(_actor, "Ember Spark A", Shape.Disc, new Color(1.00f, 0.82f, 0.26f, 0.90f),
+                        new Vector3(-0.042f, 0.16f, -0.012f), new Vector3(0.036f, 0.036f, 1f), 31);
+                    _accentC = CreatePart(_actor, "Ember Spark B", Shape.Disc, new Color(1.00f, 0.50f, 0.14f, 0.84f),
+                        new Vector3(0.048f, 0.21f, -0.012f), new Vector3(0.028f, 0.028f, 1f), 31);
+                    break;
+                }
+
+                case TowerArchetype.SiLing:
+                {
+                    var ySpire = _mechanismTier >= 4 ? 0.57f : (0.49f + (_mechanismTier - 1) * 0.030f);
+                    _actor = CreateNode(root, "SiLing Celestial Spire", new Vector3(0f, ySpire, ForegroundZ));
+                    var orbColor = isSpecB
+                        ? new Color(0.76f, 0.50f, 1.00f, 0.96f)
+                        : new Color(0.24f, 0.96f, 0.98f, 0.96f);
+                    var haloColor = isSpecB
+                        ? new Color(0.84f, 0.64f, 1.00f, 0.64f)
+                        : new Color(0.32f, 0.94f, 0.88f, 0.64f);
+                    var innerArrayColor = isSpecB
+                        ? new Color(0.98f, 0.80f, 0.36f, 0.62f)
+                        : new Color(0.96f, 0.84f, 0.32f, 0.58f);
+                    _weapon = CreatePart(_actor, "Levitating Spirit Pearl", Shape.Disc, orbColor,
+                        new Vector3(0f, 0f, -0.012f), new Vector3(0.120f, 0.120f, 1f), 31);
+                    _accentC = CreatePart(_actor, "Bagua Rune Halo", Shape.Rune, haloColor,
+                        new Vector3(0f, 0f, -0.007f), new Vector3(0.242f, 0.242f, 1f), 29);
+                    _leftArm = CreatePart(_actor, "Inner Star Array", Shape.Octagram, innerArrayColor,
+                        new Vector3(0f, 0f, -0.009f), new Vector3(0.170f, 0.170f, 1f), 30);
+                    _accentA = CreatePart(_actor, "Orbiting Talisman West", Shape.Rune,
+                        new Color(0.99f, 0.84f, 0.28f, 0.95f),
+                        new Vector3(-0.155f, -0.035f, -0.011f), new Vector3(0.056f, 0.112f, 1f), 31);
+                    _accentB = CreatePart(_actor, "Orbiting Talisman East", Shape.Rune,
+                        isSpecB ? new Color(0.82f, 0.58f, 1.00f, 0.95f) : new Color(0.28f, 0.96f, 0.90f, 0.95f),
+                        new Vector3(0.155f, -0.035f, -0.011f), new Vector3(0.056f, 0.112f, 1f), 31);
+                    break;
+                }
+
+                default:
+                {
+                    var yRoof = _mechanismTier >= 4 ? 0.36f : (0.30f + (_mechanismTier - 1) * 0.022f);
+                    _actor = CreateNode(root, "SheBing Command Roof", new Vector3(-0.140f, yRoof, ForegroundZ));
+                    _accentA = CreatePivotPart(_actor, "Command Flagpole", Vector3.zero,
+                        new Vector3(0f, 0.148f, 0f), new Vector3(0.017f, 0.305f, 1f),
+                        new Color(0.36f, 0.21f, 0.10f, 0.98f), 27);
+                    var flagColor = isSpecA
+                        ? new Color(0.95f, 0.75f, 0.20f, 0.98f)
+                        : (isSpecB ? new Color(0.18f, 0.74f, 0.70f, 0.98f) : new Color(0.84f, 0.22f, 0.14f, 0.98f));
+                    _leftArm = CreatePart(_accentA, "Command Pennant Ink Trim", Shape.Swallowtail,
+                        new Color(0.18f, 0.13f, 0.10f, 0.92f),
+                        new Vector3(0.008f, 0.218f, -0.004f), new Vector3(0.242f, 0.156f, 1f), 28);
+                    _accentB = CreatePart(_accentA, "Command Silk Pennant", Shape.Swallowtail, flagColor,
+                        new Vector3(0.010f, 0.220f, -0.006f), new Vector3(0.224f, 0.140f, 1f), 29);
+                    _weapon = CreatePart(root, "Gate Lantern Glow", Shape.Disc,
+                        new Color(1.00f, 0.76f, 0.28f, 0.72f),
+                        new Vector3(0.00f, 0.115f, ForegroundZ - 0.004f), new Vector3(0.098f, 0.070f, 1f), 28);
+                    _rightArm = CreatePart(root, "Gate Lantern Core", Shape.Disc,
+                        new Color(1.00f, 0.95f, 0.68f, 0.92f),
+                        new Vector3(0.00f, 0.115f, ForegroundZ - 0.006f), new Vector3(0.044f, 0.032f, 1f), 29);
+                    break;
+                }
+            }
+        }
+
+        private void TickArchitecturalMechanism(float now, float phase, bool attacking)
+        {
+            var motionAllowed = !ExperienceSettings.ReducedMotion;
+            switch (_archetype)
+            {
+                case TowerArchetype.JiNu:
+                {
+                    var patrolSway = (motionAllowed && !_hasTrackedTarget) ? Mathf.Sin(now * 2.1f) * 4.2f : 0f;
+                    var trackLockJitter = (motionAllowed && _hasTrackedTarget) ? Mathf.Sin(now * 6.5f) * 0.7f : 0f;
+                    var draw = attacking ? WindupRelease(phase, 0.46f, 0.60f) : 0f;
+                    var recoil = attacking ? Bell(phase, 0.52f, 0.80f) : 0f;
+                    var totalAngle = _currentAimPitchDeg + patrolSway + trackLockJitter + draw * 5.0f - recoil * 8.5f;
+                    _actor.localRotation = Quaternion.Euler(0f, 0f, totalAngle);
+
+                    if (_leftArm != null)
+                    {
+                        _leftArm.localPosition = new Vector3(0.014f - recoil * 0.022f, 0f, -0.004f);
+                    }
+                    _weapon.localPosition = new Vector3(0.048f - draw * 0.022f - recoil * 0.020f, 0f, -0.007f);
+                    _weapon.localScale = new Vector3(0.232f - draw * 0.038f, 0.300f + draw * 0.020f, 1f);
+                    _accentB.localRotation = Quaternion.Euler(0f, 0f, 31f + draw * 23f);
+                    _accentC.localRotation = Quaternion.Euler(0f, 0f, -31f - draw * 23f);
+
+                    var releasePhase = CombatVisualTimeline.ReleasePhase(_archetype);
+                    var boltVisible = !attacking || phase < releasePhase || phase > 0.74f;
+                    _projectile.gameObject.SetActive(boltVisible);
+                    if (boltVisible)
+                    {
+                        if (attacking && phase > 0.74f)
+                        {
+                            var reloadT = Smooth01((phase - 0.74f) / 0.26f);
+                            _projectile.localPosition = new Vector3(Mathf.Lerp(-0.025f, 0.052f, reloadT), 0f, -0.012f);
+                            _projectile.localScale = new Vector3(0.252f * Mathf.Lerp(0.65f, 1f, reloadT), 0.068f, 1f);
+                        }
+                        else
+                        {
+                            _projectile.localPosition = new Vector3(0.052f - draw * 0.072f, 0f, -0.012f);
+                            _projectile.localScale = new Vector3(0.252f, 0.068f, 1f);
+                        }
+                    }
+                    break;
+                }
+
+                case TowerArchetype.SuiHuo:
+                {
+                    var stokeRate = _hasTrackedTarget ? 11.2f : 7.4f;
+                    var flicker = motionAllowed ? Mathf.Sin(now * stokeRate) : 0f;
+                    var counterFlicker = motionAllowed ? Mathf.Cos(now * (stokeRate * 1.37f)) : 0f;
+                    var pump = attacking ? WindupRelease(phase, 0.52f, 0.70f) : 0f;
+                    var blast = attacking ? Bell(phase, 0.53f, 0.92f) : 0f;
+                    var alertBoost = _hasTrackedTarget ? 0.10f : 0f;
+                    var coreScale = 1f + alertBoost + flicker * 0.09f + pump * 0.34f + blast * 0.30f;
+                    _weapon.localScale = new Vector3(0.140f, 0.094f, 1f) * coreScale;
+
+                    _accentA.localPosition = new Vector3(flicker * 0.006f, 0.074f + blast * 0.048f, -0.009f);
+                    _accentA.localScale = new Vector3(
+                        0.132f * (1f + alertBoost) + blast * 0.088f,
+                        0.196f * (1f + alertBoost) + pump * 0.082f + blast * 0.110f,
+                        1f);
+                    _accentA.localRotation = Quaternion.Euler(0f, 0f, flicker * 6.5f);
+
+                    if (_leftArm != null)
+                    {
+                        _leftArm.localPosition = new Vector3(-counterFlicker * 0.005f, 0.056f + blast * 0.036f, -0.011f);
+                        _leftArm.localScale = new Vector3(
+                            0.074f + blast * 0.048f,
+                            0.124f + counterFlicker * 0.018f + pump * 0.054f + blast * 0.075f,
+                            1f);
+                        _leftArm.localRotation = Quaternion.Euler(0f, 0f, -counterFlicker * 8f);
+                    }
+
+                    if (_rightArm != null)
+                    {
+                        var smokeT = motionAllowed ? Mathf.Repeat(now * 0.62f + blast * 0.25f, 1f) : 0.4f;
+                        var smokeScale = Mathf.Lerp(0.65f, 1.45f, smokeT) * (1f + blast * 0.35f);
+                        _rightArm.localPosition = new Vector3(
+                            0.015f + Mathf.Sin(smokeT * 5.2f) * 0.028f,
+                            0.16f + smokeT * 0.18f,
+                            -0.004f);
+                        _rightArm.localScale = new Vector3(0.078f, 0.054f, 1f) * smokeScale;
+                    }
+
+                    var sparkSpeed = _hasTrackedTarget ? 1.15f : 0.82f;
+                    var sparkA = motionAllowed ? Mathf.Repeat(now * sparkSpeed + blast * 0.32f, 1f) : 0.3f;
+                    _accentB.localPosition = new Vector3(-0.034f + Mathf.Sin(sparkA * 6.28f) * 0.024f,
+                        0.12f + sparkA * 0.19f, -0.012f);
+                    _accentB.localScale = Vector3.one * Mathf.Lerp(0.042f, 0.011f, sparkA);
+
+                    var sparkB = motionAllowed ? Mathf.Repeat(sparkA + 0.48f, 1f) : 0.7f;
+                    _accentC.localPosition = new Vector3(0.036f - Mathf.Sin(sparkB * 6.28f) * 0.022f,
+                        0.13f + sparkB * 0.20f, -0.012f);
+                    _accentC.localScale = Vector3.one * Mathf.Lerp(0.034f, 0.009f, sparkB);
+                    break;
+                }
+
+                case TowerArchetype.SiLing:
+                {
+                    var bob = motionAllowed ? Mathf.Sin(now * 3.1f) * 0.018f : 0f;
+                    var cast = attacking ? WindupRelease(phase, 0.54f, 0.78f) : 0f;
+                    var release = attacking ? Bell(phase, 0.57f, 0.96f) : 0f;
+                    var alertScale = _hasTrackedTarget ? 0.016f : 0f;
+                    _weapon.localPosition = new Vector3(0f, bob + cast * 0.046f + release * 0.034f, -0.012f);
+                    var orbScale = 0.120f + alertScale + cast * 0.054f + release * 0.060f;
+                    _weapon.localScale = new Vector3(orbScale, orbScale, 1f);
+
+                    _accentC.localPosition = _weapon.localPosition + new Vector3(0f, 0f, 0.005f);
+                    var haloScale = 0.242f + alertScale * 1.5f + cast * 0.088f;
+                    _accentC.localScale = new Vector3(haloScale, haloScale, 1f);
+
+                    if (_leftArm != null)
+                    {
+                        _leftArm.localPosition = _weapon.localPosition + new Vector3(0f, 0f, 0.003f);
+                        var innerScale = 0.170f + alertScale + release * 0.072f;
+                        _leftArm.localScale = new Vector3(innerScale, innerScale, 1f);
+                    }
+
+                    if (motionAllowed)
+                    {
+                        var spinRate = _hasTrackedTarget ? 96f : 62f;
+                        _accentC.localRotation = Quaternion.Euler(0f, 0f, -now * spinRate - cast * 110f);
+                        if (_leftArm != null)
+                        {
+                            _leftArm.localRotation = Quaternion.Euler(0f, 0f, now * (spinRate * 1.35f) + cast * 130f);
+                        }
+
+                        var orbitSpeed = _hasTrackedTarget ? 3.4f : 2.1f;
+                        var orbit = now * orbitSpeed + cast * 1.1f;
+                        var rx = 0.156f + cast * 0.030f;
+                        var ry = 0.044f + cast * 0.012f;
+                        var depthA = Mathf.Sin(orbit);
+                        _accentA.localPosition = new Vector3(
+                            -Mathf.Cos(orbit) * rx,
+                            bob * 0.65f + depthA * ry - 0.015f,
+                            -0.011f - depthA * 0.006f);
+                        _accentA.localScale = new Vector3(0.056f, 0.112f, 1f) * (1f + depthA * 0.16f);
+                        _accentA.localRotation = Quaternion.Euler(0f, 0f, -12f + Mathf.Sin(now * 3.8f) * 10f);
+
+                        var depthB = -depthA;
+                        _accentB.localPosition = new Vector3(
+                            Mathf.Cos(orbit) * rx,
+                            bob * 0.65f + depthB * ry - 0.015f,
+                            -0.011f - depthB * 0.006f);
+                        _accentB.localScale = new Vector3(0.056f, 0.112f, 1f) * (1f + depthB * 0.16f);
+                        _accentB.localRotation = Quaternion.Euler(0f, 0f, 12f - Mathf.Sin(now * 3.8f) * 10f);
+                    }
+                    break;
+                }
+
+                default:
+                {
+                    var wavePrimary = motionAllowed ? Mathf.Sin(now * 4.2f) : 0f;
+                    var waveRipple = motionAllowed ? Mathf.Sin(now * 9.1f - 0.9f) : 0f;
+                    var commandPulse = attacking ? Bell(phase, 0.25f, 0.86f) : 0f;
+
+                    _accentA.localRotation = Quaternion.Euler(0f, 0f, wavePrimary * 2.2f - commandPulse * 5.5f);
+                    var flagAngle = wavePrimary * 7.5f + waveRipple * 3.8f + commandPulse * 18f;
+                    var flagStretch = 1f + Mathf.Abs(wavePrimary) * 0.08f + commandPulse * 0.14f;
+                    _accentB.localRotation = Quaternion.Euler(0f, 0f, flagAngle);
+                    _accentB.localScale = new Vector3(0.224f * flagStretch, 0.140f, 1f);
+                    if (_leftArm != null)
+                    {
+                        _leftArm.localRotation = Quaternion.Euler(0f, 0f, flagAngle);
+                        _leftArm.localScale = new Vector3(0.242f * flagStretch, 0.156f, 1f);
+                    }
+
+                    var lanternBreath = 1f + (motionAllowed ? Mathf.Sin(now * 4.6f) * 0.09f : 0f) + commandPulse * 0.34f;
+                    _weapon.localScale = new Vector3(0.098f, 0.070f, 1f) * lanternBreath;
+                    if (_rightArm != null)
+                    {
+                        _rightArm.localScale = new Vector3(0.044f, 0.032f, 1f) * (1f + commandPulse * 0.40f);
+                    }
+                    break;
+                }
+            }
         }
 
         private void BuildJiNu()
@@ -613,6 +1008,12 @@ namespace ShanhaiTD.Presentation
                 case Shape.Rune:
                     mesh = CreateRuneMesh();
                     break;
+                case Shape.Octagram:
+                    mesh = CreateOctagramMesh();
+                    break;
+                case Shape.Swallowtail:
+                    mesh = CreateSwallowtailBannerMesh();
+                    break;
                 default:
                     mesh = CreateQuadMesh();
                     break;
@@ -742,6 +1143,77 @@ namespace ShanhaiTD.Presentation
             var mesh = new Mesh { name = "Tower Rig Rune" };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
+            FinalizeFacingMesh(mesh);
+            return mesh;
+        }
+
+        private static Mesh CreateOctagramMesh()
+        {
+            var vertices = new List<Vector3>(32);
+            var triangles = new List<int>(48);
+            for (var star = 0; star < 2; star++)
+            {
+                var rot = star * 45f * Mathf.Deg2Rad;
+                var cos = Mathf.Cos(rot);
+                var sin = Mathf.Sin(rot);
+                var baseCorners = new[]
+                {
+                    new Vector2(0f, 0.50f),
+                    new Vector2(0.50f, 0f),
+                    new Vector2(0f, -0.50f),
+                    new Vector2(-0.50f, 0f)
+                };
+                var corners = new Vector2[4];
+                for (var c = 0; c < 4; c++)
+                {
+                    var p = baseCorners[c];
+                    corners[c] = new Vector2(p.x * cos - p.y * sin, p.x * sin + p.y * cos);
+                }
+                for (var edge = 0; edge < 4; edge++)
+                {
+                    var from = corners[edge];
+                    var to = corners[(edge + 1) % 4];
+                    var direction = (to - from).normalized;
+                    var normal = new Vector2(-direction.y, direction.x) * 0.055f;
+                    var first = vertices.Count;
+                    vertices.Add(new Vector3(from.x - normal.x, from.y - normal.y, 0f));
+                    vertices.Add(new Vector3(from.x + normal.x, from.y + normal.y, 0f));
+                    vertices.Add(new Vector3(to.x - normal.x, to.y - normal.y, 0f));
+                    vertices.Add(new Vector3(to.x + normal.x, to.y + normal.y, 0f));
+                    triangles.Add(first);
+                    triangles.Add(first + 1);
+                    triangles.Add(first + 2);
+                    triangles.Add(first + 2);
+                    triangles.Add(first + 1);
+                    triangles.Add(first + 3);
+                }
+            }
+
+            var mesh = new Mesh { name = "Tower Rig Octagram" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            FinalizeFacingMesh(mesh);
+            return mesh;
+        }
+
+        private static Mesh CreateSwallowtailBannerMesh()
+        {
+            // Pivot at left hoist edge (x=0), extending right (+X) into an authentic Song swallowtail banner.
+            var mesh = new Mesh { name = "Tower Rig Swallowtail" };
+            mesh.vertices = new[]
+            {
+                new Vector3(0.00f,  0.50f, 0f), // 0: top hoist
+                new Vector3(0.00f, -0.50f, 0f), // 1: bottom hoist
+                new Vector3(1.00f,  0.44f, 0f), // 2: upper swallowtail tip
+                new Vector3(0.64f,  0.00f, 0f), // 3: inner swallowtail notch
+                new Vector3(1.04f, -0.44f, 0f)  // 4: lower swallowtail tip
+            };
+            mesh.triangles = new[]
+            {
+                0, 2, 3,
+                0, 3, 1,
+                1, 3, 4
+            };
             FinalizeFacingMesh(mesh);
             return mesh;
         }

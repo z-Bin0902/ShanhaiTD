@@ -280,6 +280,159 @@ namespace ShanhaiTD.Presentation
             }
         }
 
+        /// <summary>
+        /// Spawns a descending imperial cinnabar-gold skyfire meteor seal and double radial shockwave.
+        /// </summary>
+        public void SpawnSkyfireStrike(Vector3 groundCenter, float worldRadius = 1.10f)
+        {
+            if (!IsAvailable) return;
+            var radius = Mathf.Clamp(worldRadius, 0.55f, 1.85f);
+            var skyOrigin = groundCenter + new Vector3(-0.32f, 3.15f, -0.18f);
+            SpawnProjectile(
+                skyOrigin,
+                groundCenter + Vector3.up * 0.06f,
+                ProjectileStyle.Orb,
+                new Color(1f, 0.78f, 0.24f, 0.98f),
+                duration: 0.14f,
+                arcHeight: 0.04f,
+                size: 0.42f);
+            SpawnImpact(groundCenter, new Color(0.98f, 0.78f, 0.28f, 0.92f), radius * 0.96f, explosive: false);
+            SpawnImpact(groundCenter, new Color(0.94f, 0.31f, 0.14f, 0.96f), radius, explosive: true);
+            for (var i = 0; i < 8; i++)
+            {
+                var angle = (i * 45f + 12f) * Mathf.Deg2Rad;
+                var drift = new Vector3(Mathf.Cos(angle) * radius * 0.65f, 0.48f + (i % 2) * 0.18f, Mathf.Sin(angle) * radius * 0.45f);
+                SpawnParticle(
+                    groundCenter + Vector3.up * 0.08f,
+                    drift,
+                    i % 2 == 0 ? new Color(1f, 0.84f, 0.34f, 0.95f) : new Color(0.92f, 0.32f, 0.16f, 0.92f),
+                    radius * 0.15f,
+                    0.42f,
+                    false,
+                    2.4f,
+                    i * 45f);
+            }
+        }
+
+        /// <summary>
+        /// Spawns a jade-and-gold mountain shrine rally seal when temporary militia arrive on a road.
+        /// </summary>
+        public void SpawnMilitiaSummon(Vector3 groundCenter)
+        {
+            if (!IsAvailable) return;
+            SpawnImpact(groundCenter, new Color(0.24f, 0.88f, 0.78f, 0.92f), 0.82f, explosive: false);
+            SpawnImpact(groundCenter, new Color(0.95f, 0.78f, 0.32f, 0.88f), 0.48f, explosive: false);
+            for (var i = 0; i < 5; i++)
+            {
+                var angle = (i * 72f) * Mathf.Deg2Rad;
+                var offset = new Vector3(Mathf.Cos(angle) * 0.22f, 0.04f, Mathf.Sin(angle) * 0.16f);
+                SpawnParticle(
+                    groundCenter + offset,
+                    new Vector3(0f, 0.34f + (i % 2) * 0.10f, 0f),
+                    new Color(0.56f, 0.94f, 0.84f, 0.72f),
+                    0.16f,
+                    0.40f,
+                    true);
+            }
+        }
+
+        /// <summary>
+        /// Kingdom-Rush-style lively tower construction / upgrade dust cloud ring and rising golden sparks.
+        /// </summary>
+        public void SpawnConstructionBurst(Vector3 siteGroundPos, bool upgraded)
+        {
+            if (!IsAvailable) return;
+            var ringColor = upgraded
+                ? new Color(0.98f, 0.80f, 0.30f, 0.94f)
+                : new Color(0.54f, 0.88f, 0.72f, 0.90f);
+            SpawnImpact(siteGroundPos, ringColor, upgraded ? 0.82f : 0.72f, explosive: false);
+            for (var i = 0; i < 6; i++)
+            {
+                var angle = (i * 60f + 15f) * Mathf.Deg2Rad;
+                var radial = new Vector3(Mathf.Cos(angle) * 0.42f, 0.14f + (i % 2) * 0.08f, Mathf.Sin(angle) * 0.28f);
+                SpawnParticle(
+                    siteGroundPos + new Vector3(Mathf.Cos(angle) * 0.16f, 0.03f, Mathf.Sin(angle) * 0.10f),
+                    radial,
+                    new Color(0.86f, 0.79f, 0.64f, 0.56f),
+                    0.22f,
+                    0.38f,
+                    true,
+                    smoke: true);
+            }
+
+            var sparkCount = upgraded ? 6 : 4;
+            for (var i = 0; i < sparkCount; i++)
+            {
+                var angle = (i * (360f / sparkCount) + 32f) * Mathf.Deg2Rad;
+                var drift = new Vector3(Mathf.Cos(angle) * 0.36f, 0.52f + (i % 2) * 0.16f, Mathf.Sin(angle) * 0.22f);
+                SpawnParticle(
+                    siteGroundPos + Vector3.up * 0.12f,
+                    drift,
+                    upgraded ? new Color(1f, 0.86f, 0.36f, 0.95f) : new Color(0.76f, 0.96f, 0.82f, 0.92f),
+                    0.12f,
+                    0.36f,
+                    false,
+                    2.1f,
+                    i * 57f);
+            }
+        }
+
+        /// <summary>Warm cannon smoke puff and ember flash at SuiHuo's furnace mouth on mortar launch.</summary>
+        public void SpawnCannonMuzzleSmoke(Vector3 muzzlePos)
+        {
+            if (!IsAvailable) return;
+            SpawnParticle(muzzlePos, new Vector3(0f, 0.22f, 0f),
+                new Color(1f, 0.72f, 0.28f, 0.92f), 0.24f, 0.14f, true);
+            for (var i = 0; i < 3; i++)
+            {
+                var drift = new Vector3((i - 1) * 0.14f, 0.26f + i * 0.07f, 0f);
+                SpawnParticle(muzzlePos, drift, new Color(0.62f, 0.55f, 0.46f, 0.48f),
+                    0.20f, 0.36f, true, smoke: true);
+            }
+        }
+
+        /// <summary>Jade-cyan arcane pulse ring at SiLing's spire when launching an armor-piercing bolt.</summary>
+        public void SpawnArcaneCastPulse(Vector3 muzzlePos)
+        {
+            if (!IsAvailable) return;
+            SpawnBodyImpact(muzzlePos, new Color(0.28f, 0.94f, 0.96f, 0.90f), 0.24f, ProjectileStyle.Arcane);
+        }
+
+        /// <summary>Crisp metallic spear-clash spark and slash streak at melee contact midpoint.</summary>
+        public void SpawnMeleeClash(Vector3 midpoint, bool heavy = false)
+        {
+            if (!IsAvailable) return;
+            var size = heavy ? 0.26f : 0.20f;
+            SpawnParticle(midpoint, Vector3.zero, new Color(1f, 0.96f, 0.76f, 0.95f), size, 0.10f, false, 2.8f, 32f);
+            for (var i = 0; i < 2; i++)
+            {
+                var dir = i == 0 ? 1f : -1f;
+                SpawnParticle(
+                    midpoint,
+                    new Vector3(dir * 0.18f, 0.14f, 0f),
+                    heavy ? new Color(1f, 0.64f, 0.24f, 0.92f) : new Color(1f, 0.88f, 0.48f, 0.90f),
+                    0.09f,
+                    0.18f,
+                    false,
+                    2.2f,
+                    dir * 48f);
+            }
+        }
+
+        /// <summary>Subtle road dust puff kicked up by running soldiers or heavy stomping brutes.</summary>
+        public void SpawnFootstepDust(Vector3 feetPos, float size = 0.13f)
+        {
+            if (!IsAvailable) return;
+            SpawnParticle(
+                feetPos + new Vector3(0f, 0.02f, 0f),
+                new Vector3(0f, 0.12f, 0f),
+                new Color(0.80f, 0.73f, 0.58f, 0.40f),
+                size,
+                0.28f,
+                true,
+                smoke: true);
+        }
+
         /// <summary>Bounded ink droplets, not blood or fire; shares the existing pool/clock.</summary>
         public void SpawnInkScatter(Vector3 position, bool death = false)
         {

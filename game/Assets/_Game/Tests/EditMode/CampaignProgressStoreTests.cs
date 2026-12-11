@@ -113,6 +113,47 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(CampaignProgressStore.CalculateTotalStars(loaded, _chapter), Is.Zero);
         }
 
+        [Test]
+        public void SaveThenLoad_PreservesTalentsAndNamedBeasts_AndSupportsLegacyV1Json()
+        {
+            var progress = CreateCompletedFirstLevel(3);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.JiNuRapid, _chapter), Is.True);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.JiNuRapid, _chapter), Is.True);
+            progress.RecordNamedEnemy(EnemyArchetype.MoYa);
+
+            Assert.That(_store.Save(progress, _chapter), Is.True);
+            var reloaded = new CampaignProgressStore(_testDirectory).LoadOrCreate(_chapter);
+            Assert.That(reloaded.GetTalentRank(ScrollTalentId.JiNuRapid), Is.EqualTo(2));
+            Assert.That(reloaded.GetAvailableTalentStars(_chapter), Is.Zero);
+            Assert.That(reloaded.IsEnemyNamed(EnemyArchetype.MoYa), Is.True);
+
+            // Legacy v1 JSON without talents or namedBeasts fields must still load cleanly
+            var legacyJson =
+                "{\"version\":1,\"levels\":[" +
+                "{\"levelId\":\"level.south-01.juanjiao-yi\",\"unlocked\":true,\"bestStars\":2}]}";
+            File.WriteAllText(_store.SavePath, legacyJson);
+            var legacyLoaded = new CampaignProgressStore(_testDirectory).LoadOrCreate(_chapter);
+            Assert.That(legacyLoaded.GetBestStars(_chapter.Nodes[0].LevelId), Is.EqualTo(2));
+            Assert.That(legacyLoaded.GetTotalSpentTalentStars(), Is.Zero);
+        }
+
+
+        [Test]
+        public void SaveThenLoad_PreservesIronTrialAndLoneSealChallengeFlags()
+        {
+            var progress = CreateCompletedFirstLevel(3);
+            var firstId = _chapter.Nodes[0].LevelId;
+            progress.RecordChallengeResult(firstId, BattleChallengeMode.IronTrial, victory: true, stars: 0, _chapter);
+            progress.RecordChallengeResult(firstId, BattleChallengeMode.LoneSeal, victory: true, stars: 0, _chapter);
+
+            Assert.That(_store.Save(progress, _chapter), Is.True);
+            var reloaded = new CampaignProgressStore(_testDirectory).LoadOrCreate(_chapter);
+
+            Assert.That(reloaded.IsChallengeCleared(firstId, BattleChallengeMode.IronTrial), Is.True);
+            Assert.That(reloaded.IsChallengeCleared(firstId, BattleChallengeMode.LoneSeal), Is.True);
+            Assert.That(reloaded.CalculateEarnedChallengeSeals(_chapter), Is.EqualTo(2));
+        }
+
         private CampaignProgress CreateCompletedFirstLevel(int stars)
         {
             var progress = new CampaignProgress();

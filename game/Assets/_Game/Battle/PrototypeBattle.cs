@@ -13,6 +13,13 @@ namespace ShanhaiTD.Battle
         Defeat
     }
 
+    /// <summary>Player-triggered tactical scroll seals available during live combat.</summary>
+    public enum PrototypeActiveSkillKind
+    {
+        SkyfireSeal = 0,
+        MilitiaCall = 1
+    }
+
     /// <summary>Presentation cues emitted by the deterministic combat simulation.</summary>
     public enum PrototypeCombatEventKind
     {
@@ -22,7 +29,12 @@ namespace ShanhaiTD.Battle
         EnemyHit,
         EnemyDied,
         SoldierHit,
-        SoldierDied
+        SoldierDied,
+        SkyfireCast,
+        MilitiaSummoned,
+        TowerSkillTriggered,
+        LandmarkTriggered,
+        BossSkillTriggered
     }
 
     /// <summary>
@@ -43,6 +55,35 @@ namespace ShanhaiTD.Battle
             int damage,
             float range,
             float splashRadius)
+            : this(
+                kind,
+                tickNumber,
+                sourceEntityId,
+                targetEntityId,
+                towerSiteIndex,
+                towerKind,
+                sourcePosition,
+                targetPosition,
+                damage,
+                range,
+                splashRadius,
+                TowerSpecializationSkillKind.None)
+        {
+        }
+
+        internal PrototypeCombatEvent(
+            PrototypeCombatEventKind kind,
+            int tickNumber,
+            EntityId sourceEntityId,
+            EntityId targetEntityId,
+            int towerSiteIndex,
+            TowerArchetype? towerKind,
+            NormalizedPoint sourcePosition,
+            NormalizedPoint targetPosition,
+            int damage,
+            float range,
+            float splashRadius,
+            TowerSpecializationSkillKind towerSkillKind)
         {
             Kind = kind;
             TickNumber = tickNumber;
@@ -55,6 +96,7 @@ namespace ShanhaiTD.Battle
             Damage = damage;
             Range = range;
             SplashRadius = splashRadius;
+            TowerSkillKind = towerSkillKind;
         }
 
         public PrototypeCombatEventKind Kind { get; }
@@ -80,6 +122,8 @@ namespace ShanhaiTD.Battle
         public float Range { get; }
 
         public float SplashRadius { get; }
+
+        public TowerSpecializationSkillKind TowerSkillKind { get; }
     }
 
     /// <summary>A presentation-safe snapshot object for one enemy.</summary>
@@ -89,14 +133,17 @@ namespace ShanhaiTD.Battle
             EntityId id,
             EnemyArchetype kind,
             int maxHealth,
+            int baseArmor,
             int pathIndex)
         {
             Id = id;
             Kind = kind;
             MaxHealth = maxHealth;
+            BaseArmor = baseArmor;
             Health = maxHealth;
             PathIndex = pathIndex;
             IsAlive = true;
+            BossPulseTimerTicks = kind == EnemyArchetype.JiuWei ? 165 : 0;
         }
 
         public EntityId Id { get; }
@@ -114,7 +161,167 @@ namespace ShanhaiTD.Battle
 
         public bool IsAlive { get; private set; }
 
+        /// <summary>Remaining ticks during which Skyfire Seal strips 100% of this enemy's armor for all attackers.</summary>
+        public int ArmorSunderRemainingTicks { get; private set; }
+
+        /// <summary>Remaining ticks of the armor-pierced exposure mark applied when SiLing penetrates armor.</summary>
+        public int ArmorBreakMarkRemainingTicks { get; private set; }
+
+        /// <summary>True while this enemy's armor is completely sundered for all towers and guards.</summary>
+        public bool IsArmorSundered => IsAlive && ArmorSunderRemainingTicks > 0;
+
+        public int BaseArmor { get; }
+
+        public int EffectiveArmor => IsArmorSundered ? 0 : BaseArmor;
+
+        public bool HasArmorPierceMark => IsAlive && ArmorBreakMarkRemainingTicks > 0;
+
+        public int SlowRemainingTicks { get; private set; }
+
+        public float ActiveSlowMultiplier { get; private set; } = 1f;
+
+        public int StunRemainingTicks { get; private set; }
+
+        public int BurnRemainingTicks { get; private set; }
+
+        public int BurnDamagePerPulse { get; private set; }
+
+        internal int BurnSourceSiteIndex { get; private set; } = -1;
+
+        public bool IsSlowed => IsAlive && SlowRemainingTicks > 0 && ActiveSlowMultiplier < 0.999f;
+
+        public bool IsStunned => IsAlive && StunRemainingTicks > 0;
+
+        public bool IsBurning => IsAlive && BurnRemainingTicks > 0;
+
+        public bool IsBoss => Kind == EnemyArchetype.JiuWei;
+
+        public bool IsBossEnraged { get; private set; }
+
+        internal int BossPulseTimerTicks { get; set; }
+
         internal double TravelledDistance { get; private set; }
+
+        internal void ApplyArmorSunder(int durationTicks)
+        {
+            if (IsAlive && BaseArmor > 0 && durationTicks > ArmorSunderRemainingTicks)
+            {
+                ArmorSunderRemainingTicks = durationTicks;
+            }
+        }
+
+        internal void MarkArmorPierced(int durationTicks)
+        {
+            if (IsAlive && BaseArmor > 0 && durationTicks > ArmorBreakMarkRemainingTicks)
+            {
+                ArmorBreakMarkRemainingTicks = durationTicks;
+            }
+        }
+
+        internal void ApplySlow(float multiplier, int durationTicks)
+        {
+            if (!IsAlive || durationTicks <= 0)
+            {
+                return;
+            }
+
+            var clamped = Math.Max(0.15f, Math.Min(1f, multiplier));
+            if (clamped >= 0.999f)
+            {
+                return;
+            }
+
+            if (SlowRemainingTicks <= 0 || clamped <= ActiveSlowMultiplier)
+            {
+                ActiveSlowMultiplier = clamped;
+                SlowRemainingTicks = Math.Max(SlowRemainingTicks, durationTicks);
+            }
+        }
+
+        internal void ApplyStun(int durationTicks)
+        {
+            if (!IsAlive || durationTicks <= 0) return;
+            var capped = IsBoss ? Math.Min(durationTicks, 18) : durationTicks;
+            if (capped > StunRemainingTicks)
+            {
+                StunRemainingTicks = capped;
+            }
+        }
+
+        internal int Heal(int amount)
+        {
+            if (!IsAlive || amount <= 0) return 0;
+            var before = Health;
+            Health = Math.Min(MaxHealth, Health + amount);
+            return Health - before;
+        }
+
+        internal void TriggerBossEnrage()
+        {
+            if (!IsAlive) return;
+            IsBossEnraged = true;
+            SlowRemainingTicks = 0;
+            ActiveSlowMultiplier = 1f;
+            StunRemainingTicks = 0;
+        }
+
+        internal void ApplyBurn(int damagePerPulse, int durationTicks, int sourceSiteIndex)
+        {
+            if (!IsAlive || damagePerPulse <= 0 || durationTicks <= 0)
+            {
+                return;
+            }
+
+            if (damagePerPulse >= BurnDamagePerPulse || BurnRemainingTicks <= 0)
+            {
+                BurnDamagePerPulse = damagePerPulse;
+                BurnSourceSiteIndex = sourceSiteIndex;
+            }
+
+            BurnRemainingTicks = Math.Max(BurnRemainingTicks, durationTicks);
+        }
+
+        internal bool TickStatusesAndCheckBurnPulse()
+        {
+            if (ArmorSunderRemainingTicks > 0)
+            {
+                ArmorSunderRemainingTicks--;
+            }
+
+            if (ArmorBreakMarkRemainingTicks > 0)
+            {
+                ArmorBreakMarkRemainingTicks--;
+            }
+
+            if (StunRemainingTicks > 0)
+            {
+                StunRemainingTicks--;
+            }
+
+            if (SlowRemainingTicks > 0)
+            {
+                SlowRemainingTicks--;
+                if (SlowRemainingTicks == 0)
+                {
+                    ActiveSlowMultiplier = 1f;
+                }
+            }
+
+            if (BurnRemainingTicks > 0)
+            {
+                BurnRemainingTicks--;
+                var firePulse = BurnDamagePerPulse > 0 && (BurnRemainingTicks % 15) == 0;
+                if (BurnRemainingTicks == 0 && !firePulse)
+                {
+                    BurnDamagePerPulse = 0;
+                    BurnSourceSiteIndex = -1;
+                }
+
+                return firePulse;
+            }
+
+            return false;
+        }
 
         internal void Advance(double distance, double totalPathLength)
         {
@@ -122,6 +329,15 @@ namespace ShanhaiTD.Battle
             PathProgress = totalPathLength <= 0d
                 ? 1f
                 : (float)Math.Min(1d, TravelledDistance / totalPathLength);
+        }
+
+        internal void Rewind(double distance, double totalPathLength)
+        {
+            var effectiveDistance = IsBoss ? Math.Max(0d, distance) * 0.35d : Math.Max(0d, distance);
+            TravelledDistance = Math.Max(0d, TravelledDistance - effectiveDistance);
+            PathProgress = totalPathLength <= 0d
+                ? 0f
+                : (float)Math.Max(0d, Math.Min(1d, TravelledDistance / totalPathLength));
         }
 
         internal bool TakeDamage(int damage)
@@ -137,15 +353,47 @@ namespace ShanhaiTD.Battle
                 return false;
             }
 
-            IsAlive = false;
+            ClearStatusesOnExit();
             return true;
         }
 
         internal void Leak()
         {
             PathProgress = 1f;
-            IsAlive = false;
+            ClearStatusesOnExit();
         }
+
+        private void ClearStatusesOnExit()
+        {
+            IsAlive = false;
+            ArmorSunderRemainingTicks = 0;
+            ArmorBreakMarkRemainingTicks = 0;
+            SlowRemainingTicks = 0;
+            ActiveSlowMultiplier = 1f;
+            StunRemainingTicks = 0;
+            BurnRemainingTicks = 0;
+            BurnDamagePerPulse = 0;
+            BurnSourceSiteIndex = -1;
+        }
+    }
+
+    /// <summary>Live runtime state of one clickable environmental landmark on the battlefield.</summary>
+    public sealed class PrototypeLandmarkState
+    {
+        internal PrototypeLandmarkState(int index, BattlefieldLandmarkDefinition definition)
+        {
+            Index = index;
+            Definition = definition ?? throw new ArgumentNullException(nameof(definition));
+        }
+
+        public int Index { get; }
+        public BattlefieldLandmarkDefinition Definition { get; }
+        public bool IsActivated { get; internal set; }
+        public int CooldownRemainingTicks { get; internal set; }
+
+        public bool IsReadyToTrigger =>
+            (!Definition.IsOneTimePermanent && CooldownRemainingTicks <= 0) ||
+            (Definition.IsOneTimePermanent && !IsActivated);
     }
 
     /// <summary>A presentation-safe snapshot object for one built tower.</summary>
@@ -165,15 +413,28 @@ namespace ShanhaiTD.Battle
 
         public int Level { get; internal set; }
 
-        /// <summary>Build cost plus all upgrade fees spent; the basis for sell refunds.</summary>
+        public TowerSpecializationBranch Specialization { get; internal set; }
+
+        public bool IsSpecialized => Specialization != TowerSpecializationBranch.None;
+
+        /// <summary>Build cost plus all upgrade and specialization fees spent; the basis for sell refunds.</summary>
         public int TotalInvested { get; internal set; }
 
         public int CooldownRemainingTicks { get; internal set; }
+
+        /// <summary>Remaining ticks on this tower's Level-4 specialization skill cooldown.</summary>
+        public int SkillCooldownRemainingTicks { get; internal set; }
+
+        /// <summary>Configured full duration in ticks of this tower's Level-4 specialization skill cooldown.</summary>
+        public int SkillCooldownDurationTicks { get; internal set; }
     }
 
     /// <summary>A presentation-safe snapshot for one guard fielded by a barracks.</summary>
     public sealed class PrototypeGuardState
     {
+        public const int SummonedMilitiaSiteIndex = -2;
+        private readonly NormalizedPoint _spawnPosition;
+
         internal PrototypeGuardState(
             EntityId id,
             int siteIndex,
@@ -186,7 +447,9 @@ namespace ShanhaiTD.Battle
             int armor,
             int attackDamage,
             int attackCooldownTicks,
-            int respawnDurationTicks)
+            int respawnDurationTicks,
+            int lifetimeTicks = 0,
+            NormalizedPoint? spawnPosition = null)
         {
             Id = id;
             SiteIndex = siteIndex;
@@ -194,7 +457,8 @@ namespace ShanhaiTD.Battle
             PathIndex = pathIndex;
             RallyPathProgress = rallyPathProgress;
             RallyPosition = rallyPosition;
-            Position = rallyPosition;
+            _spawnPosition = spawnPosition ?? rallyPosition;
+            PreviousPosition = Position = _spawnPosition;
             Level = level;
             MaxHealth = maxHealth;
             Health = maxHealth;
@@ -202,6 +466,8 @@ namespace ShanhaiTD.Battle
             AttackDamage = attackDamage;
             AttackCooldownTicks = attackCooldownTicks;
             RespawnDurationTicks = respawnDurationTicks;
+            TotalLifetimeTicks = Math.Max(0, lifetimeTicks);
+            RemainingLifetimeTicks = TotalLifetimeTicks;
             IsAlive = true;
         }
 
@@ -222,14 +488,11 @@ namespace ShanhaiTD.Battle
             PathIndex = pathIndex;
             RallyPathProgress = rallyPathProgress;
             RallyPosition = rallyPosition;
-            if (!IsEngaged)
-            {
-                Position = rallyPosition;
-            }
         }
 
-        /// <summary>The current logical contact point; it is the rally point while idle.</summary>
-        public NormalizedPoint Position { get; private set; }
+        public NormalizedPoint PreviousPosition { get; private set; }
+
+        public NormalizedPoint Position { get; internal set; }
 
         public int Level { get; private set; }
 
@@ -237,7 +500,15 @@ namespace ShanhaiTD.Battle
 
         public int MaxHealth { get; private set; }
 
+        public TowerSpecializationBranch Specialization { get; private set; }
+
         public int Armor { get; private set; }
+
+        public int BonusArmor { get; private set; }
+
+        public int BonusArmorRemainingTicks { get; private set; }
+
+        public int EffectiveArmor => Armor + (BonusArmorRemainingTicks > 0 ? BonusArmor : 0);
 
         public int AttackDamage { get; private set; }
 
@@ -251,9 +522,17 @@ namespace ShanhaiTD.Battle
 
         public bool IsAlive { get; private set; }
 
-        public EntityId TargetEnemyId { get; private set; }
+        public bool IsSummonedMilitia => SiteIndex == SummonedMilitiaSiteIndex;
 
-        public bool IsEngaged => IsAlive && TargetEnemyId.IsValid;
+        public int TotalLifetimeTicks { get; }
+
+        public int RemainingLifetimeTicks { get; private set; }
+
+        internal EntityId AssignedEnemyId { get; private set; }
+
+        public EntityId TargetEnemyId => IsEngaged ? AssignedEnemyId : EntityId.None;
+
+        public bool IsEngaged { get; private set; }
 
         internal int EnemyAttackCooldownRemainingTicks { get; private set; }
 
@@ -263,10 +542,12 @@ namespace ShanhaiTD.Battle
             int armor,
             int attackDamage,
             int attackCooldownTicks,
-            int respawnDurationTicks)
+            int respawnDurationTicks,
+            TowerSpecializationBranch specialization = TowerSpecializationBranch.None)
         {
             var missingHealth = Math.Max(0, MaxHealth - Health);
             Level = level;
+            Specialization = specialization;
             MaxHealth = maxHealth;
             Armor = armor;
             AttackDamage = attackDamage;
@@ -282,6 +563,29 @@ namespace ShanhaiTD.Battle
             }
         }
 
+        internal int Heal(int amount)
+        {
+            if (!IsAlive || amount <= 0)
+            {
+                return 0;
+            }
+
+            var before = Health;
+            Health = Math.Min(MaxHealth, Health + amount);
+            return Health - before;
+        }
+
+        internal void ApplyBonusArmor(int bonusArmor, int durationTicks)
+        {
+            if (!IsAlive || bonusArmor <= 0 || durationTicks <= 0)
+            {
+                return;
+            }
+
+            BonusArmor = Math.Max(BonusArmor, bonusArmor);
+            BonusArmorRemainingTicks = Math.Max(BonusArmorRemainingTicks, durationTicks);
+        }
+
         internal void TickCooldowns()
         {
             if (AttackCooldownRemainingTicks > 0)
@@ -293,18 +597,29 @@ namespace ShanhaiTD.Battle
             {
                 EnemyAttackCooldownRemainingTicks--;
             }
+
+            if (BonusArmorRemainingTicks > 0)
+            {
+                BonusArmorRemainingTicks--;
+                if (BonusArmorRemainingTicks == 0)
+                {
+                    BonusArmor = 0;
+                }
+            }
         }
 
-        internal void Engage(EntityId enemyId, NormalizedPoint contactPosition)
+        internal void BeginMovementTick() => PreviousPosition = Position;
+
+        internal void TrackTarget(EntityId enemyId, bool withinReach)
         {
-            TargetEnemyId = enemyId;
-            Position = contactPosition;
+            AssignedEnemyId = enemyId;
+            IsEngaged = withinReach;
         }
 
         internal void ReleaseTarget()
         {
-            TargetEnemyId = EntityId.None;
-            Position = RallyPosition;
+            AssignedEnemyId = EntityId.None;
+            IsEngaged = false;
             EnemyAttackCooldownRemainingTicks = 0;
         }
 
@@ -325,16 +640,50 @@ namespace ShanhaiTD.Battle
                 return;
             }
 
-            Health = Math.Max(0, Health - Math.Max(1, rawDamage - Armor));
+            Health = Math.Max(0, Health - Math.Max(1, rawDamage - EffectiveArmor));
             if (Health > 0)
             {
                 return;
             }
 
             IsAlive = false;
-            RespawnRemainingTicks = RespawnDurationTicks;
+            RespawnRemainingTicks = IsSummonedMilitia ? 0 : RespawnDurationTicks;
+            RemainingLifetimeTicks = 0;
             AttackCooldownRemainingTicks = 0;
+            BonusArmor = 0;
+            BonusArmorRemainingTicks = 0;
             ReleaseTarget();
+        }
+
+        internal bool TickTemporaryLifetime()
+        {
+            if (!IsSummonedMilitia)
+            {
+                return false;
+            }
+
+            if (!IsAlive)
+            {
+                return true;
+            }
+
+            if (RemainingLifetimeTicks > 0)
+            {
+                RemainingLifetimeTicks--;
+            }
+
+            if (RemainingLifetimeTicks > 0)
+            {
+                return false;
+            }
+
+            IsAlive = false;
+            Health = 0;
+            AttackCooldownRemainingTicks = 0;
+            BonusArmor = 0;
+            BonusArmorRemainingTicks = 0;
+            ReleaseTarget();
+            return true;
         }
 
         internal void TickRespawn()
@@ -356,8 +705,7 @@ namespace ShanhaiTD.Battle
 
             IsAlive = true;
             Health = MaxHealth;
-            Position = RallyPosition;
-            TargetEnemyId = EntityId.None;
+            PreviousPosition = Position = _spawnPosition;
             AttackCooldownRemainingTicks = 0;
             EnemyAttackCooldownRemainingTicks = 0;
         }
@@ -371,6 +719,8 @@ namespace ShanhaiTD.Battle
     {
         public const int MaxTowerLevel = 3;
 
+        public const int SpecializedTowerLevel = 4;
+
         public const int GuardsPerBarracks = 3;
 
         /// <summary>Compatibility constant retained for older presentation/tests; aura slow is no longer used.</summary>
@@ -380,12 +730,30 @@ namespace ShanhaiTD.Battle
         private const double DistanceEpsilon = 1e-9;
         private const double BattlefieldAspectYScale = 9d / 16d;
         public const double MaxBarracksRallyRadius = 0.24d;
+        public const int SkyfireCooldownTicks = 300;
+        public const float SkyfireRadius = 0.125f;
+        public const int SkyfireBaseDamage = 88;
+        public const int SkyfirePerWaveDamage = 8;
+        public const int SkyfireArmorSunderTicks = 180;
+        public const int MilitiaCooldownTicks = 240;
+        public const int MilitiaCount = 2;
+        public const int MilitiaLifetimeTicks = 270;
+        public const int MaxActiveSummonedMilitia = 4;
+        public const double MaxMilitiaSnapRadius = 0.24d;
+        public const int SkyfireEventSiteTag = -2;
+        public const int BossPulseEventSiteTag = -10;
+        public const int BossEnrageEventSiteTag = -11;
         private const double GuardEngagementRadius = 0.070d;
+        private const double GuardMarchPerTick = 0.62d * BattlefieldAspectYScale / BattleClock.TicksPerSecond;
         private const double GuardFormationSpacing = 0.017d;
         private const int EnemyMeleeCooldownTicks = 24;
 
         private readonly List<PrototypeEnemyState> _enemies = new List<PrototypeEnemyState>();
         private readonly List<PrototypeEnemyState> _livingEnemies = new List<PrototypeEnemyState>();
+        private readonly List<PrototypeEnemyState> _skillCandidates = new List<PrototypeEnemyState>(16);
+        private readonly List<PrototypeLandmarkState> _landmarks = new List<PrototypeLandmarkState>(4);
+        private readonly ReadOnlyCollection<PrototypeLandmarkState> _readOnlyLandmarks;
+        private float _globalRangeMultiplier = 1f;
         private readonly ReadOnlyCollection<PrototypeEnemyState> _readOnlyLivingEnemies;
         private readonly Dictionary<EntityId, PrototypeEnemyState> _enemyById =
             new Dictionary<EntityId, PrototypeEnemyState>();
@@ -423,6 +791,17 @@ namespace ShanhaiTD.Battle
             _readOnlyLivingEnemies = _livingEnemies.AsReadOnly();
             _readOnlyTowers = _towers.AsReadOnly();
             _readOnlyGuards = _guards.AsReadOnly();
+            if (Level.Landmarks != null)
+            {
+                for (var lmIdx = 0; lmIdx < Level.Landmarks.Count; lmIdx++)
+                {
+                    if (Level.Landmarks[lmIdx] != null)
+                    {
+                        _landmarks.Add(new PrototypeLandmarkState(lmIdx, Level.Landmarks[lmIdx]));
+                    }
+                }
+            }
+            _readOnlyLandmarks = _landmarks.AsReadOnly();
             _readOnlyCombatEvents = _combatEvents.AsReadOnly();
             Seed = seed;
             Gold = level.StartingGold;
@@ -493,6 +872,29 @@ namespace ShanhaiTD.Battle
 
         public IReadOnlyList<PrototypeGuardState> Guards => _readOnlyGuards;
 
+        public IReadOnlyList<PrototypeLandmarkState> Landmarks => _readOnlyLandmarks;
+
+        public float GlobalRangeMultiplier => _globalRangeMultiplier;
+
+        public bool IsSpecializationAllowed => Level.MaxAllowedTowerLevel >= SpecializedTowerLevel;
+
+        public PrototypeEnemyState FindActiveBoss()
+        {
+            PrototypeEnemyState best = null;
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var cand = _livingEnemies[index];
+                if (cand.IsAlive && cand.IsBoss)
+                {
+                    if (best == null || cand.PathProgress > best.PathProgress)
+                    {
+                        best = cand;
+                    }
+                }
+            }
+            return best;
+        }
+
         /// <summary>
         /// Ordered presentation cues accumulated since the last explicit clear or consume call.
         /// Calling <see cref="Tick"/> never clears this collection.
@@ -528,6 +930,39 @@ namespace ShanhaiTD.Battle
         public bool IsWaveActive { get; private set; }
 
         public PrototypeBattleOutcome Outcome { get; private set; }
+
+        public bool BossEscaped { get; private set; }
+
+        public int SkyfireCooldownRemainingTicks { get; private set; }
+
+        public int MilitiaCooldownRemainingTicks { get; private set; }
+
+        public int GetSkillCooldownRemainingTicks(PrototypeActiveSkillKind kind) =>
+            kind == PrototypeActiveSkillKind.SkyfireSeal
+                ? SkyfireCooldownRemainingTicks
+                : MilitiaCooldownRemainingTicks;
+
+        public int EffectiveSkyfireCooldownTicks =>
+            Math.Max(60, (int)Math.Round(SkyfireCooldownTicks * Balance.SkyfireCooldownScale));
+
+        public int EffectiveMilitiaCooldownTicks =>
+            Math.Max(60, (int)Math.Round(MilitiaCooldownTicks * Balance.MilitiaCooldownScale));
+
+        public int EffectiveMilitiaLifetimeTicks =>
+            Math.Max(60, (int)Math.Round(MilitiaLifetimeTicks * Balance.MilitiaDurationScale));
+
+        public int GetEffectiveSkillCooldownDurationTicks(PrototypeActiveSkillKind kind) =>
+            kind == PrototypeActiveSkillKind.SkyfireSeal
+                ? EffectiveSkyfireCooldownTicks
+                : EffectiveMilitiaCooldownTicks;
+
+        public static int GetSkillCooldownDurationTicks(PrototypeActiveSkillKind kind) =>
+            kind == PrototypeActiveSkillKind.SkyfireSeal
+                ? SkyfireCooldownTicks
+                : MilitiaCooldownTicks;
+
+        public bool CanCastSkill(PrototypeActiveSkillKind kind) =>
+            Outcome == PrototypeBattleOutcome.InProgress && GetSkillCooldownRemainingTicks(kind) == 0;
 
         public void ClearCombatEvents()
         {
@@ -654,6 +1089,228 @@ namespace ShanhaiTD.Battle
         }
 
         /// <summary>
+        /// Ascends a Level-3 tower into one of its two Level-4 master specializations (Branch A or Branch B),
+        /// unlocking its specialized combat profile and independent-cooldown tower skill.
+        /// </summary>
+        public bool TrySpecializeTower(int siteIndex, TowerSpecializationBranch branch)
+        {
+            if (Outcome != PrototypeBattleOutcome.InProgress
+                || Level.MaxAllowedTowerLevel < SpecializedTowerLevel
+                || siteIndex < 0
+                || siteIndex >= Level.BuildSites.Count
+                || (branch != TowerSpecializationBranch.BranchA && branch != TowerSpecializationBranch.BranchB))
+            {
+                return false;
+            }
+
+            var tower = FindTowerAt(siteIndex);
+            if (tower == null || tower.Level != MaxTowerLevel || tower.IsSpecialized)
+            {
+                return false;
+            }
+
+            var spec = Balance.GetTowerSpecialization(tower.Kind, branch);
+            if (spec.SpecializationCost <= 0 || Gold < spec.SpecializationCost)
+            {
+                return false;
+            }
+
+            Gold -= spec.SpecializationCost;
+            tower.TotalInvested += spec.SpecializationCost;
+            tower.Level = SpecializedTowerLevel;
+            tower.Specialization = branch;
+            tower.SkillCooldownDurationTicks = spec.SkillCooldownTicks;
+            tower.SkillCooldownRemainingTicks = 0;
+
+            if (tower.Kind == TowerArchetype.SheBing)
+            {
+                RefreshGuardsForTower(tower);
+            }
+
+            return true;
+        }
+
+        public TowerLevelStats GetEffectiveTowerStats(PrototypeTowerState tower)
+        {
+            if (tower == null)
+            {
+                throw new ArgumentNullException(nameof(tower));
+            }
+
+            var raw = tower.IsSpecialized
+                ? Balance.GetTowerSpecialization(tower.Kind, tower.Specialization).CombatStats
+                : Balance.GetTowerStats(tower.Kind, tower.Level);
+            if (_globalRangeMultiplier <= 1.0001f)
+            {
+                return raw;
+            }
+
+            var boostedRange = Math.Min(0.95f, raw.Range * _globalRangeMultiplier);
+            return new TowerLevelStats(
+                raw.Level,
+                raw.Damage,
+                boostedRange,
+                raw.CooldownTicks,
+                raw.SplashRadius,
+                raw.ArmorPiercing,
+                raw.SlowMultiplier,
+                raw.UpgradeCost);
+        }
+
+        public bool TryInteractLandmark(int landmarkIndex)
+        {
+            if (Outcome != PrototypeBattleOutcome.InProgress || landmarkIndex < 0 || landmarkIndex >= _landmarks.Count)
+            {
+                return false;
+            }
+
+            var lm = _landmarks[landmarkIndex];
+            var def = lm.Definition;
+            if (!lm.IsReadyToTrigger || Gold < def.GoldCost)
+            {
+                return false;
+            }
+
+            if (def.GoldCost > 0)
+            {
+                Gold -= def.GoldCost;
+            }
+
+            if (def.BonusGold > 0)
+            {
+                Gold += def.BonusGold;
+            }
+
+            lm.IsActivated = true;
+            lm.CooldownRemainingTicks = def.CooldownTicks;
+            ExecuteLandmarkEffect(lm);
+            return true;
+        }
+
+        private void ExecuteLandmarkEffect(PrototypeLandmarkState lm)
+        {
+            var def = lm.Definition;
+            AddCombatEvent(
+                PrototypeCombatEventKind.LandmarkTriggered,
+                EntityId.None,
+                EntityId.None,
+                def.Position,
+                def.Position,
+                def.EffectPower,
+                lm.Index,
+                null,
+                def.EffectRadius,
+                def.EffectRadius);
+
+            switch (def.Kind)
+            {
+                case BattlefieldLandmarkKind.BellPavilion:
+                {
+                    CollectEnemiesWithinRadius(def.Position, def.EffectRadius, includeFlying: true, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplyStun(39);
+                        ApplyNeutralLandmarkDamage(victim, def.EffectPower, def.Position);
+                    }
+                    _skillCandidates.Clear();
+                    break;
+                }
+
+                case BattlefieldLandmarkKind.SignalBeacon:
+                {
+                    var bonusScale = 1f + (def.EffectPower / 100f);
+                    if (bonusScale > _globalRangeMultiplier)
+                    {
+                        _globalRangeMultiplier = bonusScale;
+                    }
+                    break;
+                }
+
+                case BattlefieldLandmarkKind.MiguSacredTree:
+                {
+                    CollectEnemiesWithinRadius(def.Position, def.EffectRadius, includeFlying: true, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplySlow(0.55f, 90);
+                        ApplyNeutralLandmarkDamage(victim, def.EffectPower, def.Position);
+                    }
+                    _skillCandidates.Clear();
+                    break;
+                }
+
+                case BattlefieldLandmarkKind.ZhaoyaoRuneStele:
+                {
+                    CollectEnemiesWithinRadius(def.Position, def.EffectRadius, includeFlying: true, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplyArmorSunder(105);
+                        ApplyNeutralLandmarkDamage(victim, def.EffectPower, def.Position);
+                    }
+                    _skillCandidates.Clear();
+                    break;
+                }
+            }
+        }
+
+        private void ApplyNeutralLandmarkDamage(PrototypeEnemyState enemy, int trueDamage, NormalizedPoint origin)
+        {
+            if (enemy == null || !enemy.IsAlive || trueDamage <= 0) return;
+            var enemyDef = Balance.GetEnemyDefinition(enemy.Kind);
+            var applied = Math.Min(enemy.Health, Math.Max(1, trueDamage));
+            var targetPos = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+            var killed = enemy.TakeDamage(applied);
+            AddCombatEvent(PrototypeCombatEventKind.EnemyHit, EntityId.None, enemy.Id, origin, targetPos, applied);
+            if (killed)
+            {
+                _livingEnemies.Remove(enemy);
+                Gold += enemyDef.Bounty;
+                AddCombatEvent(PrototypeCombatEventKind.EnemyDied, EntityId.None, enemy.Id, origin, targetPos, applied);
+            }
+        }
+
+        private void UpdateLandmarks()
+        {
+            for (var i = 0; i < _landmarks.Count; i++)
+            {
+                var lm = _landmarks[i];
+                if (lm.CooldownRemainingTicks > 0)
+                {
+                    lm.CooldownRemainingTicks--;
+                }
+
+                // Awakened Zhaoyao Rune Stele pulses automatically whenever enemies enter its radius!
+                if (lm.IsActivated &&
+                    lm.Definition.Kind == BattlefieldLandmarkKind.ZhaoyaoRuneStele &&
+                    lm.CooldownRemainingTicks <= 0 &&
+                    _livingEnemies.Count > 0)
+                {
+                    CollectEnemiesWithinRadius(lm.Definition.Position, lm.Definition.EffectRadius, includeFlying: true, _skillCandidates);
+                    var hasTarget = _skillCandidates.Count > 0;
+                    _skillCandidates.Clear();
+                    if (hasTarget)
+                    {
+                        lm.CooldownRemainingTicks = Math.Max(60, lm.Definition.CooldownTicks);
+                        ExecuteLandmarkEffect(lm);
+                    }
+                }
+            }
+        }
+
+        public double GetEffectiveBarracksRallyRadius(PrototypeTowerState tower)
+        {
+            if (tower != null && tower.Kind == TowerArchetype.SheBing && tower.IsSpecialized)
+            {
+                var spec = Balance.GetTowerSpecialization(TowerArchetype.SheBing, tower.Specialization);
+                return Math.Max(MaxBarracksRallyRadius, spec.Range);
+            }
+
+            return MaxBarracksRallyRadius;
+        }
+
+        /// <summary>
         /// Removes the tower on a site and refunds the configured share of the total invested gold.
         /// Returns the refund, or -1 when the site is empty or invalid.
         /// </summary>
@@ -761,7 +1418,8 @@ namespace ShanhaiTD.Battle
             var distFromTowerSq = MetricDistanceSquared(
                 (double)towerSite.X - projectedPosition.X,
                 (double)towerSite.Y - projectedPosition.Y);
-            if (distFromTowerSq > (MaxBarracksRallyRadius * MaxBarracksRallyRadius) + DistanceEpsilon)
+            var maxRallyRadius = GetEffectiveBarracksRallyRadius(tower);
+            if (distFromTowerSq > (maxRallyRadius * maxRallyRadius) + DistanceEpsilon)
             {
                 return false;
             }
@@ -782,6 +1440,210 @@ namespace ShanhaiTD.Battle
             return true;
         }
 
+        /// <summary>
+        /// Strikes all living ground and airborne enemies inside <see cref="SkyfireRadius"/> around
+        /// <paramref name="targetPoint"/> with armor-ignoring celestial fire and sunders surviving
+        /// targets' armor for <see cref="SkyfireArmorSunderTicks"/>.
+        /// </summary>
+        public bool TryCastSkyfire(NormalizedPoint targetPoint, out int enemiesHit)
+        {
+            enemiesHit = 0;
+            if (!CanCastSkill(PrototypeActiveSkillKind.SkyfireSeal)
+                || float.IsNaN(targetPoint.X) || float.IsInfinity(targetPoint.X)
+                || float.IsNaN(targetPoint.Y) || float.IsInfinity(targetPoint.Y))
+            {
+                return false;
+            }
+
+            var center = new NormalizedPoint(
+                (float)Math.Max(0d, Math.Min(1d, targetPoint.X)),
+                (float)Math.Max(0d, Math.Min(1d, targetPoint.Y)));
+            SkyfireCooldownRemainingTicks = EffectiveSkyfireCooldownTicks;
+
+            var radiusSq = (double)SkyfireRadius * SkyfireRadius;
+            _splashCandidates.Clear();
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var candidate = _livingEnemies[index];
+                if (!candidate.IsAlive)
+                {
+                    continue;
+                }
+
+                if (DistanceSquared(center, candidate.PathIndex, candidate.PathProgress) <= radiusSq + DistanceEpsilon)
+                {
+                    _splashCandidates.Add(candidate);
+                }
+            }
+
+            enemiesHit = _splashCandidates.Count;
+            AddCombatEvent(
+                PrototypeCombatEventKind.SkyfireCast,
+                EntityId.None,
+                EntityId.None,
+                center,
+                center,
+                enemiesHit,
+                SkyfireEventSiteTag,
+                null,
+                SkyfireRadius,
+                SkyfireRadius);
+
+            var rawDamage = SkyfireBaseDamage + Balance.SkyfireBonusDamage + (Math.Max(0, CurrentWaveNumber - 1) * SkyfirePerWaveDamage);
+            for (var index = 0; index < _splashCandidates.Count; index++)
+            {
+                var enemy = _splashCandidates[index];
+                if (!enemy.IsAlive)
+                {
+                    continue;
+                }
+
+                var enemyDef = Balance.GetEnemyDefinition(enemy.Kind);
+                var targetPosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+                var appliedDamage = Math.Min(enemy.Health, Math.Max(1, rawDamage));
+                enemy.ApplyArmorSunder(SkyfireArmorSunderTicks);
+                var killed = enemy.TakeDamage(appliedDamage);
+                AddCombatEvent(
+                    PrototypeCombatEventKind.EnemyHit,
+                    EntityId.None,
+                    enemy.Id,
+                    center,
+                    targetPosition,
+                    appliedDamage,
+                    SkyfireEventSiteTag,
+                    null,
+                    SkyfireRadius,
+                    SkyfireRadius);
+                if (killed)
+                {
+                    _livingEnemies.Remove(enemy);
+                    Gold += enemyDef.Bounty;
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.EnemyDied,
+                        EntityId.None,
+                        enemy.Id,
+                        center,
+                        targetPosition,
+                        appliedDamage,
+                        SkyfireEventSiteTag,
+                        null,
+                        SkyfireRadius,
+                        SkyfireRadius);
+                }
+            }
+
+            _splashCandidates.Clear();
+            ResolveWaveCompletion();
+            return true;
+        }
+
+        /// <summary>
+        /// Projects <paramref name="desiredPoint"/> onto the closest road within
+        /// <see cref="MaxMilitiaSnapRadius"/> and deploys two temporary mountain-shrine spear militia.
+        /// </summary>
+        public bool TrySummonMilitia(NormalizedPoint desiredPoint, out NormalizedPoint snappedRoadPoint)
+        {
+            snappedRoadPoint = default;
+            if (!CanCastSkill(PrototypeActiveSkillKind.MilitiaCall)
+                || float.IsNaN(desiredPoint.X) || float.IsInfinity(desiredPoint.X)
+                || float.IsNaN(desiredPoint.Y) || float.IsInfinity(desiredPoint.Y))
+            {
+                return false;
+            }
+
+            var clamped = new NormalizedPoint(
+                (float)Math.Max(0d, Math.Min(1d, desiredPoint.X)),
+                (float)Math.Max(0d, Math.Min(1d, desiredPoint.Y)));
+            FindClosestRallyPoint(
+                clamped,
+                out var pathIndex,
+                out var pathProgress,
+                out snappedRoadPoint,
+                out var tangentX,
+                out var tangentY);
+
+            var snapDistSq = MetricDistanceSquared(
+                (double)clamped.X - snappedRoadPoint.X,
+                (double)clamped.Y - snappedRoadPoint.Y);
+            if (snapDistSq > (MaxMilitiaSnapRadius * MaxMilitiaSnapRadius) + DistanceEpsilon)
+            {
+                return false;
+            }
+
+            MilitiaCooldownRemainingTicks = EffectiveMilitiaCooldownTicks;
+
+            var activeSummoned = 0;
+            for (var index = 0; index < _guards.Count; index++)
+            {
+                if (_guards[index].IsSummonedMilitia)
+                {
+                    activeSummoned++;
+                }
+            }
+
+            while (activeSummoned + MilitiaCount > MaxActiveSummonedMilitia)
+            {
+                var removed = false;
+                for (var index = 0; index < _guards.Count; index++)
+                {
+                    if (_guards[index].IsSummonedMilitia)
+                    {
+                        _guards[index].ReleaseTarget();
+                        _guards.RemoveAt(index);
+                        activeSummoned--;
+                        removed = true;
+                        break;
+                    }
+                }
+
+                if (!removed)
+                {
+                    break;
+                }
+            }
+
+            var waveTierOffset = Math.Max(0, CurrentWaveNumber - 1);
+            var militiaLevel = Math.Min(MaxTowerLevel, 1 + (waveTierOffset / 4));
+            var militiaMaxHealth = 96 + Balance.MilitiaBonusHealth + (waveTierOffset * 10);
+            const int militiaArmor = 3;
+            var militiaAttack = 11 + waveTierOffset;
+            const int militiaCooldown = 22;
+
+            for (var slotIndex = 0; slotIndex < MilitiaCount; slotIndex++)
+            {
+                if (_nextGuardEntityValue == 0 || _nextGuardEntityValue <= _nextEntityValue)
+                {
+                    throw new InvalidOperationException("The prototype battle exhausted its guard entity id space.");
+                }
+
+                var rallyPosition = OffsetGuardRallyPosition(snappedRoadPoint, tangentX, tangentY, slotIndex);
+                _guards.Add(new PrototypeGuardState(
+                    new EntityId(_nextGuardEntityValue--),
+                    PrototypeGuardState.SummonedMilitiaSiteIndex,
+                    slotIndex,
+                    pathIndex,
+                    pathProgress,
+                    rallyPosition,
+                    militiaLevel,
+                    militiaMaxHealth,
+                    militiaArmor,
+                    militiaAttack,
+                    militiaCooldown,
+                    respawnDurationTicks: 0,
+                    lifetimeTicks: EffectiveMilitiaLifetimeTicks));
+            }
+
+            AddCombatEvent(
+                PrototypeCombatEventKind.MilitiaSummoned,
+                EntityId.None,
+                EntityId.None,
+                snappedRoadPoint,
+                snappedRoadPoint,
+                MilitiaCount,
+                PrototypeGuardState.SummonedMilitiaSiteIndex);
+            return true;
+        }
+
         public void Tick()
         {
             if (Outcome != PrototypeBattleOutcome.InProgress)
@@ -791,11 +1653,63 @@ namespace ShanhaiTD.Battle
 
             TickNumber++;
 
+            if (SkyfireCooldownRemainingTicks > 0)
+            {
+                SkyfireCooldownRemainingTicks--;
+            }
+
+            if (MilitiaCooldownRemainingTicks > 0)
+            {
+                MilitiaCooldownRemainingTicks--;
+            }
+
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var enemy = _livingEnemies[index];
+                if (enemy.TickStatusesAndCheckBurnPulse() && enemy.IsAlive)
+                {
+                    var burnDmg = Math.Min(enemy.Health, Math.Max(1, enemy.BurnDamagePerPulse));
+                    var burnSite = enemy.BurnSourceSiteIndex;
+                    var burnSourcePos = burnSite >= 0 && burnSite < Level.BuildSites.Count
+                        ? Level.BuildSites[burnSite]
+                        : GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+                    var targetPos = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+                    var killed = enemy.TakeDamage(burnDmg);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.EnemyHit,
+                        EntityId.None,
+                        enemy.Id,
+                        burnSourcePos,
+                        targetPos,
+                        burnDmg,
+                        burnSite,
+                        TowerArchetype.SuiHuo);
+                    if (killed)
+                    {
+                        _livingEnemies.RemoveAt(index);
+                        index--;
+                        var def = Balance.GetEnemyDefinition(enemy.Kind);
+                        Gold += def.Bounty;
+                        AddCombatEvent(
+                            PrototypeCombatEventKind.EnemyDied,
+                            EntityId.None,
+                            enemy.Id,
+                            burnSourcePos,
+                            targetPos,
+                            burnDmg,
+                            burnSite,
+                            TowerArchetype.SuiHuo);
+                    }
+                }
+            }
+
             if (IsWaveActive)
             {
                 SpawnEnemiesDueThisTick();
             }
 
+            UpdateLandmarks();
+            UpdateBossAbilities();
             UpdateGuards();
             UpdateTowers();
             MoveEnemiesAndResolveLeaks();
@@ -806,6 +1720,164 @@ namespace ShanhaiTD.Battle
             }
 
             ResolveWaveCompletion();
+        }
+
+        private void UpdateBossAbilities()
+        {
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var boss = _livingEnemies[index];
+                if (!boss.IsAlive || !boss.IsBoss)
+                {
+                    continue;
+                }
+
+                var bossPos = GetPathPosition(boss.PathIndex, boss.PathProgress);
+
+                // Phase-2 Awakening at <= 50% HP: 九尾怒焰 (speed surge + twin MoYa escorts + guard scorch)
+                if (!boss.IsBossEnraged && boss.Health <= (boss.MaxHealth / 2))
+                {
+                    boss.TriggerBossEnrage();
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.BossSkillTriggered,
+                        boss.Id,
+                        EntityId.None,
+                        bossPos,
+                        bossPos,
+                        2,
+                        BossEnrageEventSiteTag,
+                        null,
+                        0.18f,
+                        0.18f);
+
+                    ScorchGuardsNear(boss, bossPos, 0.115f, 16);
+
+                    var routeA = 0;
+                    var routeB = Level.Paths.Count > 1 ? 1 : 0;
+                    var escortA = SpawnBossEscort(EnemyArchetype.MoYa, routeA, Math.Max(0d, boss.PathProgress * 0.62d));
+                    var escortB = SpawnBossEscort(EnemyArchetype.MoYa, routeB, Math.Max(0d, boss.PathProgress * 0.56d));
+                    _ = escortA;
+                    _ = escortB;
+                }
+
+                if (boss.BossPulseTimerTicks > 0)
+                {
+                    boss.BossPulseTimerTicks--;
+                }
+
+                // Periodic Fox-Fire Barrier Pulse: 浊墨狐火障 (rallies nearby beasts & scorches blocking guards)
+                if (boss.BossPulseTimerTicks <= 0)
+                {
+                    boss.BossPulseTimerTicks = boss.IsBossEnraged ? 180 : 225;
+                    var healedAllies = 0;
+                    var allyRadiusSq = (0.165d * 0.165d) + DistanceEpsilon;
+                    for (var otherIdx = 0; otherIdx < _livingEnemies.Count; otherIdx++)
+                    {
+                        var ally = _livingEnemies[otherIdx];
+                        if (!ally.IsAlive || ally.Id == boss.Id)
+                        {
+                            continue;
+                        }
+
+                        if (DistanceSquared(bossPos, ally.PathIndex, ally.PathProgress) <= allyRadiusSq)
+                        {
+                            if (ally.Heal(42) > 0)
+                            {
+                                healedAllies++;
+                            }
+                        }
+                    }
+
+                    var scorched = ScorchGuardsNear(boss, bossPos, 0.095f, 13);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.BossSkillTriggered,
+                        boss.Id,
+                        EntityId.None,
+                        bossPos,
+                        bossPos,
+                        Math.Max(1, healedAllies + scorched),
+                        BossPulseEventSiteTag,
+                        null,
+                        0.15f,
+                        0.15f);
+                }
+            }
+        }
+
+        private PrototypeEnemyState SpawnBossEscort(EnemyArchetype kind, int pathIndex, double initialProgress)
+        {
+            var clampedPath = Math.Max(0, Math.Min(Level.Paths.Count - 1, pathIndex));
+            var definition = Balance.GetEnemyDefinition(kind);
+            if (_nextEntityValue == 0)
+            {
+                throw new InvalidOperationException("The prototype battle exhausted its entity id space.");
+            }
+
+            var escort = new PrototypeEnemyState(
+                new EntityId(_nextEntityValue++),
+                kind,
+                definition.MaxHealth,
+                definition.Armor,
+                clampedPath);
+            if (initialProgress > 0d)
+            {
+                var clampedProg = Math.Max(0d, Math.Min(0.72d, initialProgress));
+                escort.Advance(_pathLengths[clampedPath] * clampedProg, _pathLengths[clampedPath]);
+            }
+
+            _enemies.Add(escort);
+            _livingEnemies.Add(escort);
+            _enemyById[escort.Id] = escort;
+            return escort;
+        }
+
+        private int ScorchGuardsNear(PrototypeEnemyState boss, NormalizedPoint origin, float radius, int rawDamage)
+        {
+            var hitCount = 0;
+            var radiusSq = ((double)radius * radius) + DistanceEpsilon;
+            for (var gIdx = 0; gIdx < _guards.Count; gIdx++)
+            {
+                var guard = _guards[gIdx];
+                if (!guard.IsAlive)
+                {
+                    continue;
+                }
+
+                var dSq = MetricDistanceSquared((double)origin.X - guard.Position.X, (double)origin.Y - guard.Position.Y);
+                if (dSq > radiusSq)
+                {
+                    continue;
+                }
+
+                var applied = Math.Min(guard.Health, Math.Max(1, rawDamage - guard.EffectiveArmor));
+                var guardPos = guard.Position;
+                guard.TakeDamage(rawDamage);
+                hitCount++;
+                AddCombatEvent(
+                    PrototypeCombatEventKind.SoldierHit,
+                    boss.Id,
+                    guard.Id,
+                    origin,
+                    guardPos,
+                    applied);
+                if (!guard.IsAlive)
+                {
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.SoldierDied,
+                        boss.Id,
+                        guard.Id,
+                        origin,
+                        guardPos,
+                        applied);
+                    if (guard.IsSummonedMilitia)
+                    {
+                        _guards.RemoveAt(gIdx);
+                        gIdx--;
+                    }
+                }
+            }
+
+            return hitCount;
         }
 
         private void SpawnEnemiesDueThisTick()
@@ -848,6 +1920,7 @@ namespace ShanhaiTD.Battle
                 new EntityId(_nextEntityValue++),
                 kind,
                 definition.MaxHealth,
+                definition.Armor,
                 pathIndex);
             _enemies.Add(enemy);
             _livingEnemies.Add(enemy);
@@ -863,8 +1936,8 @@ namespace ShanhaiTD.Battle
                 out var projectedPosition,
                 out var tangentX,
                 out var tangentY);
-            GetGuardLevelStats(
-                tower.Level,
+            GetGuardStatsForTower(
+                tower,
                 out var maxHealth,
                 out var armor,
                 out var attackDamage,
@@ -879,7 +1952,7 @@ namespace ShanhaiTD.Battle
                 }
 
                 var rallyPosition = OffsetGuardRallyPosition(projectedPosition, tangentX, tangentY, slotIndex);
-                _guards.Add(new PrototypeGuardState(
+                var created = new PrototypeGuardState(
                     new EntityId(_nextGuardEntityValue--),
                     tower.SiteIndex,
                     slotIndex,
@@ -891,14 +1964,21 @@ namespace ShanhaiTD.Battle
                     armor,
                     attackDamage,
                     attackCooldownTicks,
-                    respawnDurationTicks));
+                    respawnDurationTicks,
+                    spawnPosition: Level.BuildSites[tower.SiteIndex]);
+                if (tower.IsSpecialized)
+                {
+                    created.ApplyLevel(tower.Level, maxHealth, armor, attackDamage, attackCooldownTicks, respawnDurationTicks, tower.Specialization);
+                }
+
+                _guards.Add(created);
             }
         }
 
         private void RefreshGuardsForTower(PrototypeTowerState tower)
         {
-            GetGuardLevelStats(
-                tower.Level,
+            GetGuardStatsForTower(
+                tower,
                 out var maxHealth,
                 out var armor,
                 out var attackDamage,
@@ -915,7 +1995,8 @@ namespace ShanhaiTD.Battle
                         armor,
                         attackDamage,
                         attackCooldownTicks,
-                        respawnDurationTicks);
+                        respawnDurationTicks,
+                        tower.Specialization);
                 }
             }
         }
@@ -931,16 +2012,27 @@ namespace ShanhaiTD.Battle
             }
         }
 
-        private void GetGuardLevelStats(
-            int level,
+        private void GetGuardStatsForTower(
+            PrototypeTowerState tower,
             out int maxHealth,
             out int armor,
             out int attackDamage,
             out int attackCooldownTicks,
             out int respawnDurationTicks)
         {
-            var towerStats = Balance.GetTowerStats(TowerArchetype.SheBing, level);
-            var guardStats = Balance.GetGuardStats(level);
+            if (tower.IsSpecialized)
+            {
+                var spec = Balance.GetTowerSpecialization(TowerArchetype.SheBing, tower.Specialization);
+                attackDamage = spec.Damage;
+                attackCooldownTicks = spec.CooldownTicks;
+                maxHealth = spec.GuardMaxHealth;
+                armor = spec.GuardArmor;
+                respawnDurationTicks = spec.GuardRespawnDurationTicks;
+                return;
+            }
+
+            var towerStats = Balance.GetTowerStats(TowerArchetype.SheBing, tower.Level);
+            var guardStats = Balance.GetGuardStats(tower.Level);
             attackDamage = towerStats.Damage;
             attackCooldownTicks = towerStats.CooldownTicks;
             maxHealth = guardStats.MaxHealth;
@@ -953,14 +2045,24 @@ namespace ShanhaiTD.Battle
             for (var guardIndex = 0; guardIndex < _guards.Count; guardIndex++)
             {
                 var guard = _guards[guardIndex];
-                if (!guard.IsAlive)
+                guard.BeginMovementTick();
+                if (guard.IsSummonedMilitia)
+                {
+                    if (guard.TickTemporaryLifetime())
+                    {
+                        _guards.RemoveAt(guardIndex);
+                        guardIndex--;
+                        continue;
+                    }
+                }
+                else if (!guard.IsAlive)
                 {
                     guard.TickRespawn();
                     continue;
                 }
 
                 guard.TickCooldowns();
-                var target = FindEnemyById(guard.TargetEnemyId);
+                var target = FindEnemyById(guard.AssignedEnemyId);
                 if (!CanGuardEngage(guard, target))
                 {
                     guard.ReleaseTarget();
@@ -969,10 +2071,21 @@ namespace ShanhaiTD.Battle
 
                 if (target == null)
                 {
+                    MoveGuardToward(guard, guard.RallyPosition);
                     continue;
                 }
 
-                guard.Engage(target.Id, GetPathPosition(target.PathIndex, target.PathProgress));
+                var enemyPoint = GetPathPosition(target.PathIndex, target.PathProgress);
+                var reach = (target.IsBoss ? 0.045d : target.Kind == EnemyArchetype.JiaXiao ? 0.036d : 0.031d) * BattlefieldAspectYScale;
+                var contactPoint = GuardContactPoint(guard, target, enemyPoint, reach);
+                MoveGuardToward(guard, contactPoint);
+                var contactDistance = MetricDistanceSquared(guard.Position.X - enemyPoint.X, guard.Position.Y - enemyPoint.Y);
+                guard.TrackTarget(target.Id, contactDistance <= reach * reach + DistanceEpsilon);
+                if (!guard.IsEngaged)
+                {
+                    continue;
+                }
+
                 if (guard.AttackCooldownRemainingTicks == 0)
                 {
                     ApplyGuardDamage(target, guard);
@@ -985,15 +2098,54 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                if (guard.EnemyAttackCooldownRemainingTicks == 0)
+                if (!target.IsStunned && guard.EnemyAttackCooldownRemainingTicks == 0)
                 {
                     ApplyEnemyCounterattack(target, guard);
                     if (guard.IsAlive)
                     {
                         guard.StartEnemyAttackCooldown(EnemyMeleeCooldownTicks);
                     }
+                    else if (guard.IsSummonedMilitia)
+                    {
+                        _guards.RemoveAt(guardIndex);
+                        guardIndex--;
+                        continue;
+                    }
                 }
             }
+        }
+
+        private static void MoveGuardToward(PrototypeGuardState guard, NormalizedPoint destination)
+        {
+            var dx = (double)destination.X - guard.Position.X;
+            var dy = (double)destination.Y - guard.Position.Y;
+            var distance = Math.Sqrt(MetricDistanceSquared(dx, dy));
+            if (distance <= GuardMarchPerTick)
+            {
+                guard.Position = destination;
+                return;
+            }
+
+            var step = GuardMarchPerTick / distance;
+            guard.Position = new NormalizedPoint((float)(guard.Position.X + dx * step), (float)(guard.Position.Y + dy * step));
+        }
+
+        private NormalizedPoint GuardContactPoint(PrototypeGuardState guard, PrototypeEnemyState enemy, NormalizedPoint center, double reach)
+        {
+            var ahead = GetPathPosition(enemy.PathIndex, Math.Min(1f, enemy.PathProgress + 0.01f));
+            var dx = (double)ahead.X - center.X;
+            var dy = ((double)ahead.Y - center.Y) * BattlefieldAspectYScale;
+            var length = Math.Sqrt(dx * dx + dy * dy);
+            if (length <= DistanceEpsilon) return center;
+
+            // Keep the three spears in front of the enemy along the road tangent.
+            var degrees = guard.IsSummonedMilitia ? (guard.SlotIndex - 0.5d) * 38d : (guard.SlotIndex - 1) * 42d;
+            var radians = degrees * Math.PI / 180d;
+            var cos = Math.Cos(radians);
+            var sin = Math.Sin(radians);
+            return new NormalizedPoint(
+                (float)Math.Max(0d, Math.Min(1d, center.X + (dx * cos - dy * sin) * reach / length)),
+                (float)Math.Max(0d, Math.Min(1d, center.Y + (dx * sin + dy * cos) * reach / (length * BattlefieldAspectYScale))));
         }
 
         public PrototypeEnemyState FindEnemyById(EntityId id)
@@ -1040,7 +2192,7 @@ namespace ShanhaiTD.Battle
             for (var index = 0; index < _guards.Count; index++)
             {
                 var other = _guards[index];
-                if (other.Id != guardId && other.IsAlive && other.TargetEnemyId == enemyId)
+                if (other.Id != guardId && other.IsAlive && other.AssignedEnemyId == enemyId)
                 {
                     return true;
                 }
@@ -1052,9 +2204,11 @@ namespace ShanhaiTD.Battle
         private void ApplyGuardDamage(PrototypeEnemyState enemy, PrototypeGuardState guard)
         {
             var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
-            var towerStats = Balance.GetTowerStats(TowerArchetype.SheBing, guard.Level);
+            var towerStats = guard.Specialization != TowerSpecializationBranch.None
+                ? Balance.GetTowerSpecialization(TowerArchetype.SheBing, guard.Specialization).CombatStats
+                : Balance.GetTowerStats(TowerArchetype.SheBing, Math.Min(MaxTowerLevel, guard.Level));
             var piercing = Math.Max(0f, Math.Min(1f, towerStats.ArmorPiercing));
-            var remainingArmor = enemyDefinition.Armor * (1f - piercing);
+            var remainingArmor = enemy.EffectiveArmor * (1f - piercing);
             var damage = Math.Min(enemy.Health, Math.Max(1, (int)Math.Floor(guard.AttackDamage - remainingArmor)));
             var targetPosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
             AddCombatEvent(
@@ -1091,7 +2245,7 @@ namespace ShanhaiTD.Battle
             var sourcePosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
             var targetPosition = guard.Position;
             var rawDamage = Balance.GetEnemyDefinition(enemy.Kind).MeleeDamage;
-            var damage = Math.Min(guard.Health, Math.Max(1, rawDamage - guard.Armor));
+            var damage = Math.Min(guard.Health, Math.Max(1, rawDamage - guard.EffectiveArmor));
             AddCombatEvent(
                 PrototypeCombatEventKind.EnemyCounterattacked,
                 enemy.Id,
@@ -1124,9 +2278,27 @@ namespace ShanhaiTD.Battle
             for (var towerIndex = 0; towerIndex < _towers.Count; towerIndex++)
             {
                 var tower = _towers[towerIndex];
+                if (tower.IsSpecialized)
+                {
+                    if (tower.SkillCooldownRemainingTicks > 0)
+                    {
+                        tower.SkillCooldownRemainingTicks--;
+                    }
+
+                    if (tower.SkillCooldownRemainingTicks == 0)
+                    {
+                        var spec = Balance.GetTowerSpecialization(tower.Kind, tower.Specialization);
+                        if (TryExecuteTowerSpecializationSkill(tower, spec))
+                        {
+                            tower.SkillCooldownDurationTicks = Math.Max(1, spec.SkillCooldownTicks);
+                            tower.SkillCooldownRemainingTicks = tower.SkillCooldownDurationTicks;
+                        }
+                    }
+                }
+
                 if (tower.Kind == TowerArchetype.SheBing)
                 {
-                    // Barracks damage is dealt by its guards at their contact point.
+                    // Barracks basic melee damage is dealt by its guards at their contact point.
                     tower.CooldownRemainingTicks = 0;
                     continue;
                 }
@@ -1141,7 +2313,7 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                var towerStats = Balance.GetTowerStats(tower.Kind, tower.Level);
+                var towerStats = GetEffectiveTowerStats(tower);
                 var target = FindClosestToExitTarget(tower, towerStats.Range);
                 if (target == null)
                 {
@@ -1172,6 +2344,429 @@ namespace ShanhaiTD.Battle
                 }
 
                 tower.CooldownRemainingTicks = Math.Max(1, towerStats.CooldownTicks);
+            }
+        }
+
+        private bool TryExecuteTowerSpecializationSkill(
+            PrototypeTowerState tower,
+            TowerSpecializationDefinition spec)
+        {
+            var sitePos = Level.BuildSites[tower.SiteIndex];
+            switch (spec.SkillKind)
+            {
+                case TowerSpecializationSkillKind.NetSnare:
+                {
+                    var lead = FindClosestToExitTarget(tower, spec.Range);
+                    if (lead == null) return false;
+                    var center = GetPathPosition(lead.PathIndex, lead.PathProgress);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        lead.Id,
+                        sitePos,
+                        center,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+                    CollectEnemiesWithinRadius(center, spec.SkillRadius, includeFlying: true, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplySlow(spec.SkillControlValue, spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(victim, spec.SkillPower, sitePos, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.SunPiercerBolt:
+                {
+                    var toughest = FindHighestHealthTarget(sitePos, spec.SkillRadius, includeFlying: true);
+                    if (toughest == null) return false;
+                    var targetPos = GetPathPosition(toughest.PathIndex, toughest.PathProgress);
+                    var hpRatio = toughest.MaxHealth > 0 ? (float)toughest.Health / toughest.MaxHealth : 1f;
+                    var rawTrueDmg = spec.SkillPower + (hpRatio <= spec.SkillControlValue ? spec.SkillSecondaryPower : 0);
+                    toughest.ApplyArmorSunder(spec.SkillDurationTicks);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        toughest.Id,
+                        sitePos,
+                        targetPos,
+                        rawTrueDmg,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        0f,
+                        spec.SkillKind);
+                    ApplyDirectSkillDamage(toughest, rawTrueDmg, sitePos, tower);
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.BlazingMire:
+                {
+                    var lead = FindClosestToExitTarget(tower, spec.Range);
+                    if (lead == null) return false;
+                    var center = GetPathPosition(lead.PathIndex, lead.PathProgress);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        lead.Id,
+                        sitePos,
+                        center,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+                    CollectEnemiesWithinRadius(center, spec.SkillRadius, includeFlying: false, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplyBurn(spec.SkillSecondaryPower, spec.SkillDurationTicks, tower.SiteIndex);
+                        victim.ApplySlow(spec.SkillControlValue, spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(victim, spec.SkillPower, sitePos, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.ThunderQuake:
+                {
+                    var lead = FindClosestToExitTarget(tower, spec.Range);
+                    if (lead == null) return false;
+                    var center = GetPathPosition(lead.PathIndex, lead.PathProgress);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        lead.Id,
+                        sitePos,
+                        center,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+                    CollectEnemiesWithinRadius(center, spec.SkillRadius, includeFlying: false, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.ApplyStun(spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(victim, spec.SkillPower, sitePos, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.ArcaneChain:
+                {
+                    var current = FindClosestToExitTarget(tower, spec.Range);
+                    if (current == null) return false;
+                    var firstPos = GetPathPosition(current.PathIndex, current.PathProgress);
+                    var maxTargets = Math.Max(1, spec.SkillSecondaryPower);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        current.Id,
+                        sitePos,
+                        firstPos,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+
+                    _skillCandidates.Clear();
+                    var hopOrigin = firstPos;
+                    for (var hop = 0; hop < maxTargets && current != null; hop++)
+                    {
+                        _skillCandidates.Add(current);
+                        hopOrigin = GetPathPosition(current.PathIndex, current.PathProgress);
+                        current.ApplyArmorSunder(spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(current, spec.SkillPower, sitePos, tower);
+                        current = FindNearestUnchainedEnemy(hopOrigin, spec.SkillRadius, _skillCandidates);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.ChronoVortex:
+                {
+                    var lead = FindClosestToExitTarget(tower, spec.Range);
+                    if (lead == null || lead.TravelledDistance <= 0.015d) return false;
+                    var center = GetPathPosition(lead.PathIndex, lead.PathProgress);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        lead.Id,
+                        sitePos,
+                        center,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+                    CollectEnemiesWithinRadius(center, spec.SkillRadius, includeFlying: true, _skillCandidates);
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        var victim = _skillCandidates[i];
+                        victim.Rewind(spec.SkillControlValue, _pathLengths[victim.PathIndex]);
+                        victim.ApplySlow(0.50f, spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(victim, spec.SkillPower, sitePos, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.AegiswardDrum:
+                {
+                    var triggerReady = false;
+                    var rallyCenter = sitePos;
+                    for (var gIdx = 0; gIdx < _guards.Count; gIdx++)
+                    {
+                        var g = _guards[gIdx];
+                        if (g.SiteIndex == tower.SiteIndex && g.IsAlive)
+                        {
+                            rallyCenter = g.Position;
+                            if (g.IsEngaged || g.Health < g.MaxHealth)
+                            {
+                                triggerReady = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!triggerReady) return false;
+
+                    var bonusArm = Math.Max(1, (int)Math.Round(spec.SkillControlValue));
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        EntityId.None,
+                        sitePos,
+                        rallyCenter,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.Range,
+                        spec.SkillRadius,
+                        spec.SkillKind);
+
+                    _skillCandidates.Clear();
+                    for (var gIdx = 0; gIdx < _guards.Count; gIdx++)
+                    {
+                        var g = _guards[gIdx];
+                        if (g.SiteIndex != tower.SiteIndex || !g.IsAlive) continue;
+                        g.Heal(spec.SkillPower);
+                        g.ApplyBonusArmor(bonusArm, spec.SkillDurationTicks);
+                        for (var eIdx = 0; eIdx < _livingEnemies.Count; eIdx++)
+                        {
+                            var cand = _livingEnemies[eIdx];
+                            if (!cand.IsAlive || cand.Kind == EnemyArchetype.MoYa || _skillCandidates.Contains(cand))
+                                continue;
+                            if (DistanceSquared(g.Position, cand.PathIndex, cand.PathProgress)
+                                <= ((double)spec.SkillRadius * spec.SkillRadius) + DistanceEpsilon)
+                            {
+                                _skillCandidates.Add(cand);
+                            }
+                        }
+                    }
+
+                    for (var i = 0; i < _skillCandidates.Count; i++)
+                    {
+                        ApplyDirectSkillDamage(_skillCandidates[i], spec.SkillSecondaryPower, rallyCenter, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                case TowerSpecializationSkillKind.FalconJavelinVolley:
+                {
+                    NormalizedPoint? anchor = null;
+                    var livingSquadCount = 0;
+                    for (var gIdx = 0; gIdx < _guards.Count; gIdx++)
+                    {
+                        var g = _guards[gIdx];
+                        if (g.SiteIndex == tower.SiteIndex && g.IsAlive)
+                        {
+                            livingSquadCount++;
+                            if (!anchor.HasValue) anchor = g.RallyPosition;
+                        }
+                    }
+                    if (livingSquadCount == 0 || !anchor.HasValue) return false;
+
+                    CollectEnemiesWithinRadius(anchor.Value, spec.SkillRadius, includeFlying: true, _skillCandidates);
+                    if (_skillCandidates.Count == 0) return false;
+
+                    // Sort candidates by exit priority so javelins focus the most dangerous advancing enemies (including MoYa!)
+                    _skillCandidates.Sort((a, b) => HasExitPriority(a, b) ? -1 : 1);
+                    var firstTarget = _skillCandidates[0];
+                    var firstPos = GetPathPosition(firstTarget.PathIndex, firstTarget.PathProgress);
+                    AddCombatEvent(
+                        PrototypeCombatEventKind.TowerSkillTriggered,
+                        EntityId.None,
+                        firstTarget.Id,
+                        anchor.Value,
+                        firstPos,
+                        spec.SkillPower,
+                        tower.SiteIndex,
+                        tower.Kind,
+                        spec.SkillRadius,
+                        0f,
+                        spec.SkillKind);
+
+                    var throws = Math.Min(livingSquadCount, Math.Max(1, spec.SkillSecondaryPower));
+                    for (var shot = 0; shot < throws; shot++)
+                    {
+                        PrototypeEnemyState chosen = null;
+                        for (var cIdx = 0; cIdx < _skillCandidates.Count; cIdx++)
+                        {
+                            var cand = _skillCandidates[(shot + cIdx) % _skillCandidates.Count];
+                            if (cand.IsAlive)
+                            {
+                                chosen = cand;
+                                break;
+                            }
+                        }
+                        if (chosen == null) break;
+                        chosen.MarkArmorPierced(spec.SkillDurationTicks);
+                        ApplyDirectSkillDamage(chosen, spec.SkillPower, anchor.Value, tower);
+                    }
+                    _skillCandidates.Clear();
+                    return true;
+                }
+
+                default:
+                    return false;
+            }
+        }
+
+        private void CollectEnemiesWithinRadius(
+            NormalizedPoint center,
+            float radius,
+            bool includeFlying,
+            List<PrototypeEnemyState> results)
+        {
+            results.Clear();
+            var radiusSq = (double)radius * radius;
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var cand = _livingEnemies[index];
+                if (!cand.IsAlive || (!includeFlying && cand.Kind == EnemyArchetype.MoYa))
+                {
+                    continue;
+                }
+
+                if (DistanceSquared(center, cand.PathIndex, cand.PathProgress) <= radiusSq + DistanceEpsilon)
+                {
+                    results.Add(cand);
+                }
+            }
+        }
+
+        private PrototypeEnemyState FindHighestHealthTarget(
+            NormalizedPoint origin,
+            float radius,
+            bool includeFlying)
+        {
+            var radiusSq = (double)radius * radius;
+            PrototypeEnemyState best = null;
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var cand = _livingEnemies[index];
+                if (!cand.IsAlive || (!includeFlying && cand.Kind == EnemyArchetype.MoYa))
+                {
+                    continue;
+                }
+
+                if (DistanceSquared(origin, cand.PathIndex, cand.PathProgress) > radiusSq + DistanceEpsilon)
+                {
+                    continue;
+                }
+
+                if (best == null || cand.Health > best.Health ||
+                    (cand.Health == best.Health && HasExitPriority(cand, best)))
+                {
+                    best = cand;
+                }
+            }
+
+            return best;
+        }
+
+        private PrototypeEnemyState FindNearestUnchainedEnemy(
+            NormalizedPoint origin,
+            float jumpRadius,
+            List<PrototypeEnemyState> alreadyHit)
+        {
+            var maxDistSq = ((double)jumpRadius * jumpRadius) + DistanceEpsilon;
+            PrototypeEnemyState best = null;
+            var bestDistSq = maxDistSq;
+            for (var index = 0; index < _livingEnemies.Count; index++)
+            {
+                var cand = _livingEnemies[index];
+                if (!cand.IsAlive || alreadyHit.Contains(cand))
+                {
+                    continue;
+                }
+
+                var dSq = DistanceSquared(origin, cand.PathIndex, cand.PathProgress);
+                if (dSq <= bestDistSq)
+                {
+                    if (best == null || dSq < bestDistSq - DistanceEpsilon || HasExitPriority(cand, best))
+                    {
+                        best = cand;
+                        bestDistSq = dSq;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private void ApplyDirectSkillDamage(
+            PrototypeEnemyState enemy,
+            int rawTrueDamage,
+            NormalizedPoint sourcePos,
+            PrototypeTowerState tower)
+        {
+            if (enemy == null || !enemy.IsAlive || rawTrueDamage <= 0)
+            {
+                return;
+            }
+
+            var enemyDef = Balance.GetEnemyDefinition(enemy.Kind);
+            var applied = Math.Min(enemy.Health, Math.Max(1, rawTrueDamage));
+            var targetPos = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+            var killed = enemy.TakeDamage(applied);
+            AddCombatEvent(
+                PrototypeCombatEventKind.EnemyHit,
+                EntityId.None,
+                enemy.Id,
+                sourcePos,
+                targetPos,
+                applied,
+                tower.SiteIndex,
+                tower.Kind);
+            if (killed)
+            {
+                _livingEnemies.Remove(enemy);
+                Gold += enemyDef.Bounty;
+                AddCombatEvent(
+                    PrototypeCombatEventKind.EnemyDied,
+                    EntityId.None,
+                    enemy.Id,
+                    sourcePos,
+                    targetPos,
+                    applied,
+                    tower.SiteIndex,
+                    tower.Kind);
             }
         }
 
@@ -1253,6 +2848,15 @@ namespace ShanhaiTD.Battle
             var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
             var damage = CalculateTowerDamage(enemy, towerStats);
             var targetPosition = GetPathPosition(enemy.PathIndex, enemy.PathProgress);
+            if (enemyDefinition.Armor > 0 && towerStats.ArmorPiercing >= 0.5f)
+            {
+                enemy.MarkArmorPierced(90);
+            }
+
+            if (tower.IsSpecialized && towerStats.SlowMultiplier < 0.99f)
+            {
+                enemy.ApplySlow(towerStats.SlowMultiplier, 45);
+            }
             var killed = enemy.TakeDamage(damage);
             AddCombatEvent(
                 PrototypeCombatEventKind.EnemyHit,
@@ -1285,9 +2889,8 @@ namespace ShanhaiTD.Battle
 
         private int CalculateTowerDamage(PrototypeEnemyState enemy, TowerLevelStats tower)
         {
-            var enemyDefinition = Balance.GetEnemyDefinition(enemy.Kind);
             var piercing = Math.Max(0f, Math.Min(1f, tower.ArmorPiercing));
-            var remainingArmor = enemyDefinition.Armor * (1f - piercing);
+            var remainingArmor = enemy.EffectiveArmor * (1f - piercing);
             return Math.Min(enemy.Health, Math.Max(1, (int)Math.Floor(tower.Damage - remainingArmor)));
         }
 
@@ -1301,7 +2904,8 @@ namespace ShanhaiTD.Battle
             int towerSiteIndex = -1,
             TowerArchetype? towerKind = null,
             float range = 0f,
-            float splashRadius = 0f)
+            float splashRadius = 0f,
+            TowerSpecializationSkillKind towerSkillKind = TowerSpecializationSkillKind.None)
         {
             _combatEvents.Add(new PrototypeCombatEvent(
                 kind,
@@ -1314,7 +2918,8 @@ namespace ShanhaiTD.Battle
                 targetPosition,
                 damage,
                 range,
-                splashRadius));
+                splashRadius,
+                towerSkillKind));
         }
 
         private void MoveEnemiesAndResolveLeaks()
@@ -1328,14 +2933,16 @@ namespace ShanhaiTD.Battle
                     continue;
                 }
 
-                if (IsEnemyBlocked(enemy.Id))
+                if (enemy.IsStunned || IsEnemyBlocked(enemy.Id))
                 {
                     enemyIndex++;
                     continue;
                 }
 
                 var definition = Balance.GetEnemyDefinition(enemy.Kind);
-                enemy.Advance(definition.SpeedPerTick, _pathLengths[enemy.PathIndex]);
+                var speedScale = enemy.IsSlowed ? enemy.ActiveSlowMultiplier : 1f;
+                var bossScale = enemy.IsBossEnraged ? 1.18f : 1f;
+                enemy.Advance(definition.SpeedPerTick * speedScale * bossScale, _pathLengths[enemy.PathIndex]);
                 if (enemy.PathProgress < 1f)
                 {
                     enemyIndex++;
@@ -1345,7 +2952,8 @@ namespace ShanhaiTD.Battle
                 enemy.Leak();
                 _livingEnemies.RemoveAt(enemyIndex);
                 Lives = Math.Max(0, Lives - definition.LeakDamage);
-                if (Lives == 0)
+                BossEscaped = enemy.IsBoss;
+                if (BossEscaped || Lives == 0)
                 {
                     Outcome = PrototypeBattleOutcome.Defeat;
                     return;

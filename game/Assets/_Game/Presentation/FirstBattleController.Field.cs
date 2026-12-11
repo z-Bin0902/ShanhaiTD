@@ -11,11 +11,15 @@ namespace ShanhaiTD.Presentation
     {
         private void OnGUI()
         {
-            if (_battle == null || Event.current == null)
+            // CRITICAL: Unity composites MonoBehaviour.OnGUI() AFTER all ScreenSpaceOverlay
+            // Canvases. When Shell Canvas owns the battlefield and HUD (HasExternalHud),
+            // OnGUI must issue zero IMGUI draw calls so it never paints over BattleHudView.
+            if (HasExternalHud || _battle == null || Event.current == null)
             {
                 return;
             }
 
+            OnGuiDrawCount++;
             var safe = ToGuiRect(Screen.safeArea);
             var scale = ComputeUiScale();
             EnsureWorldStyles(scale);
@@ -42,37 +46,33 @@ namespace ShanhaiTD.Presentation
 
             DrawBattlefield(battleViewportRect, mapRect, scale);
             DrawBattlefieldCornerMasks(battleViewportRect, scale);
+            DrawHud(hudRect, scale);
+            DrawNextWaveBrief(hudRect, scale);
 
-            if (!HasExternalHud)
+            if (_selectedSiteIndex >= 0 && HasTowerAt(_selectedSiteIndex))
             {
-                DrawHud(hudRect, scale);
-                DrawNextWaveBrief(hudRect, scale);
+                DrawTowerPanel(fieldRect, scale);
+            }
+            else if (_selectedSiteIndex >= 0)
+            {
+                DrawTowerPicker(fieldRect, scale);
+            }
 
-                if (_selectedSiteIndex >= 0 && HasTowerAt(_selectedSiteIndex))
-                {
-                    DrawTowerPanel(fieldRect, scale);
-                }
-                else if (_selectedSiteIndex >= 0)
-                {
-                    DrawTowerPicker(fieldRect, scale);
-                }
+            if (_paused && !_showStory && _battle.Outcome == PrototypeBattleOutcome.InProgress)
+            {
+                DrawPausePanel(fieldRect, scale);
+            }
 
-                if (_paused && !_showStory && _battle.Outcome == PrototypeBattleOutcome.InProgress)
-                {
-                    DrawPausePanel(fieldRect, scale);
-                }
+            if (!string.IsNullOrEmpty(_notice) && Time.unscaledTime < _noticeUntil)
+            {
+                var noticeRect = new Rect(safe.center.x - 230f * scale, hudRect.yMax + 18f * scale,
+                    460f * scale, 50f * scale);
+                GUI.Label(noticeRect, _notice, _noticeStyle);
+            }
 
-                if (!string.IsNullOrEmpty(_notice) && Time.unscaledTime < _noticeUntil)
-                {
-                    var noticeRect = new Rect(safe.center.x - 230f * scale, hudRect.yMax + 18f * scale,
-                        460f * scale, 50f * scale);
-                    GUI.Label(noticeRect, _notice, _noticeStyle);
-                }
-
-                if (_showStory)
-                {
-                    DrawStoryCard(safe, scale);
-                }
+            if (_showStory)
+            {
+                DrawStoryCard(safe, scale);
             }
 
             HandleBattlefieldPointer(battleViewportRect, mapRect, hudRect, scale);
@@ -354,7 +354,7 @@ namespace ShanhaiTD.Presentation
             }
 
             var site = MapPoint(_level.BuildSites[_selectedSiteIndex], rect);
-            var stats = Balance.GetTowerStats(tower.Kind, tower.Level);
+            var stats = _battle.GetEffectiveTowerStats(tower);
             var diameterX = Mathf.Clamp(stats.Range * rect.width * 2f, 110f * scale, rect.width);
             var diameterY = Mathf.Clamp(stats.Range * rect.height * 2f, 90f * scale, rect.height);
             DrawEllipse(site, diameterX, diameterY, _circleTexture, new Color(Gold.r, Gold.g, Gold.b, 0.16f));
@@ -511,68 +511,17 @@ namespace ShanhaiTD.Presentation
             }
 
             var pointer = currentEvent.mousePosition;
-            if (HasExternalHud && ExternalPointerBlocker != null && ExternalPointerBlocker(pointer))
-            {
-                return;
-            }
-
             if (!battleViewportRect.Contains(pointer) || hudRect.Contains(pointer) ||
-                _activeTowerPanelRect.Contains(pointer))
+                _activeTowerPanelRect.Contains(pointer) || mapRect.width <= 1f || mapRect.height <= 1f)
             {
                 return;
             }
 
-            if (_rallyPickSiteIndex >= 0 && mapRect.width > 1f && mapRect.height > 1f)
+            var nx = (pointer.x - mapRect.x) / mapRect.width;
+            var ny = (pointer.y - mapRect.y) / mapRect.height;
+            var hitRadius = (SiteHitRadius * scale) / Mathf.Max(1f, mapRect.width);
+            if (HandleBattlefieldMapTap(nx, ny, hitRadius))
             {
-                var nx = Mathf.Clamp01((pointer.x - mapRect.x) / mapRect.width);
-                var ny = Mathf.Clamp01((pointer.y - mapRect.y) / mapRect.height);
-                if (_battle.TrySetRallyPoint(_rallyPickSiteIndex, new NormalizedPoint(nx, ny)))
-                {
-                    _soundscape?.Play(BattleSound.Build, nx);
-                    ShowNotice("社兵已移驻新集结点");
-                }
-                else
-                {
-                    ShowNotice("超出社兵营戍卫半径，请点选营旁道路");
-                }
-                _rallyPickSiteIndex = -1;
-                currentEvent.Use();
-                return;
-            }
-
-            var hitRadius = SiteHitRadius * scale;
-            var nearestIndex = -1;
-            var nearestDistance = float.MaxValue;
-            var sites = _level.BuildSites;
-            for (var siteIndex = 0; siteIndex < sites.Count; siteIndex++)
-            {
-                var center = MapPoint(sites[siteIndex], mapRect);
-                var distance = Vector2.Distance(pointer, center);
-                if (distance < nearestDistance)
-                {
-                    nearestDistance = distance;
-                    nearestIndex = siteIndex;
-                }
-            }
-
-            if (nearestDistance > hitRadius)
-            {
-                nearestIndex = -1;
-            }
-
-            LogInput($"click {pointer.x:F0},{pointer.y:F0} nearest={nearestIndex} " +
-                     $"d={nearestDistance:F0} radius={hitRadius:F0} selected={_selectedSiteIndex}");
-
-            if (nearestIndex >= 0)
-            {
-                _selectedSiteIndex = _selectedSiteIndex == nearestIndex ? -1 : nearestIndex;
-                currentEvent.Use();
-                return;
-            }
-
-            if (_selectedSiteIndex >= 0)
-            {
-                _selectedSiteIndex = -1;
                 currentEvent.Use();
             }
         }
@@ -636,7 +585,7 @@ namespace ShanhaiTD.Presentation
             GUI.Box(panelRect, GUIContent.none, _panelStyle);
 
             var towerDefinition = Balance.GetTowerDefinition(tower.Kind);
-            var stats = Balance.GetTowerStats(tower.Kind, tower.Level);
+            var stats = _battle.GetEffectiveTowerStats(tower);
             var maxed = tower.Level >= PrototypeBattle.MaxTowerLevel;
 
             var infoWidth = 276f * scale;

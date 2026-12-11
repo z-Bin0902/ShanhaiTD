@@ -17,11 +17,16 @@ namespace ShanhaiTD.Content.Authoring
         public const string DefaultChapterId = "chapter.south-01";
         public const string DefaultBalanceId = "balance.default";
 
-        /// <summary>Levels the campaign advertises as playable; used by the bake and validate tools.</summary>
+        /// <summary>All seven South Mountains levels advertised as playable in v1.0.0.</summary>
         public static readonly string[] PlayableLevelIds =
         {
             "level.south-01.juanjiao-yi",
-            "level.south-01.zhaoyao-caopo"
+            "level.south-01.zhaoyao-caopo",
+            "level.south-01.migu-lin",
+            "level.south-01.niuyang-shuikou",
+            "level.south-01.lushu-yaogu",
+            "level.south-01.qingqiu-sancha",
+            "level.south-01.jiuwei-guiqiu"
         };
 
         public static string LevelPath(ContentId levelId) => LevelRoot + "/" + levelId.Value;

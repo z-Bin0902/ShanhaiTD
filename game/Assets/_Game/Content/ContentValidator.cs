@@ -201,6 +201,41 @@ namespace ShanhaiTD.Content
                 {
                     errors.Add($"{prefix}: tower '{kind}' range regresses across tiers ({l1.Range:0.###}->{l2.Range:0.###}->{l3.Range:0.###})");
                 }
+
+                var entry = balance.GetTowerEntry(kind);
+                foreach (var spec in new[] { entry.BranchA, entry.BranchB })
+                {
+                    if (spec == null)
+                    {
+                        errors.Add($"{prefix}: tower '{kind}' has a null Level-4 specialization");
+                        continue;
+                    }
+
+                    if (spec.SpecializationCost <= 0)
+                    {
+                        errors.Add($"{prefix}: tower '{kind}' specialization '{spec.Branch}' must define positive cost");
+                    }
+
+                    if (spec.Damage < l3.Damage)
+                    {
+                        errors.Add($"{prefix}: tower '{kind}' specialization '{spec.DisplayName}' damage ({spec.Damage}) regresses below Lv.3 ({l3.Damage})");
+                    }
+
+                    if (spec.Range + 1e-5f < l3.Range)
+                    {
+                        errors.Add($"{prefix}: tower '{kind}' specialization '{spec.DisplayName}' range ({spec.Range:0.###}) regresses below Lv.3 ({l3.Range:0.###})");
+                    }
+
+                    if (spec.SkillCooldownTicks < 30)
+                    {
+                        errors.Add($"{prefix}: tower '{kind}' specialization '{spec.DisplayName}' skill cooldown ({spec.SkillCooldownTicks}) must be at least 1 second (30 ticks)");
+                    }
+                }
+
+                if (entry.BranchA != null && entry.BranchB != null && entry.BranchA.SkillKind == entry.BranchB.SkillKind)
+                {
+                    errors.Add($"{prefix}: tower '{kind}' BranchA and BranchB must unlock distinct tower skills");
+                }
             }
 
             var g1 = balance.GetGuardStats(1);

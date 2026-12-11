@@ -18,7 +18,47 @@ namespace ShanhaiTD.Content
         JiYuan,
         JiaXiao,
         ShanZao,
-        MoYa
+        MoYa,
+        JiuWei
+    }
+
+    /// <summary>Kingdom-Rush-style three-tier battle ruleset per campaign stage.</summary>
+    public enum BattleChallengeMode
+    {
+        Standard = 0,
+        IronTrial = 1,
+        LoneSeal = 2
+    }
+
+    /// <summary>Fourth-tier Kingdom-Rush-style A/B specialization branch chosen once a tower reaches Level 3.</summary>
+    public enum TowerSpecializationBranch
+    {
+        None = 0,
+        BranchA = 1,
+        BranchB = 2
+    }
+
+    /// <summary>Independent cooldown tower skills unlocked by each Level-4 A/B specialization.</summary>
+    public enum TowerSpecializationSkillKind
+    {
+        None = 0,
+        NetSnare = 1,
+        SunPiercerBolt = 2,
+        BlazingMire = 3,
+        ThunderQuake = 4,
+        ArcaneChain = 5,
+        ChronoVortex = 6,
+        AegiswardDrum = 7,
+        FalconJavelinVolley = 8
+    }
+
+    /// <summary>Interactive painted map landmarks that players can tap during battle.</summary>
+    public enum BattlefieldLandmarkKind
+    {
+        BellPavilion = 0,
+        SignalBeacon = 1,
+        MiguSacredTree = 2,
+        ZhaoyaoRuneStele = 3
     }
 
     /// <summary>
@@ -39,7 +79,7 @@ namespace ShanhaiTD.Content
             float slowMultiplier,
             int upgradeCost)
         {
-            if (level < 1 || level > 3)
+            if (level < 1 || level > 4)
             {
                 throw new ArgumentOutOfRangeException(nameof(level));
             }
@@ -118,7 +158,7 @@ namespace ShanhaiTD.Content
             int armor,
             int respawnDurationTicks)
         {
-            if (level < 1 || level > 3)
+            if (level < 1 || level > 4)
             {
                 throw new ArgumentOutOfRangeException(nameof(level));
             }
@@ -151,6 +191,138 @@ namespace ShanhaiTD.Content
         public int Armor { get; }
 
         public int RespawnDurationTicks { get; }
+    }
+
+    /// <summary>
+    /// Authored combat profile, visual identity, and independent-cooldown tower skill
+    /// for one Level-4 specialization branch (Branch A or Branch B) of a tower role.
+    /// </summary>
+    public sealed class TowerSpecializationDefinition
+    {
+        public TowerSpecializationDefinition(
+            TowerArchetype towerKind,
+            TowerSpecializationBranch branch,
+            string displayName,
+            string roleTag,
+            int specializationCost,
+            int damage,
+            float range,
+            int cooldownTicks,
+            float splashRadius,
+            float armorPiercing,
+            float slowMultiplier,
+            int guardMaxHealth,
+            int guardArmor,
+            int guardRespawnDurationTicks,
+            TowerSpecializationSkillKind skillKind,
+            string skillName,
+            string skillSummary,
+            int skillCooldownTicks,
+            int skillPower,
+            int skillSecondaryPower,
+            float skillRadius,
+            int skillDurationTicks,
+            float skillControlValue)
+        {
+            if (!Enum.IsDefined(typeof(TowerArchetype), towerKind))
+                throw new ArgumentOutOfRangeException(nameof(towerKind));
+            if (branch != TowerSpecializationBranch.BranchA && branch != TowerSpecializationBranch.BranchB)
+                throw new ArgumentOutOfRangeException(nameof(branch));
+            if (string.IsNullOrWhiteSpace(displayName))
+                throw new ArgumentException("Specialization display name is required.", nameof(displayName));
+            if (string.IsNullOrWhiteSpace(roleTag))
+                throw new ArgumentException("Specialization role tag is required.", nameof(roleTag));
+            if (specializationCost <= 0)
+                throw new ArgumentOutOfRangeException(nameof(specializationCost));
+            if (damage <= 0)
+                throw new ArgumentOutOfRangeException(nameof(damage));
+            if (float.IsNaN(range) || float.IsInfinity(range) || range <= 0f || range > 1f)
+                throw new ArgumentOutOfRangeException(nameof(range));
+            if (cooldownTicks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
+            if (float.IsNaN(splashRadius) || float.IsInfinity(splashRadius) || splashRadius < 0f || splashRadius > 1f)
+                throw new ArgumentOutOfRangeException(nameof(splashRadius));
+            if (float.IsNaN(armorPiercing) || float.IsInfinity(armorPiercing) || armorPiercing < 0f || armorPiercing > 1f)
+                throw new ArgumentOutOfRangeException(nameof(armorPiercing));
+            if (float.IsNaN(slowMultiplier) || float.IsInfinity(slowMultiplier) || slowMultiplier <= 0f || slowMultiplier > 1f)
+                throw new ArgumentOutOfRangeException(nameof(slowMultiplier));
+            if (guardMaxHealth <= 0)
+                throw new ArgumentOutOfRangeException(nameof(guardMaxHealth));
+            if (guardArmor < 0)
+                throw new ArgumentOutOfRangeException(nameof(guardArmor));
+            if (guardRespawnDurationTicks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(guardRespawnDurationTicks));
+            if (!Enum.IsDefined(typeof(TowerSpecializationSkillKind), skillKind) || skillKind == TowerSpecializationSkillKind.None)
+                throw new ArgumentOutOfRangeException(nameof(skillKind));
+            if (string.IsNullOrWhiteSpace(skillName))
+                throw new ArgumentException("Specialization skill name is required.", nameof(skillName));
+            if (string.IsNullOrWhiteSpace(skillSummary))
+                throw new ArgumentException("Specialization skill summary is required.", nameof(skillSummary));
+            if (skillCooldownTicks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(skillCooldownTicks));
+            if (skillPower < 0)
+                throw new ArgumentOutOfRangeException(nameof(skillPower));
+            if (skillSecondaryPower < 0)
+                throw new ArgumentOutOfRangeException(nameof(skillSecondaryPower));
+            if (float.IsNaN(skillRadius) || float.IsInfinity(skillRadius) || skillRadius < 0f || skillRadius > 1f)
+                throw new ArgumentOutOfRangeException(nameof(skillRadius));
+            if (skillDurationTicks < 0)
+                throw new ArgumentOutOfRangeException(nameof(skillDurationTicks));
+            if (float.IsNaN(skillControlValue) || float.IsInfinity(skillControlValue) || skillControlValue < 0f)
+                throw new ArgumentOutOfRangeException(nameof(skillControlValue));
+
+            TowerKind = towerKind;
+            Branch = branch;
+            DisplayName = displayName;
+            RoleTag = roleTag;
+            SpecializationCost = specializationCost;
+            Damage = damage;
+            Range = range;
+            CooldownTicks = cooldownTicks;
+            SplashRadius = splashRadius;
+            ArmorPiercing = armorPiercing;
+            SlowMultiplier = slowMultiplier;
+            GuardMaxHealth = guardMaxHealth;
+            GuardArmor = guardArmor;
+            GuardRespawnDurationTicks = guardRespawnDurationTicks;
+            SkillKind = skillKind;
+            SkillName = skillName;
+            SkillSummary = skillSummary;
+            SkillCooldownTicks = skillCooldownTicks;
+            SkillPower = skillPower;
+            SkillSecondaryPower = skillSecondaryPower;
+            SkillRadius = skillRadius;
+            SkillDurationTicks = skillDurationTicks;
+            SkillControlValue = skillControlValue;
+            CombatStats = new TowerLevelStats(4, damage, range, cooldownTicks, splashRadius, armorPiercing, slowMultiplier, 0);
+            GuardStats = new GuardLevelStats(4, guardMaxHealth, guardArmor, guardRespawnDurationTicks);
+        }
+
+        public TowerArchetype TowerKind { get; }
+        public TowerSpecializationBranch Branch { get; }
+        public string DisplayName { get; }
+        public string RoleTag { get; }
+        public int SpecializationCost { get; }
+        public int Damage { get; }
+        public float Range { get; }
+        public int CooldownTicks { get; }
+        public float SplashRadius { get; }
+        public float ArmorPiercing { get; }
+        public float SlowMultiplier { get; }
+        public int GuardMaxHealth { get; }
+        public int GuardArmor { get; }
+        public int GuardRespawnDurationTicks { get; }
+        public TowerSpecializationSkillKind SkillKind { get; }
+        public string SkillName { get; }
+        public string SkillSummary { get; }
+        public int SkillCooldownTicks { get; }
+        public int SkillPower { get; }
+        public int SkillSecondaryPower { get; }
+        public float SkillRadius { get; }
+        public int SkillDurationTicks { get; }
+        public float SkillControlValue { get; }
+        public TowerLevelStats CombatStats { get; }
+        public GuardLevelStats GuardStats { get; }
     }
 
     /// <summary>A point in level space, where both axes use the inclusive zero-to-one range.</summary>
@@ -612,11 +784,68 @@ namespace ShanhaiTD.Content
         public IReadOnlyList<NormalizedPoint> Points => _points;
     }
 
+    /// <summary>Immutable authored configuration for one clickable environmental landmark on a stage map.</summary>
+    public sealed class BattlefieldLandmarkDefinition
+    {
+        public BattlefieldLandmarkDefinition(
+            ContentId id,
+            BattlefieldLandmarkKind kind,
+            string displayName,
+            string actionLabel,
+            string summary,
+            NormalizedPoint position,
+            int goldCost,
+            int cooldownTicks,
+            bool isOneTimePermanent,
+            float effectRadius,
+            int effectPower,
+            int bonusGold = 0)
+        {
+            if (!id.IsValid) throw new ArgumentException("Landmark id is required.", nameof(id));
+            if (!Enum.IsDefined(typeof(BattlefieldLandmarkKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+            if (string.IsNullOrWhiteSpace(displayName)) throw new ArgumentException("Landmark display name is required.", nameof(displayName));
+            if (string.IsNullOrWhiteSpace(actionLabel)) throw new ArgumentException("Landmark action label is required.", nameof(actionLabel));
+            if (goldCost < 0) throw new ArgumentOutOfRangeException(nameof(goldCost));
+            if (cooldownTicks < 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
+            if (float.IsNaN(effectRadius) || float.IsInfinity(effectRadius) || effectRadius < 0f || effectRadius > 1.5f)
+                throw new ArgumentOutOfRangeException(nameof(effectRadius));
+            if (effectPower < 0) throw new ArgumentOutOfRangeException(nameof(effectPower));
+            if (bonusGold < 0) throw new ArgumentOutOfRangeException(nameof(bonusGold));
+
+            Id = id;
+            Kind = kind;
+            DisplayName = displayName;
+            ActionLabel = actionLabel;
+            Summary = summary ?? string.Empty;
+            Position = position;
+            GoldCost = goldCost;
+            CooldownTicks = cooldownTicks;
+            IsOneTimePermanent = isOneTimePermanent;
+            EffectRadius = effectRadius;
+            EffectPower = effectPower;
+            BonusGold = bonusGold;
+        }
+
+        public ContentId Id { get; }
+        public BattlefieldLandmarkKind Kind { get; }
+        public string DisplayName { get; }
+        public string ActionLabel { get; }
+        public string Summary { get; }
+        public NormalizedPoint Position { get; }
+        public int GoldCost { get; }
+        public int CooldownTicks { get; }
+        public bool IsOneTimePermanent { get; }
+        public float EffectRadius { get; }
+        public int EffectPower { get; }
+        public int BonusGold { get; }
+    }
+
     public sealed class PrototypeLevelDefinition
     {
         private readonly ReadOnlyCollection<PrototypePath> _paths;
         private readonly ReadOnlyCollection<NormalizedPoint> _buildSites;
         private readonly ReadOnlyCollection<WaveDefinition> _waves;
+        private readonly ReadOnlyCollection<BattlefieldLandmarkDefinition> _landmarks;
 
         /// <summary>
         /// Single-path convenience constructor: wraps the given polyline as the level's
@@ -648,7 +877,10 @@ namespace ShanhaiTD.Content
             IEnumerable<WaveDefinition> waves,
             LevelGrid grid = null,
             string backgroundResource = null,
-            string tacticalHint = "先择塔落印，再启妖潮")
+            string tacticalHint = "先择塔落印，再启妖潮",
+            IEnumerable<BattlefieldLandmarkDefinition> landmarks = null,
+            BattleChallengeMode challengeMode = BattleChallengeMode.Standard,
+            int maxAllowedTowerLevel = 4)
         {
             if (!id.IsValid)
             {
@@ -673,6 +905,16 @@ namespace ShanhaiTD.Content
             if (startingLives <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(startingLives));
+            }
+
+            if (!Enum.IsDefined(typeof(BattleChallengeMode), challengeMode))
+            {
+                throw new ArgumentOutOfRangeException(nameof(challengeMode));
+            }
+
+            if (maxAllowedTowerLevel < 1 || maxAllowedTowerLevel > 4)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxAllowedTowerLevel));
             }
 
             var pathCopy = CopyRequired(paths, nameof(paths));
@@ -753,9 +995,13 @@ namespace ShanhaiTD.Content
             TacticalHint = tacticalHint ?? string.Empty;
             StartingGold = startingGold;
             StartingLives = startingLives;
+            ChallengeMode = challengeMode;
+            MaxAllowedTowerLevel = maxAllowedTowerLevel;
             _paths = pathCopy.AsReadOnly();
             _buildSites = buildSiteCopy.AsReadOnly();
             _waves = waveCopy.AsReadOnly();
+            var landmarkList = landmarks != null ? new List<BattlefieldLandmarkDefinition>(landmarks) : new List<BattlefieldLandmarkDefinition>(0);
+            _landmarks = landmarkList.AsReadOnly();
         }
 
         public ContentId Id { get; }
@@ -773,6 +1019,10 @@ namespace ShanhaiTD.Content
 
         public int StartingLives { get; }
 
+        public BattleChallengeMode ChallengeMode { get; }
+
+        public int MaxAllowedTowerLevel { get; }
+
         public LevelGrid Grid { get; }
 
         public IReadOnlyList<PrototypePath> Paths => _paths;
@@ -784,6 +1034,8 @@ namespace ShanhaiTD.Content
 
         public IReadOnlyList<WaveDefinition> Waves => _waves;
 
+        public IReadOnlyList<BattlefieldLandmarkDefinition> Landmarks => _landmarks;
+
         private static List<T> CopyRequired<T>(IEnumerable<T> source, string parameterName)
         {
             if (source == null)
@@ -792,6 +1044,194 @@ namespace ShanhaiTD.Content
             }
 
             return new List<T>(source);
+        }
+    }
+
+    /// <summary>
+    /// Pure ruleset transformer for Kingdom-Rush-style stage modes:
+    /// Standard (10-12 waves, 20 lives, 1-3 stars), Iron Trial (6 elite waves, 1 life, +15% enemy HP),
+    /// and Lone Seal (6 tactical waves, 1 life, towers capped at Level 3 with Lv.4 specializations locked).
+    /// </summary>
+    public static class BattleChallengeCatalog
+    {
+        public static string GetModeDisplayName(BattleChallengeMode mode)
+        {
+            switch (mode)
+            {
+                case BattleChallengeMode.IronTrial:
+                    return "铁血试炼";
+                case BattleChallengeMode.LoneSeal:
+                    return "孤印绝境";
+                default:
+                    return "正名正卷";
+            }
+        }
+
+        public static string GetModeSealName(BattleChallengeMode mode)
+        {
+            switch (mode)
+            {
+                case BattleChallengeMode.IronTrial:
+                    return "铁血朱印";
+                case BattleChallengeMode.LoneSeal:
+                    return "孤印金章";
+                default:
+                    return "正名星章";
+            }
+        }
+
+        public static string GetModeRuleSummary(BattleChallengeMode mode)
+        {
+            switch (mode)
+            {
+                case BattleChallengeMode.IronTrial:
+                    return "铁血试炼：仅1点气数（零漏怪）、6波精锐急袭、异兽气血+15%，胜者授「铁血朱印」";
+                case BattleChallengeMode.LoneSeal:
+                    return "孤印绝境：仅1点气数（零漏怪）、6波诡道突袭、百工限升叁阶（禁肆阶专精），胜者授「孤印金章」";
+                default:
+                    return "正名正卷：20点气数、全波次完整妖潮，按剩余气数评定1-3枚正名星章";
+            }
+        }
+
+        public static void ApplyMode(
+            BattleChallengeMode mode,
+            PrototypeLevelDefinition baseLevel,
+            BalanceTable baseBalance,
+            out PrototypeLevelDefinition modeLevel,
+            out BalanceTable modeBalance)
+        {
+            if (baseLevel == null) throw new ArgumentNullException(nameof(baseLevel));
+            if (baseBalance == null) throw new ArgumentNullException(nameof(baseBalance));
+
+            if (mode == BattleChallengeMode.Standard)
+            {
+                modeLevel = baseLevel;
+                modeBalance = baseBalance;
+                return;
+            }
+
+            var sourceWaves = baseLevel.Waves;
+            var targetWaveCount = Math.Min(6, sourceWaves.Count);
+            var selectedWaves = new List<WaveDefinition>(targetWaveCount);
+
+            if (mode == BattleChallengeMode.IronTrial)
+            {
+                var startIdx = Math.Max(0, sourceWaves.Count - targetWaveCount);
+                for (var i = 0; i < targetWaveCount; i++)
+                {
+                    var w = sourceWaves[startIdx + i];
+                    selectedWaves.Add(new WaveDefinition(
+                        $"铁血·{i + 1}（{w.DisplayName}）",
+                        w.Spawns,
+                        w.FixedSupply + 12));
+                }
+
+                var toughEnemies = new List<EnemyDefinition>(baseBalance.Enemies.Count);
+                for (var i = 0; i < baseBalance.Enemies.Count; i++)
+                {
+                    var e = baseBalance.Enemies[i];
+                    var boostedHp = Math.Max(1, (int)Math.Round(e.MaxHealth * 1.15f));
+                    toughEnemies.Add(new EnemyDefinition(
+                        e.Kind,
+                        e.DisplayName,
+                        boostedHp,
+                        e.SpeedPerTick,
+                        e.Armor,
+                        e.Bounty,
+                        e.LeakDamage,
+                        e.MeleeDamage));
+                }
+
+                modeBalance = new BalanceTable(
+                    baseBalance.Id,
+                    baseBalance.DisplayName + "（铁血试炼）",
+                    baseBalance.Towers,
+                    baseBalance.GuardTiers,
+                    toughEnemies,
+                    baseBalance.SellRefundRatio,
+                    baseBalance.EarlyWaveMinBonus,
+                    baseBalance.EarlyWaveMaxBonus,
+                    baseBalance.EarlyWavePerEnemyBonus,
+                    baseBalance.SkyfireCooldownScale,
+                    baseBalance.SkyfireBonusDamage,
+                    baseBalance.MilitiaCooldownScale,
+                    baseBalance.MilitiaDurationScale,
+                    baseBalance.MilitiaBonusHealth);
+
+                modeLevel = new PrototypeLevelDefinition(
+                    baseLevel.Id,
+                    baseLevel.DisplayName,
+                    baseLevel.StoryLine,
+                    startingGold: baseLevel.StartingGold + 150 + (Math.Max(0, sourceWaves.Count - targetWaveCount) * 55),
+                    startingLives: 1,
+                    paths: baseLevel.Paths,
+                    buildSites: baseLevel.BuildSites,
+                    waves: selectedWaves,
+                    grid: baseLevel.Grid,
+                    backgroundResource: baseLevel.BackgroundResource,
+                    tacticalHint: "【铁血试炼】仅1点气数、异兽气血+15%！善用开局军资与地标零漏破敌。",
+                    landmarks: baseLevel.Landmarks,
+                    challengeMode: BattleChallengeMode.IronTrial,
+                    maxAllowedTowerLevel: 4);
+                return;
+            }
+
+            // LoneSeal mode: 1 life, 6 tactical waves spanning mid-to-late mix, towers capped at Level 3!
+            if (sourceWaves.Count <= 6)
+            {
+                for (var i = 0; i < sourceWaves.Count; i++)
+                {
+                    var w = sourceWaves[i];
+                    selectedWaves.Add(new WaveDefinition($"孤印·{i + 1}（{w.DisplayName}）", w.Spawns, w.FixedSupply + 10));
+                }
+            }
+            else
+            {
+                var last = sourceWaves.Count - 1;
+                var indices = new[]
+                {
+                    Math.Min(last, 2),
+                    Math.Min(last, 4),
+                    Math.Min(last, 5),
+                    Math.Min(last, last - 3),
+                    Math.Min(last, last - 1),
+                    last
+                };
+                var used = new HashSet<int>();
+                var ordinal = 1;
+                for (var i = 0; i < indices.Length; i++)
+                {
+                    var idx = indices[i];
+                    while (used.Contains(idx) && idx > 0) idx--;
+                    while (used.Contains(idx) && idx < last) idx++;
+                    if (used.Add(idx))
+                    {
+                        var w = sourceWaves[idx];
+                        selectedWaves.Add(new WaveDefinition(
+                            $"孤印·{ordinal}（{w.DisplayName}）",
+                            w.Spawns,
+                            w.FixedSupply + 10));
+                        ordinal++;
+                    }
+                }
+            }
+
+            modeBalance = baseBalance;
+            modeLevel = new PrototypeLevelDefinition(
+                baseLevel.Id,
+                baseLevel.DisplayName,
+                baseLevel.StoryLine,
+                startingGold: baseLevel.StartingGold + 140 + (Math.Max(0, sourceWaves.Count - targetWaveCount) * 55),
+                startingLives: 1,
+                paths: baseLevel.Paths,
+                buildSites: baseLevel.BuildSites,
+                waves: selectedWaves,
+                grid: baseLevel.Grid,
+                backgroundResource: baseLevel.BackgroundResource,
+                tacticalHint: "【孤印绝境】仅1点气数且百工限升叁阶！依靠四塔协同与双神通零漏通关。",
+                landmarks: baseLevel.Landmarks,
+                challengeMode: BattleChallengeMode.LoneSeal,
+                maxAllowedTowerLevel: 3);
         }
     }
 }

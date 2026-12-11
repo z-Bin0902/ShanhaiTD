@@ -1,3 +1,4 @@
+using System.Linq;
 using ShanhaiTD.Content;
 using ShanhaiTD.Content.Authoring;
 using ShanhaiTD.Meta;
@@ -16,8 +17,8 @@ namespace ShanhaiTD.UI
 
     /// <summary>
     /// The single owner of which shell page is visible. Menus and the battle only raise
-    /// requests; this controller performs page switches, owns the reusable battle, HUD and
-    /// result controllers, and holds the session campaign progress.
+    /// requests; this controller performs page switches, owns the reusable battle, uGUI
+    /// battlefield viewport, HUD and result controllers, and holds session campaign progress.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppFlowController : MonoBehaviour
@@ -28,16 +29,22 @@ namespace ShanhaiTD.UI
         private MainMenuView _mainMenu;
         private CampaignMapView _campaignMap;
         private FirstBattleController _battleController;
+        private BattlefieldCanvasView _battlefieldView;
         private BattleHudView _battleHud;
         private BattleResultView _resultView;
         private ContentId _activeLevelId;
+        private BattleChallengeMode _activeChallengeMode = BattleChallengeMode.Standard;
         private CampaignChapterDefinition _chapter;
 
         public AppFlowState State => _state;
 
         public CampaignProgress Progress => _progress;
 
+        public BattlefieldCanvasView BattlefieldView => _battlefieldView;
+
         public IBattleHudView BattleHud => _battleHud;
+
+        public BattleChallengeMode ActiveChallengeMode => _activeChallengeMode;
 
         /// <summary>
         /// Idempotently creates the flow controller. Used by the runtime boot hook and by
@@ -57,8 +64,6 @@ namespace ShanhaiTD.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureAppFlowExists()
         {
-            // Deliberately not DontDestroyOnLoad: the shell lives and dies with its scene
-            // so a scene reload can never leave a controller pointing at destroyed UI.
             EnsureExists();
         }
 
@@ -84,23 +89,12 @@ namespace ShanhaiTD.UI
                     });
             }
 
-            // The first node of the first chapter is always available on a fresh profile.
             if (_chapter.Nodes.Count > 0)
             {
                 _progress.Unlock(_chapter.Nodes[0].LevelId);
             }
 
-            _mainMenu = new GameObject("MainMenuView", typeof(MainMenuView)).GetComponent<MainMenuView>();
-            _mainMenu.transform.SetParent(transform, false);
-            _mainMenu.Build(shellRoot);
-            _mainMenu.StartGameRequested += ShowCampaignMap;
-
-            _campaignMap = new GameObject("CampaignMapView", typeof(CampaignMapView)).GetComponent<CampaignMapView>();
-            _campaignMap.transform.SetParent(transform, false);
-            _campaignMap.Build(shellRoot, _chapter);
-            _campaignMap.LevelSelected += StartLevel;
-            _campaignMap.BackRequested += ShowMainMenu;
-            _campaignMap.RefreshProgress(_progress);
+            _progress.Changed += RefreshProgressViews;
 
             var battleHost = new GameObject("FirstBattleController", typeof(FirstBattleController));
             battleHost.transform.SetParent(transform, false);
@@ -109,11 +103,33 @@ namespace ShanhaiTD.UI
             _battleController.BattleEnded += OnBattleEnded;
             _battleController.enabled = false;
 
+            // Build battlefield viewport FIRST (sibling 0) and BattleHudView SECOND (sibling 1)
+            // inside Shell Canvas so HUD controls are guaranteed to composite and raycast above the map.
+            _battlefieldView = new GameObject("BattlefieldCanvasView", typeof(BattlefieldCanvasView))
+                .GetComponent<BattlefieldCanvasView>();
+            _battlefieldView.transform.SetParent(transform, false);
+            _battlefieldView.Build(shellRoot);
+            _battlefieldView.Bind(_battleController);
+
             _battleHud = new GameObject("BattleHudView", typeof(BattleHudView)).GetComponent<BattleHudView>();
             _battleHud.transform.SetParent(transform, false);
             _battleHud.Build(shellRoot);
             _battleHud.Bind(_battleController);
             _battleController.AttachExternalHud(_battleHud.BlocksGuiPoint);
+
+            _mainMenu = new GameObject("MainMenuView", typeof(MainMenuView)).GetComponent<MainMenuView>();
+            _mainMenu.transform.SetParent(transform, false);
+            _mainMenu.Build(shellRoot);
+            _mainMenu.StartGameRequested += ShowCampaignMap;
+            _mainMenu.ResetSaveRequested += ResetCampaignProgress;
+
+            _campaignMap = new GameObject("CampaignMapView", typeof(CampaignMapView)).GetComponent<CampaignMapView>();
+            _campaignMap.transform.SetParent(transform, false);
+            _campaignMap.Build(shellRoot, _chapter);
+            _campaignMap.LevelModeSelected += StartLevel;
+            _campaignMap.LevelSelected += id => StartLevel(id, BattleChallengeMode.Standard);
+            _campaignMap.BackRequested += ShowMainMenu;
+            _campaignMap.RefreshProgress(_progress);
 
             _resultView = new GameObject("BattleResultView", typeof(BattleResultView)).GetComponent<BattleResultView>();
             _resultView.transform.SetParent(transform, false);
@@ -125,6 +141,11 @@ namespace ShanhaiTD.UI
             ShowMainMenu();
         }
 
+        private void OnDestroy()
+        {
+            _progress.Changed -= RefreshProgressViews;
+        }
+
         /// <summary>Refreshes owned views after loading or recording campaign progress.</summary>
         public void RefreshProgressViews()
         {
@@ -132,11 +153,18 @@ namespace ShanhaiTD.UI
             _campaignMap.RefreshProgress(_progress);
         }
 
+        public void ResetCampaignProgress()
+        {
+            _progress.ResetAllProgress(_chapter);
+            RefreshProgressViews();
+        }
+
         public void ShowMainMenu()
         {
             _state = AppFlowState.MainMenu;
             RefreshProgressViews();
             _battleHud.Hide();
+            _battlefieldView.Hide();
             _mainMenu.Show();
             _campaignMap.Hide();
             _resultView.Hide();
@@ -147,6 +175,7 @@ namespace ShanhaiTD.UI
         {
             _state = AppFlowState.CampaignMap;
             _battleHud.Hide();
+            _battlefieldView.Hide();
             _mainMenu.Hide();
             _campaignMap.Show();
             RefreshProgressViews();
@@ -154,46 +183,75 @@ namespace ShanhaiTD.UI
             StopActiveBattle();
         }
 
-        public void StartLevel(ContentId levelId)
+        public void StartLevel(ContentId levelId) =>
+            StartLevel(levelId, BattleChallengeMode.Standard);
+
+        public void StartLevel(ContentId levelId, BattleChallengeMode challengeMode)
         {
-            if (!LevelCatalog.TryCreateLevel(levelId, out var level))
+            if (!LevelCatalog.TryCreateLevel(levelId, out var baseLevel))
             {
                 Debug.LogWarning($"[Flow] No playable content for level '{levelId}'; staying on the map.");
                 ShowCampaignMap();
                 return;
             }
 
-            if (!LevelCatalog.TryCreateDefaultBalance(out var balance))
+            if (!LevelCatalog.TryCreateDefaultBalance(out var baseBalance))
             {
                 Debug.LogError("[Flow] Missing default balance asset; refusing to start battle.");
                 ShowCampaignMap();
                 return;
             }
 
-            if (!_progress.IsUnlocked(levelId))
+            if (!_progress.IsChallengeUnlocked(levelId, challengeMode))
             {
-                Debug.LogWarning($"[Flow] Level '{levelId}' is not unlocked; staying on the map.");
+                Debug.LogWarning($"[Flow] Level '{levelId}' ({challengeMode}) is not unlocked; staying on the map.");
                 ShowCampaignMap();
                 return;
             }
 
+            ScrollTalentCatalog.ApplyTalents(
+                _progress,
+                baseLevel,
+                baseBalance,
+                out var talentedLevel,
+                out var talentedBalance);
+
+            BattleChallengeCatalog.ApplyMode(
+                challengeMode,
+                talentedLevel,
+                talentedBalance,
+                out var effectiveLevel,
+                out var effectiveBalance);
+
+            var levelTitle = LevelCatalog.GetLevelTitle(levelId);
+            if (challengeMode != BattleChallengeMode.Standard)
+            {
+                levelTitle = $"{levelTitle} · {BattleChallengeCatalog.GetModeDisplayName(challengeMode)}";
+            }
+
             _state = AppFlowState.Battle;
             _activeLevelId = levelId;
+            _activeChallengeMode = challengeMode;
             _mainMenu.Hide();
             _campaignMap.Hide();
             _resultView.Hide();
-            _battleController.BeginBattle(level, LevelCatalog.GetLevelTitle(levelId), balance);
+            _battleController.BeginBattle(effectiveLevel, levelTitle, effectiveBalance);
+            _battlefieldView.Show();
+            _battlefieldView.Root.SetSiblingIndex(0);
+            _battleHud.Root.SetSiblingIndex(1);
             _battleHud.Show();
         }
 
         public void ReturnToCampaignMap()
         {
+            RecordSlainBeastsFromActiveBattle(notify: true);
             _battleHud.Hide();
+            _battlefieldView.Hide();
             _battleController.StopBattle();
             ShowCampaignMap();
         }
 
-        /// <summary>Re-enters the level whose result screen is currently visible (retry after defeat).</summary>
+        /// <summary>Re-enters the level and challenge mode whose result screen is currently visible.</summary>
         public void RetryCurrentLevel()
         {
             if (!_activeLevelId.IsValid)
@@ -202,13 +260,15 @@ namespace ShanhaiTD.UI
                 return;
             }
 
-            StartLevel(_activeLevelId);
+            StartLevel(_activeLevelId, _activeChallengeMode);
         }
 
         public void ContinueToNextLevel()
         {
             if (_state == AppFlowState.Result && TryGetNextPlayableNode(out var next))
-                StartLevel(next.LevelId);
+            {
+                StartLevel(next.LevelId, BattleChallengeMode.Standard);
+            }
         }
 
         private bool TryGetNextPlayableNode(out CampaignNodeDefinition next)
@@ -237,15 +297,35 @@ namespace ShanhaiTD.UI
                 return;
             }
 
-            var stars = StarRating.Calculate(victory, livesRemaining);
-            _progress.RecordResult(_activeLevelId, victory, stars, _chapter);
+            RecordSlainBeastsFromActiveBattle(notify: false);
+            var stars = _activeChallengeMode == BattleChallengeMode.Standard
+                ? StarRating.Calculate(victory, livesRemaining)
+                : (victory ? 3 : 0);
+            _progress.RecordChallengeResult(_activeLevelId, _activeChallengeMode, victory, stars, _chapter);
             RefreshProgressViews();
 
             _state = AppFlowState.Result;
             _battleHud.Hide();
-            var nextName = victory && TryGetNextPlayableNode(out var next) ? next.DisplayName : null;
-            _resultView.Show(new BattleResultData(_activeLevelId, victory, livesRemaining, livesMax, stars), nextName);
+            _battlefieldView.Hide();
+            var nextName = victory && _activeChallengeMode == BattleChallengeMode.Standard && TryGetNextPlayableNode(out var next)
+                ? next.DisplayName
+                : null;
+            _resultView.Show(new BattleResultData(_activeLevelId, victory, livesRemaining, livesMax, stars,
+                _activeChallengeMode, _battleController.Battle?.BossEscaped == true), nextName);
             _battleController.StopBattle();
+        }
+
+        private void RecordSlainBeastsFromActiveBattle(bool notify)
+        {
+            var activeBattle = _battleController != null ? _battleController.Battle : null;
+            if (activeBattle == null)
+            {
+                return;
+            }
+
+            _progress.RecordNamedEnemies(activeBattle.Enemies
+                .Where(enemy => !enemy.IsAlive && enemy.Health == 0)
+                .Select(enemy => enemy.Kind), notify);
         }
 
         private void StopActiveBattle()

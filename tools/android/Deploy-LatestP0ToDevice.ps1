@@ -15,9 +15,9 @@ $manifestPath = Join-Path $artifactDirectory 'ShanhaiTD-P0-latest.json'
 $deviceReportPath = Join-Path $artifactDirectory 'device-info-latest.txt'
 
 # 与 ProjectBootstrap.cs 和 Build-P0Android.ps1 保持同一份版本身份。
-$expectedVersionName = '0.0.11-p17'
-$expectedVersionCode = '17'
-$expectedApkRelativePath = 'artifacts/android/ShanhaiTD-p17-0.0.11.apk'
+$expectedVersionName = '1.0.0'
+$expectedVersionCode = '100'
+$expectedApkRelativePath = 'artifacts/android/ShanhaiTD-v1.0.0.apk'
 
 $unityEditorRoot = if ($env:UNITY_EDITOR) { Split-Path -Parent $env:UNITY_EDITOR } else {
     'C:\Program Files\Unity\Hub\Editor\6000.3.21f1\Editor'

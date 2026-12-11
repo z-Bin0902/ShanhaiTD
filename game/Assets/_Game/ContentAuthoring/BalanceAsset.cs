@@ -6,9 +6,8 @@ using UnityEngine;
 namespace ShanhaiTD.Content.Authoring
 {
     /// <summary>
-    /// Designer-facing ScriptableObject for tower, barracks-guard, enemy and economy tuning.
-    /// Baked into <c>Resources/Content/Balance/balance.default.asset</c> so combat numbers
-    /// live in authored data rather than hardcoded switch statements.
+    /// Designer-facing ScriptableObject for tower (Lv.1-3 + Lv.4 A/B specializations & tower skills),
+    /// barracks-guard, enemy and economy tuning. Baked into <c>Resources/Content/Balance/balance.default.asset</c>.
     /// </summary>
     [CreateAssetMenu(menuName = "ShanhaiTD/Balance", fileName = "Balance")]
     public sealed class BalanceAsset : ScriptableObject
@@ -27,12 +26,41 @@ namespace ShanhaiTD.Content.Authoring
         }
 
         [Serializable]
+        public struct TowerSpecializationData
+        {
+            public TowerSpecializationBranch branch;
+            public string displayName;
+            public string roleTag;
+            public int specializationCost;
+            public int damage;
+            public float range;
+            public int cooldownTicks;
+            public float splashRadius;
+            public float armorPiercing;
+            public float slowMultiplier;
+            public int guardMaxHealth;
+            public int guardArmor;
+            public int guardRespawnDurationTicks;
+            public TowerSpecializationSkillKind skillKind;
+            public string skillName;
+            public string skillSummary;
+            public int skillCooldownTicks;
+            public int skillPower;
+            public int skillSecondaryPower;
+            public float skillRadius;
+            public int skillDurationTicks;
+            public float skillControlValue;
+        }
+
+        [Serializable]
         public struct TowerRoleData
         {
             public TowerArchetype kind;
             public string displayName;
             public int cost;
             public TowerTierData[] tiers;
+            public TowerSpecializationData branchA;
+            public TowerSpecializationData branchB;
         }
 
         [Serializable]
@@ -67,10 +95,10 @@ namespace ShanhaiTD.Content.Authoring
         [SerializeField] private int earlyWaveMaxBonus = 18;
         [SerializeField] private int earlyWavePerEnemyBonus = 2;
 
-        [Header("Towers (4 roles x 3 tiers)")]
+        [Header("Towers (4 roles x 3 linear tiers + A/B Lv.4 specializations)")]
         [SerializeField] private TowerRoleData[] towers = Array.Empty<TowerRoleData>();
 
-        [Header("Barracks Guards (3 tiers)")]
+        [Header("Barracks Guards (3 linear tiers)")]
         [SerializeField] private GuardTierData[] guardTiers = Array.Empty<GuardTierData>();
 
         [Header("Enemies")]
@@ -117,7 +145,10 @@ namespace ShanhaiTD.Content.Authoring
                         levelOne.SplashRadius,
                         levelOne.ArmorPiercing,
                         levelOne.SlowMultiplier);
-                    towerEntries.Add(new TowerBalanceEntry(definition, stats));
+
+                    var specA = ToSpecializationDefinition(role.kind, TowerSpecializationBranch.BranchA, role.branchA);
+                    var specB = ToSpecializationDefinition(role.kind, TowerSpecializationBranch.BranchB, role.branchB);
+                    towerEntries.Add(new TowerBalanceEntry(definition, stats, specA, specB));
                 }
             }
 
@@ -199,7 +230,9 @@ namespace ShanhaiTD.Content.Authoring
                     kind = entry.Definition.Kind,
                     displayName = entry.Definition.DisplayName,
                     cost = entry.Definition.Cost,
-                    tiers = tierArray
+                    tiers = tierArray,
+                    branchA = FromSpecializationDefinition(entry.BranchA),
+                    branchB = FromSpecializationDefinition(entry.BranchB)
                 };
             }
 
@@ -232,6 +265,71 @@ namespace ShanhaiTD.Content.Authoring
                     meleeDamage = enemy.MeleeDamage
                 };
             }
+        }
+
+        private static TowerSpecializationDefinition ToSpecializationDefinition(
+            TowerArchetype kind,
+            TowerSpecializationBranch expectedBranch,
+            TowerSpecializationData data)
+        {
+            if (data.specializationCost <= 0 || string.IsNullOrWhiteSpace(data.displayName))
+            {
+                return PrototypeContent.CreateDefaultSpecialization(kind, expectedBranch);
+            }
+
+            return new TowerSpecializationDefinition(
+                kind,
+                expectedBranch,
+                data.displayName,
+                data.roleTag,
+                data.specializationCost,
+                data.damage,
+                data.range,
+                data.cooldownTicks,
+                data.splashRadius,
+                data.armorPiercing,
+                data.slowMultiplier,
+                data.guardMaxHealth,
+                data.guardArmor,
+                data.guardRespawnDurationTicks,
+                data.skillKind,
+                data.skillName,
+                data.skillSummary,
+                data.skillCooldownTicks,
+                data.skillPower,
+                data.skillSecondaryPower,
+                data.skillRadius,
+                data.skillDurationTicks,
+                data.skillControlValue);
+        }
+
+        private static TowerSpecializationData FromSpecializationDefinition(TowerSpecializationDefinition spec)
+        {
+            return new TowerSpecializationData
+            {
+                branch = spec.Branch,
+                displayName = spec.DisplayName,
+                roleTag = spec.RoleTag,
+                specializationCost = spec.SpecializationCost,
+                damage = spec.Damage,
+                range = spec.Range,
+                cooldownTicks = spec.CooldownTicks,
+                splashRadius = spec.SplashRadius,
+                armorPiercing = spec.ArmorPiercing,
+                slowMultiplier = spec.SlowMultiplier,
+                guardMaxHealth = spec.GuardMaxHealth,
+                guardArmor = spec.GuardArmor,
+                guardRespawnDurationTicks = spec.GuardRespawnDurationTicks,
+                skillKind = spec.SkillKind,
+                skillName = spec.SkillName,
+                skillSummary = spec.SkillSummary,
+                skillCooldownTicks = spec.SkillCooldownTicks,
+                skillPower = spec.SkillPower,
+                skillSecondaryPower = spec.SkillSecondaryPower,
+                skillRadius = spec.SkillRadius,
+                skillDurationTicks = spec.SkillDurationTicks,
+                skillControlValue = spec.SkillControlValue
+            };
         }
     }
 }

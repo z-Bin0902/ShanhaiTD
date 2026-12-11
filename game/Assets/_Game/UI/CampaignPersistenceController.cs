@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using ShanhaiTD.Content;
+using ShanhaiTD.Meta;
 using ShanhaiTD.Presentation;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace ShanhaiTD.UI
     /// <summary>
     /// Connects campaign progress persistence to the existing shell without owning
     /// navigation. Progress is restored before the player leaves the main menu and is
-    /// saved immediately after AppFlow records a victory.
+    /// saved immediately whenever a battle finishes or talents/compendium/trial seals change.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CampaignPersistenceController : MonoBehaviour
@@ -21,6 +22,7 @@ namespace ShanhaiTD.UI
         private FirstBattleController _battle;
         private CampaignChapterDefinition _chapter;
         private CampaignProgressStore _store;
+        private bool _subscribedProgress;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureExists()
@@ -61,6 +63,9 @@ namespace ShanhaiTD.UI
             MergeProgress(_store.LoadOrCreate(_chapter));
             _flow.RefreshProgressViews();
 
+            _flow.Progress.Changed += OnProgressMutated;
+            _subscribedProgress = true;
+
             _battle = _flow.GetComponentInChildren<FirstBattleController>(true);
             if (_battle == null)
             {
@@ -74,24 +79,34 @@ namespace ShanhaiTD.UI
 
         private void OnDestroy()
         {
+            if (_subscribedProgress && _flow != null)
+            {
+                _flow.Progress.Changed -= OnProgressMutated;
+            }
+
             if (_battle != null)
             {
                 _battle.BattleEnded -= OnBattleEnded;
             }
         }
 
+        private void OnProgressMutated()
+        {
+            if (_flow != null && _store != null && _chapter != null)
+            {
+                _store.Save(_flow.Progress, _chapter);
+            }
+        }
+
         private void OnBattleEnded(bool victory, int livesRemaining, int livesMax)
         {
-            if (victory)
-            {
-                StartCoroutine(SaveAfterAppFlowCommit());
-            }
+            StartCoroutine(SaveAfterAppFlowCommit());
         }
 
         private IEnumerator SaveAfterAppFlowCommit()
         {
             // Decouple persistence from event-subscriber order. AppFlow has committed the
-            // rating and unlock before the next frame is rendered.
+            // rating, unlocks, challenge seals, and slain beast records before the next frame is rendered.
             yield return null;
 
             if (_flow != null && _store != null && _store.Save(_flow.Progress, _chapter))
@@ -100,7 +115,7 @@ namespace ShanhaiTD.UI
             }
         }
 
-        private void MergeProgress(ShanhaiTD.Meta.CampaignProgress loaded)
+        private void MergeProgress(CampaignProgress loaded)
         {
             var target = _flow.Progress;
             for (var index = 0; index < _chapter.Nodes.Count; index++)
@@ -115,6 +130,40 @@ namespace ShanhaiTD.UI
                 if (stars > 0)
                 {
                     target.RecordResult(levelId, false, stars, _chapter);
+                }
+
+                if (loaded.IsChallengeCleared(levelId, BattleChallengeMode.IronTrial))
+                {
+                    target.RestoreChallengeClear(levelId, BattleChallengeMode.IronTrial);
+                }
+
+                if (loaded.IsChallengeCleared(levelId, BattleChallengeMode.LoneSeal))
+                {
+                    target.RestoreChallengeClear(levelId, BattleChallengeMode.LoneSeal);
+                }
+            }
+
+            var talents = ScrollTalentCatalog.All;
+            for (var index = 0; index < talents.Count; index++)
+            {
+                var rank = loaded.GetTalentRank(talents[index].Id);
+                if (rank > 0)
+                {
+                    target.RestoreTalentRank(talents[index].Id, rank);
+                }
+            }
+
+            if (target.GetTotalSpentTalentStars() > target.CalculateEarnedStars(_chapter))
+            {
+                target.ResetAllTalents();
+            }
+
+            var beasts = ShanhaiCompendiumCatalog.AllBeasts;
+            for (var index = 0; index < beasts.Count; index++)
+            {
+                if (loaded.IsExplicitlyNamedEnemy(beasts[index].Kind))
+                {
+                    target.RecordNamedEnemy(beasts[index].Kind, notify: false);
                 }
             }
         }

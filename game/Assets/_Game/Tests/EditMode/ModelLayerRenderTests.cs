@@ -99,19 +99,25 @@ namespace ShanhaiTD.Tests.EditMode
         [Test]
         public void BattlefieldProjection_AspectFillsWidePhoneField()
         {
-            var method = typeof(FirstBattleController).GetMethod(
-                "ComputeMapProjectionRect",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-            Assert.That(method, Is.Not.Null);
-
             var inner = new Rect(0f, 0f, 2593f, 992f);
-            var projected = (Rect)method.Invoke(null, new object[] { inner });
+            var projected = FirstBattleController.ComputeMapProjectionRect(inner);
 
             Assert.That(projected.width, Is.GreaterThanOrEqualTo(inner.width - 0.01f));
             Assert.That(projected.height, Is.GreaterThanOrEqualTo(inner.height - 0.01f));
             Assert.That(projected.width, Is.EqualTo(inner.width).Within(0.01f),
                 "A wide phone should fill width and crop the authored map vertically.");
             Assert.That(projected.center, Is.EqualTo(inner.center));
+        }
+
+        [Test]
+        public void BattlefieldProjection_TabletKeepsBothEntrancesOnScreenAtAuthoredAspect()
+        {
+            var viewport = new Rect(24f, 16f, 640f, 480f);
+            var map = FirstBattleController.ComputeMapProjectionRect(viewport);
+            Assert.That(map.xMin, Is.EqualTo(viewport.xMin));
+            Assert.That(map.xMax, Is.EqualTo(viewport.xMax));
+            Assert.That(map.height, Is.EqualTo(360f).Within(0.01f));
+            Assert.That(map.center, Is.EqualTo(viewport.center));
         }
 
         [Test]

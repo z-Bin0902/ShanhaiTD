@@ -52,19 +52,12 @@ namespace ShanhaiTD.Presentation
             return ComputeMapProjectionRect(ComputeBattleViewportRect());
         }
 
-        private static Rect ComputeMapProjectionRect(Rect inner)
+        public static Rect ComputeMapProjectionRect(Rect inner)
         {
             const float authoredAspect = 16f / 9f;
-            var filledWidth = inner.height * authoredAspect;
-            if (filledWidth >= inner.width)
-            {
-                return new Rect(inner.center.x - filledWidth * 0.5f, inner.y,
-                    filledWidth, inner.height);
-            }
-
-            var filledHeight = inner.width / authoredAspect;
-            return new Rect(inner.x, inner.center.y - filledHeight * 0.5f,
-                inner.width, filledHeight);
+            // Route entrances can sit on either horizontal edge, even on a 4:3 tablet.
+            var height = inner.width / authoredAspect;
+            return new Rect(inner.x, inner.center.y - height * 0.5f, inner.width, height);
         }
 
         private void DrawModelTexture(Rect inner)
@@ -123,7 +116,10 @@ namespace ShanhaiTD.Presentation
                 var expectedName = prefab != null
                     ? prefabName
                     : "Portrait_" + TowerPortraitName(tower.Kind, tower.Level);
-                var expectedPortraitVisualName = expectedName + "_L" + tower.Level + "_A";
+                var tierSuffix = tower.IsSpecialized
+                    ? (tower.Specialization == TowerSpecializationBranch.BranchA ? "_L4A_A" : "_L4B_A")
+                    : ("_L" + tower.Level + "_A");
+                var expectedPortraitVisualName = expectedName + tierSuffix;
                 if (_towerModels.TryGetValue(tower.SiteIndex, out var existing) && existing != null &&
                     existing.name == expectedName &&
                     (prefab != null || existing.transform.Find(expectedPortraitVisualName) != null))
@@ -132,6 +128,10 @@ namespace ShanhaiTD.Presentation
                     if (_modelMotions.TryGetValue(existing, out var existingMotion))
                     {
                         existingMotion.BaseLocalPosition = existing.transform.localPosition;
+                        if (_pendingTowerPopSites.Remove(tower.SiteIndex))
+                        {
+                            existingMotion.SpawnAnimationStartTime = CurrentSmoothSimulationTime();
+                        }
                     }
                     if (IsPortraitModel(existing))
                     {
@@ -143,7 +143,7 @@ namespace ShanhaiTD.Presentation
                 if (existing != null)
                 {
                     UnregisterModelMotion(existing);
-                    Destroy(existing);
+                    DestroyGeneratedObject(existing);
                     _towerModels.Remove(tower.SiteIndex);
                 }
 
@@ -158,7 +158,7 @@ namespace ShanhaiTD.Presentation
                 }
                 else
                 {
-                    instance = CreateTowerBillboard(tower.Kind, tower.Level, worldHeight3D);
+                    instance = CreateTowerBillboard(tower.Kind, tower.Level, tower.Specialization, worldHeight3D);
                     if (instance == null)
                     {
                         continue;
@@ -171,6 +171,11 @@ namespace ShanhaiTD.Presentation
                     FaceModelCamera(instance);
                 }
                 RegisterModelMotion(instance, false, (ulong)(tower.SiteIndex + 1), tower.Kind);
+                if ((_pendingTowerPopSites.Remove(tower.SiteIndex) || (!_paused && !_showStory && _visualSimulationTime > 0.001d)) &&
+                    _modelMotions.TryGetValue(instance, out var createdTowerMotion))
+                {
+                    createdTowerMotion.SpawnAnimationStartTime = CurrentSmoothSimulationTime();
+                }
                 _towerModels[tower.SiteIndex] = instance;
                 ApplyPendingTowerAttack(tower.SiteIndex);
             }
@@ -188,13 +193,93 @@ namespace ShanhaiTD.Presentation
                 var siteIndex = _staleTowerSites[staleIdx];
                 _pendingTowerAttackTimes.Remove(siteIndex);
                 UnregisterModelMotion(_towerModels[siteIndex]);
-                Destroy(_towerModels[siteIndex]);
+                DestroyGeneratedObject(_towerModels[siteIndex]);
                 _towerModels.Remove(siteIndex);
             }
 
             SyncEnemyModels(worldHeight3D);
             SyncGuardModels(worldHeight3D);
+            UpdateTowerTargetTracking(worldHeight3D);
             AnimateModelMotions();
+        }
+
+        private void UpdateTowerTargetTracking(float worldHeight3D)
+        {
+            if (_battle == null || _level == null)
+            {
+                return;
+            }
+
+            var smoothNow = CurrentSmoothSimulationTime();
+            var towers = _battle.Towers;
+            var enemies = _battle.Enemies;
+            const float aspectY = 9f / 16f;
+
+            for (var t = 0; t < towers.Count; t++)
+            {
+                var tower = towers[t];
+                if (tower.Kind == TowerArchetype.SheBing)
+                {
+                    continue;
+                }
+
+                if (!_towerModels.TryGetValue(tower.SiteIndex, out var towerModel) ||
+                    towerModel == null ||
+                    !_modelMotions.TryGetValue(towerModel, out var motion) ||
+                    motion.TowerActionRig == null)
+                {
+                    continue;
+                }
+
+                var dt = motion.LastTowerTrackSimTime > 0d
+                    ? Mathf.Max(0f, (float)(smoothNow - motion.LastTowerTrackSimTime))
+                    : 0.016f;
+                if (_paused || _showStory)
+                {
+                    dt = 0f;
+                }
+                motion.LastTowerTrackSimTime = smoothNow;
+
+                var sitePos = _level.BuildSites[tower.SiteIndex];
+                var range = _battle.GetEffectiveTowerStats(tower).Range;
+                var rangeSq = range * range;
+                PrototypeEnemyState bestEnemy = null;
+                var bestProgress = -1f;
+
+                for (var e = 0; e < enemies.Count; e++)
+                {
+                    var candidate = enemies[e];
+                    if (!candidate.IsAlive)
+                    {
+                        continue;
+                    }
+                    if (tower.Kind == TowerArchetype.SuiHuo && candidate.Kind == EnemyArchetype.MoYa)
+                    {
+                        continue;
+                    }
+
+                    var enemyPt = EnemyVisualMapPoint(candidate);
+                    var dx = enemyPt.X - sitePos.X;
+                    var dy = (enemyPt.Y - sitePos.Y) * aspectY;
+                    if ((dx * dx) + (dy * dy) <= rangeSq && candidate.PathProgress > bestProgress)
+                    {
+                        bestProgress = candidate.PathProgress;
+                        bestEnemy = candidate;
+                    }
+                }
+
+                if (bestEnemy != null)
+                {
+                    var targetWorld = ResolveEnemyVisualAnchor(
+                        bestEnemy.Id,
+                        WorldMapPoint(EnemyVisualMapPoint(bestEnemy), worldHeight3D));
+                    motion.TowerActionRig.TrackTarget(targetWorld, dt);
+                }
+                else
+                {
+                    motion.TowerActionRig.TrackTarget(null, dt);
+                }
+            }
         }
 
         private void ProcessCombatEvents()
@@ -260,7 +345,91 @@ namespace ShanhaiTD.Presentation
                     case PrototypeCombatEventKind.SoldierDied:
                         _combatTimeline.Enqueue(combatEvent, _visualSimulationTime);
                         break;
+
+                    case PrototypeCombatEventKind.SkyfireCast:
+                        _soundscape?.Play(BattleSound.Skyfire, combatEvent.SourcePosition.X);
+                        TriggerImpactShake(8.5f, 0.24f);
+                        var skyfireWorldRadius = Mathf.Clamp(
+                            combatEvent.SplashRadius * ModelFieldWorldWidth * 0.48f, 0.86f, 1.50f);
+                        _combatFeedback?.SpawnSkyfireStrike(sourceFallback, skyfireWorldRadius);
+                        break;
+
+                    case PrototypeCombatEventKind.MilitiaSummoned:
+                        _soundscape?.Play(BattleSound.Militia, combatEvent.SourcePosition.X);
+                        _combatFeedback?.SpawnMilitiaSummon(sourceFallback);
+                        break;
+
+                    case PrototypeCombatEventKind.TowerSkillTriggered:
+                        PresentTowerSkillTriggered(combatEvent, sourceFallback, targetFallback, now);
+                        break;
+
+                    case PrototypeCombatEventKind.LandmarkTriggered:
+                        PresentLandmarkTriggered(combatEvent, sourceFallback);
+                        break;
+
+                    case PrototypeCombatEventKind.BossSkillTriggered:
+                        PresentBossSkillTriggered(combatEvent, sourceFallback);
+                        break;
                 }
+            }
+        }
+
+
+        private void PresentBossSkillTriggered(PrototypeCombatEvent combatEvent, Vector3 bossWorld)
+        {
+            var isEnrage = combatEvent.TowerSiteIndex == PrototypeBattle.BossEnrageEventSiteTag;
+            if (isEnrage)
+            {
+                _soundscape?.Play(BattleSound.Skyfire, combatEvent.SourcePosition.X);
+                TriggerImpactShake(7.6f, 0.24f);
+                _combatFeedback?.SpawnImpact(bossWorld, new Color(1.00f, 0.30f, 0.14f, 0.96f), 1.28f, true);
+                EnqueuePopup(BattlefieldPopupCue.AtMap(
+                    new NormalizedPoint(combatEvent.SourcePosition.X, Mathf.Clamp(combatEvent.SourcePosition.Y - 0.055f, 0.08f, 0.92f)),
+                    "九尾怒焰 · 狂暴召鸦！",
+                    BattlefieldPopupStyle.SkillBanner));
+                ShowNotice("警告：「讹火九尾」半血觉醒【九尾怒焰】，移速激增并召唤双路墨鸦护驾！");
+            }
+            else
+            {
+                _soundscape?.Play(BattleSound.Spell, combatEvent.SourcePosition.X);
+                TriggerImpactShake(4.2f, 0.16f);
+                _combatFeedback?.SpawnImpact(bossWorld, new Color(0.95f, 0.42f, 0.22f, 0.92f), 1.02f, false);
+                EnqueuePopup(BattlefieldPopupCue.AtMap(
+                    new NormalizedPoint(combatEvent.SourcePosition.X, Mathf.Clamp(combatEvent.SourcePosition.Y - 0.050f, 0.08f, 0.92f)),
+                    "浊墨狐火障",
+                    BattlefieldPopupStyle.SkillBanner));
+            }
+        }
+
+        private void PresentLandmarkTriggered(PrototypeCombatEvent combatEvent, Vector3 landmarkWorld)
+        {
+            var lmIdx = combatEvent.TowerSiteIndex;
+            BattlefieldLandmarkKind kind = BattlefieldLandmarkKind.BellPavilion;
+            if (_level != null && _level.Landmarks != null && lmIdx >= 0 && lmIdx < _level.Landmarks.Count &&
+                _level.Landmarks[lmIdx] != null)
+            {
+                kind = _level.Landmarks[lmIdx].Kind;
+            }
+
+            TriggerImpactShake(4.2f, 0.16f);
+            switch (kind)
+            {
+                case BattlefieldLandmarkKind.BellPavilion:
+                    _soundscape?.Play(BattleSound.ArmorBreak, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnImpact(landmarkWorld, new Color(0.98f, 0.80f, 0.28f, 0.94f), 1.08f, true);
+                    break;
+                case BattlefieldLandmarkKind.SignalBeacon:
+                    _soundscape?.Play(BattleSound.Fire, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnImpact(landmarkWorld, new Color(1.00f, 0.46f, 0.12f, 0.94f), 0.96f, true);
+                    break;
+                case BattlefieldLandmarkKind.MiguSacredTree:
+                    _soundscape?.Play(BattleSound.Spell, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnImpact(landmarkWorld, new Color(0.96f, 0.82f, 0.26f, 0.94f), 1.08f, false);
+                    break;
+                case BattlefieldLandmarkKind.ZhaoyaoRuneStele:
+                    _soundscape?.Play(BattleSound.ArmorBreak, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnImpact(landmarkWorld, new Color(0.26f, 0.92f, 0.84f, 0.94f), 1.02f, true);
+                    break;
             }
         }
 
@@ -293,6 +462,7 @@ namespace ShanhaiTD.Presentation
         private void ApplyTowerGroundImpact(PrototypeCombatEvent combatEvent)
         {
             if (combatEvent.TowerKind != TowerArchetype.SuiHuo) return;
+            TriggerImpactShake(3.0f, 0.13f);
             var target = ResolveEnemyFeetAnchor(combatEvent.TargetEntityId,
                 EventWorldPoint(combatEvent.TargetPosition));
             var radius = Mathf.Clamp(combatEvent.SplashRadius * ModelFieldWorldWidth * 0.24f, 0.54f, 0.96f);
@@ -307,7 +477,7 @@ namespace ShanhaiTD.Presentation
                 var guardTarget = ResolveGuardVisualAnchor(combatEvent.TargetEntityId,
                     EventWorldPoint(combatEvent.TargetPosition));
                 if (combatEvent.Kind == PrototypeCombatEventKind.SoldierHit)
-                    ApplyGuardHitVisual(combatEvent.TargetEntityId, guardTarget);
+                    ApplyGuardHitVisual(combatEvent, guardTarget);
                 else ApplyGuardDeathVisual(combatEvent.TargetEntityId, guardTarget);
                 return;
             }
@@ -326,11 +496,49 @@ namespace ShanhaiTD.Presentation
                 if (hitEnemy.EnemySprite != null) _combatFeedback?.SpawnInkScatter(target);
             }
             SpawnEnemyImpact(combatEvent, target);
+            if (!combatEvent.TowerKind.HasValue && !ExperienceSettings.ReducedMotion)
+            {
+                var clashPoint = combatEvent.SourceEntityId.IsValid
+                    ? Vector3.Lerp(ResolveGuardVisualAnchor(combatEvent.SourceEntityId, target), target, 0.52f)
+                    : target;
+                _combatFeedback?.SpawnMeleeClash(clashPoint, false);
+            }
+
+            var enemyState = _battle?.FindEnemyById(combatEvent.TargetEntityId);
+            if (enemyState != null && enemyState.IsAlive && enemyState.BaseArmor > 0)
+            {
+                var sunder = enemyState.IsArmorSundered;
+                if (sunder ? _armorBreakPoppedEnemies.Add(enemyState.Id)
+                    : combatEvent.TowerKind == TowerArchetype.SiLing && enemyState.HasArmorPierceMark &&
+                      _armorPiercePoppedEnemies.Add(enemyState.Id))
+                {
+                    if (sunder) _soundscape?.Play(BattleSound.ArmorBreak, combatEvent.TargetPosition.X);
+                    var vp = GetEnemyHealthViewportPoint(enemyState);
+                    EnqueuePopup(BattlefieldPopupCue.AtViewport(
+                        new Vector2(vp.x, vp.y + 0.022f),
+                        sunder ? "碎甲" : "穿甲",
+                        BattlefieldPopupStyle.ArmorBreak));
+                }
+            }
         }
 
         private void ApplyEnemyDeathVisual(PrototypeCombatEvent combatEvent, Vector3 target)
         {
             _soundscape?.Play(BattleSound.Death, combatEvent.TargetPosition.X);
+            var enemyState = _battle?.FindEnemyById(combatEvent.TargetEntityId);
+            if (enemyState != null)
+            {
+                var def = Balance.GetEnemyDefinition(enemyState.Kind);
+                if (def.Bounty > 0)
+                {
+                    var vp = GetEnemyHealthViewportPoint(enemyState);
+                    EnqueuePopup(BattlefieldPopupCue.AtViewport(
+                        new Vector2(vp.x, vp.y + 0.012f),
+                        $"+{def.Bounty} 灵材",
+                        BattlefieldPopupStyle.BountyGold));
+                }
+            }
+
             if (TryGetEnemyMotion(combatEvent.TargetEntityId, out var dyingEnemy))
             {
                 dyingEnemy.IsDying = true;
@@ -343,13 +551,21 @@ namespace ShanhaiTD.Presentation
             else _combatFeedback?.SpawnDeath(target, new Color(0.92f, 0.27f, 0.12f, 0.92f), 0.66f);
         }
 
-        private void ApplyGuardHitVisual(ShanhaiTD.Core.EntityId guardId, Vector3 target)
+        private void ApplyGuardHitVisual(PrototypeCombatEvent combatEvent, Vector3 target)
         {
+            var guardId = combatEvent.TargetEntityId;
             if (TryGetGuardMotion(guardId, out var hitGuard))
             {
                 hitGuard.HitAnimationUntil = _visualSimulationTime + 0.16d;
             }
-            _combatFeedback?.SpawnBodyImpact(target, new Color(1f, 0.70f, 0.36f, 0.94f), 0.30f);
+            var clashPoint = combatEvent.SourceEntityId.IsValid
+                ? Vector3.Lerp(ResolveEnemyVisualAnchor(combatEvent.SourceEntityId, target), target, 0.52f)
+                : target;
+            _combatFeedback?.SpawnBodyImpact(clashPoint, new Color(1f, 0.72f, 0.38f, 0.94f), 0.30f);
+            if (!ExperienceSettings.ReducedMotion)
+            {
+                _combatFeedback?.SpawnMeleeClash(clashPoint, true);
+            }
         }
 
         private void ApplyGuardDeathVisual(ShanhaiTD.Core.EntityId guardId, Vector3 target)
@@ -421,6 +637,11 @@ namespace ShanhaiTD.Presentation
                     continue;
                 }
 
+                if (guards[index].SiteIndex < 0)
+                {
+                    return;
+                }
+
                 if (_towerModels.TryGetValue(guards[index].SiteIndex, out var towerModel) &&
                     towerModel != null && _modelMotions.TryGetValue(towerModel, out var towerMotion))
                 {
@@ -453,17 +674,25 @@ namespace ShanhaiTD.Presentation
                 case TowerArchetype.JiNu:
                     _combatFeedback.SpawnProjectile(source, target,
                         CombatFeedbackLayer.ProjectileStyle.Arrow,
-                        new Color(1f, 0.78f, 0.24f, 0.98f), duration, 0.14f, 0.14f, targetTransform);
+                        new Color(1f, 0.78f, 0.24f, 0.98f), duration, 0.19f, 0.15f, targetTransform);
                     break;
                 case TowerArchetype.SuiHuo:
                     _combatFeedback.SpawnProjectile(source, target,
                         CombatFeedbackLayer.ProjectileStyle.Orb,
-                        new Color(1f, 0.30f, 0.06f, 0.96f), duration, 0.48f, 0.22f, targetTransform);
+                        new Color(1f, 0.30f, 0.06f, 0.96f), duration, 0.78f, 0.24f, targetTransform);
+                    if (!ExperienceSettings.ReducedMotion)
+                    {
+                        _combatFeedback.SpawnCannonMuzzleSmoke(source);
+                    }
                     break;
                 case TowerArchetype.SiLing:
                     _combatFeedback.SpawnProjectile(source, target,
                         CombatFeedbackLayer.ProjectileStyle.Arcane,
-                        new Color(0.22f, 0.92f, 1f, 0.94f), duration, 0.30f, 0.19f, targetTransform);
+                        new Color(0.22f, 0.92f, 1f, 0.94f), duration, 0.34f, 0.20f, targetTransform);
+                    if (!ExperienceSettings.ReducedMotion)
+                    {
+                        _combatFeedback.SpawnArcaneCastPulse(source);
+                    }
                     break;
             }
         }
@@ -522,13 +751,17 @@ namespace ShanhaiTD.Presentation
                     existing.name == expectedName)
                 {
                     UpdateEnemyModelTransform(existing, enemy, worldHeight3D);
+                    if (enemy.IsBoss && _modelMotions.TryGetValue(existing, out var bossMotion))
+                    {
+                        bossMotion.EnemySprite?.SetBossEnraged(enemy.IsBossEnraged);
+                    }
                     continue;
                 }
 
                 if (existing != null)
                 {
                     UnregisterModelMotion(existing);
-                    Destroy(existing);
+                    DestroyGeneratedObject(existing);
                     _enemyModels.Remove(enemy.Id);
                 }
 
@@ -550,7 +783,7 @@ namespace ShanhaiTD.Presentation
                 }
 
                 UpdateEnemyModelTransform(instance, enemy, worldHeight3D);
-                RegisterModelMotion(instance, true, enemy.Id.Value);
+                RegisterModelMotion(instance, true, enemy.Id.Value, null, enemy.Kind);
                 UpdateEnemyFacing(instance, enemy);
                 _enemyModels[enemy.Id] = instance;
             }
@@ -574,7 +807,7 @@ namespace ShanhaiTD.Presentation
             {
                 var enemyId = _staleEnemyIds[staleIdx];
                 UnregisterModelMotion(_enemyModels[enemyId]);
-                Destroy(_enemyModels[enemyId]);
+                DestroyGeneratedObject(_enemyModels[enemyId]);
                 _enemyModels.Remove(enemyId);
             }
         }
@@ -605,16 +838,35 @@ namespace ShanhaiTD.Presentation
 
                 if (_modelMotions.TryGetValue(model, out var motion))
                 {
+                    ResolveBarracksTierAndSpecialization(guard.SiteIndex, out var guardTier, out var guardSpec);
+                    var desiredGuardScale = guard.IsSummonedMilitia
+                        ? 0.55f
+                        : (guardTier >= 4
+                            ? (guardSpec == TowerSpecializationBranch.BranchA ? 0.63f : 0.62f)
+                            : (guardTier == 3 ? 0.60f : guardTier == 2 ? 0.57f : 0.55f));
+                    motion.BaseLocalScale = Vector3.one * desiredGuardScale;
+                    motion.GuardSprite?.SetVisualTier(guardTier, guard.IsSummonedMilitia, guardSpec);
+
                     if (motion.GuardIsEngaged != guard.IsEngaged)
                     {
+                        var newlyEngaged = !motion.GuardIsEngaged && guard.IsEngaged;
                         motion.GuardIsEngaged = guard.IsEngaged;
                         motion.AnimationStartTime = _visualSimulationTime;
                         ResetGuardParts(motion);
+                        if (newlyEngaged && !_paused && !_showStory && _visualSimulationTime > 0.05d)
+                        {
+                            motion.GuardInterceptUntil = _visualSimulationTime + 0.22d;
+                            if (!ExperienceSettings.ReducedMotion && model.activeSelf)
+                            {
+                                _combatFeedback?.SpawnFootstepDust(model.transform.position, 0.16f);
+                            }
+                        }
                     }
                 }
 
                 if (guard.IsAlive)
                 {
+                    var respawningFromHidden = !model.activeSelf;
                     if (motion != null && motion.IsDying)
                     {
                         motion.IsDying = false;
@@ -622,13 +874,37 @@ namespace ShanhaiTD.Presentation
                         motion.HitAnimationUntil = -10d;
                         ResetGuardParts(motion);
                     }
-                    var nextPosition = WorldMapPoint(GuardVisualMapPoint(guard), worldHeight3D);
+
+                    var visualMapPoint = GuardVisualMapPoint(guard);
+                    if (motion != null)
+                    {
+                        if ((!motion.GuardHasVisualMapPoint || respawningFromHidden) && guard.IsSummonedMilitia)
+                        {
+                            motion.SpawnAnimationStartTime = CurrentSmoothSimulationTime();
+                        }
+
+                        motion.GuardHasVisualMapPoint = true;
+                        motion.GuardVisualMapPos = visualMapPoint;
+                        motion.GuardMarchDeltaX = guard.Position.X - guard.PreviousPosition.X;
+                        motion.IsVisuallyMarching = !guard.IsEngaged && !guard.Position.Equals(guard.PreviousPosition);
+                    }
+                    var nextPosition = WorldMapPoint(visualMapPoint, worldHeight3D);
                     if (motion != null && (nextPosition - model.transform.position).sqrMagnitude > 0.000001f)
+                    {
                         motion.GuardMovingUntil = _visualSimulationTime + 0.08d;
+                    }
+
                     model.transform.position = nextPosition;
+                    if (motion != null && motion.IsVisuallyMarching && !_paused && !_showStory &&
+                        !ExperienceSettings.ReducedMotion && _visualSimulationTime >= motion.NextFootstepDustTime)
+                    {
+                        motion.NextFootstepDustTime = _visualSimulationTime + 0.24d;
+                        _combatFeedback?.SpawnFootstepDust(nextPosition, 0.12f);
+                    }
+
                     FaceModelCamera(model);
                     UpdateGuardFacing(model, guard);
-                    if (!model.activeSelf)
+                    if (respawningFromHidden)
                     {
                         ResetGuardParts(motion);
                         model.SetActive(true);
@@ -651,6 +927,14 @@ namespace ShanhaiTD.Presentation
             {
                 if (!_desiredGuardIds.Contains(pair.Key))
                 {
+                    if (pair.Value != null && _modelMotions.TryGetValue(pair.Value, out var dyingGuardMotion) &&
+                        (dyingGuardMotion.VisualRetainUntil > _visualSimulationTime ||
+                         (dyingGuardMotion.IsDying &&
+                          _visualSimulationTime - dyingGuardMotion.DeathAnimationStartTime < UnitDeathAnimationDuration)))
+                    {
+                        continue;
+                    }
+
                     _staleGuardIds.Add(pair.Key);
                 }
             }
@@ -659,17 +943,162 @@ namespace ShanhaiTD.Presentation
             {
                 var guardId = _staleGuardIds[staleIdx];
                 UnregisterModelMotion(_guardModels[guardId]);
-                Destroy(_guardModels[guardId]);
+                DestroyGeneratedObject(_guardModels[guardId]);
                 _guardModels.Remove(guardId);
+            }
+        }
+
+        private int ResolveBarracksLevel(int siteIndex)
+        {
+            ResolveBarracksTierAndSpecialization(siteIndex, out var tier, out _);
+            return tier;
+        }
+
+        private void ResolveBarracksTierAndSpecialization(
+            int siteIndex,
+            out int level,
+            out TowerSpecializationBranch specialization)
+        {
+            level = 1;
+            specialization = TowerSpecializationBranch.None;
+            if (_battle == null || siteIndex < 0)
+            {
+                return;
+            }
+
+            var towers = _battle.Towers;
+            for (var i = 0; i < towers.Count; i++)
+            {
+                if (towers[i].SiteIndex == siteIndex)
+                {
+                    level = Mathf.Clamp(towers[i].Level, 1, 4);
+                    specialization = towers[i].Specialization;
+                    return;
+                }
+            }
+        }
+
+        private void PresentTowerSkillTriggered(
+            PrototypeCombatEvent combatEvent,
+            Vector3 sourceFallback,
+            Vector3 targetFallback,
+            float now)
+        {
+            if (combatEvent.TowerSiteIndex >= 0)
+            {
+                TriggerTowerAttack(combatEvent, now);
+            }
+
+            var source = combatEvent.TowerSiteIndex >= 0
+                ? ResolveTowerVisualAnchor(combatEvent.TowerSiteIndex, sourceFallback)
+                : sourceFallback;
+            var target = combatEvent.TargetEntityId.IsValid
+                ? ResolveEnemyVisualAnchor(combatEvent.TargetEntityId, targetFallback)
+                : targetFallback;
+
+            string bannerLabel = null;
+            switch (combatEvent.TowerSkillKind)
+            {
+                case TowerSpecializationSkillKind.NetSnare:
+                    bannerLabel = "天罗缚足";
+                    _soundscape?.Play(BattleSound.Arrow, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Orb,
+                        new Color(1.00f, 0.84f, 0.26f, 0.96f), 0.22f, 0.36f, 0.22f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(1.00f, 0.82f, 0.24f, 0.94f), 0.72f, false);
+                    break;
+
+                case TowerSpecializationSkillKind.SunPiercerBolt:
+                    bannerLabel = "贯日神矢";
+                    _soundscape?.Play(BattleSound.ArmorBreak, combatEvent.SourcePosition.X);
+                    TriggerImpactShake(3.8f, 0.14f);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Bolt,
+                        new Color(1.00f, 0.48f, 0.12f, 0.98f), 0.16f, 0.10f, 0.28f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(1.00f, 0.56f, 0.16f, 0.95f), 0.68f, true);
+                    break;
+
+                case TowerSpecializationSkillKind.BlazingMire:
+                    bannerLabel = "流火焚原";
+                    _soundscape?.Play(BattleSound.Skyfire, combatEvent.SourcePosition.X);
+                    TriggerImpactShake(4.8f, 0.17f);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Orb,
+                        new Color(1.00f, 0.26f, 0.05f, 0.98f), 0.30f, 0.85f, 0.30f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(1.00f, 0.30f, 0.06f, 0.96f), 0.96f, true);
+                    break;
+
+                case TowerSpecializationSkillKind.ThunderQuake:
+                    bannerLabel = "雷霆震地";
+                    _soundscape?.Play(BattleSound.Fire, combatEvent.SourcePosition.X);
+                    TriggerImpactShake(6.2f, 0.20f);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Orb,
+                        new Color(0.96f, 0.72f, 0.20f, 0.98f), 0.28f, 0.72f, 0.28f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(0.98f, 0.78f, 0.24f, 0.96f), 0.92f, true);
+                    break;
+
+                case TowerSpecializationSkillKind.ArcaneChain:
+                    bannerLabel = "九霄雷链";
+                    _soundscape?.Play(BattleSound.Spell, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Arcane,
+                        new Color(0.20f, 0.96f, 1.00f, 0.98f), 0.15f, 0.14f, 0.26f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(0.22f, 0.92f, 1.00f, 0.95f), 0.82f, true);
+                    break;
+
+                case TowerSpecializationSkillKind.ChronoVortex:
+                    bannerLabel = "归墟回风";
+                    _soundscape?.Play(BattleSound.Spell, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnProjectile(source, target,
+                        CombatFeedbackLayer.ProjectileStyle.Arcane,
+                        new Color(0.68f, 0.44f, 1.00f, 0.96f), 0.22f, 0.28f, 0.24f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(0.64f, 0.42f, 1.00f, 0.94f), 0.86f, false);
+                    break;
+
+                case TowerSpecializationSkillKind.AegiswardDrum:
+                    bannerLabel = "镇岳金钟";
+                    _soundscape?.Play(BattleSound.Militia, combatEvent.TargetPosition.X);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(0.98f, 0.80f, 0.28f, 0.95f), 0.78f, false);
+                    break;
+
+                case TowerSpecializationSkillKind.FalconJavelinVolley:
+                    bannerLabel = "惊鸿裂甲戟";
+                    _soundscape?.Play(BattleSound.Arrow, combatEvent.SourcePosition.X);
+                    _combatFeedback?.SpawnProjectile(sourceFallback + Vector3.up * 0.22f, target,
+                        CombatFeedbackLayer.ProjectileStyle.Bolt,
+                        new Color(0.24f, 0.90f, 0.84f, 0.98f), 0.18f, 0.26f, 0.21f);
+                    _combatFeedback?.SpawnImpact(targetFallback, new Color(0.24f, 0.88f, 0.82f, 0.92f), 0.56f, false);
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(bannerLabel))
+            {
+                var popupAnchor = new NormalizedPoint(
+                    Mathf.Clamp(combatEvent.SourcePosition.X, 0.08f, 0.92f),
+                    Mathf.Clamp(combatEvent.SourcePosition.Y - 0.055f, 0.10f, 0.90f));
+                EnqueuePopup(BattlefieldPopupCue.AtMap(
+                    popupAnchor,
+                    $"「{bannerLabel}」",
+                    BattlefieldPopupStyle.SkillBanner));
             }
         }
 
         private void UpdateEnemyModelTransform(GameObject model, PrototypeEnemyState enemy, float worldHeight3D)
         {
             var position = WorldMapPoint(EnemyVisualMapPoint(enemy), worldHeight3D);
-            if (_modelMotions.TryGetValue(model, out var motion) &&
-                (position - model.transform.position).sqrMagnitude > 0.000001f)
-                motion.EnemyMovingUntil = _visualSimulationTime + 0.08d;
+            if (_modelMotions.TryGetValue(model, out var motion))
+            {
+                if ((position - model.transform.position).sqrMagnitude > 0.00000004f)
+                {
+                    motion.EnemyMovingUntil = _visualSimulationTime + 0.10d;
+                }
+                var blockedByGuard = IsEnemyBlockedByLivingGuard(enemy.Id);
+                motion.EnemyIsEngaged = enemy.IsAlive && blockedByGuard;
+                motion.EnemyIsAdvancing = !_paused && !_showStory && _battle != null &&
+                                          _battle.Outcome == PrototypeBattleOutcome.InProgress &&
+                                          enemy.IsAlive && !enemy.IsStunned && !blockedByGuard;
+            }
             model.transform.position = position;
             // Portrait billboards always face the tilted camera; real mesh prefabs rotate
             // along the path so their silhouette and side lighting remain readable.
@@ -690,7 +1119,7 @@ namespace ShanhaiTD.Presentation
         }
 
         private void RegisterModelMotion(GameObject model, bool isEnemy, ulong stablePhaseKey,
-            TowerArchetype? towerKind = null)
+            TowerArchetype? towerKind = null, EnemyArchetype? enemyKind = null)
         {
             if (model == null)
             {
@@ -733,7 +1162,7 @@ namespace ShanhaiTD.Presentation
                 try
                 {
                     towerActionRig = TowerActionRig.Create(model, towerKind.Value);
-                    if (!towerActionRig.UsesPaintedCrew)
+                    if (!towerActionRig.UsesPaintedCrew && !towerActionRig.UsesArchitecturalMechanism)
                     {
                         var baseArt = Resources.Load<Sprite>("Art/Production/tower_" +
                             TowerPortraitName(towerKind.Value, 1).Substring("sprite_tower_".Length) + "_base");
@@ -756,6 +1185,7 @@ namespace ShanhaiTD.Presentation
                 BaseLocalScale = model.transform.localScale,
                 Shadow = shadow,
                 ShadowLocalPosition = shadow != null ? shadow.localPosition : Vector3.zero,
+                ShadowBaseScale = shadow != null ? shadow.localScale : Vector3.one,
                 PortraitVisual = portraitVisual,
                 PortraitVisualBasePosition = portraitVisual != null ? portraitVisual.localPosition : Vector3.zero,
                 PortraitVisualBaseScale = portraitScale,
@@ -777,6 +1207,7 @@ namespace ShanhaiTD.Presentation
                 IsPortrait = isPortrait,
                 IsWingedPortrait = isWingedPortrait,
                 TowerKind = towerKind,
+                EnemyKind = enemyKind,
                 EnemySprite = enemySprite,
                 TowerActionRig = towerActionRig
             };
@@ -821,6 +1252,7 @@ namespace ShanhaiTD.Presentation
                 BaseLocalScale = model.transform.localScale,
                 Shadow = shadow,
                 ShadowLocalPosition = shadow != null ? shadow.localPosition : Vector3.zero,
+                ShadowBaseScale = shadow != null ? shadow.localScale : Vector3.one,
                 Phase = (stablePhaseKey % 17u) * 0.071f,
                 AnimationStartTime = _visualSimulationTime,
                 FacingSign = 1f,
@@ -864,11 +1296,16 @@ namespace ShanhaiTD.Presentation
             }
 
             float deltaX;
-            if (guard.IsEngaged)
+            if (state.IsVisuallyMarching && Mathf.Abs(state.GuardMarchDeltaX) > 0.0002f)
+            {
+                deltaX = state.GuardMarchDeltaX;
+            }
+            else if (guard.IsEngaged)
             {
                 var target = FindEnemyState(guard.TargetEnemyId);
                 var targetPoint = target != null ? EnemyVisualMapPoint(target) : guard.Position;
-                deltaX = targetPoint.X - GuardVisualMapPoint(guard).X;
+                var selfPoint = state.GuardHasVisualMapPoint ? state.GuardVisualMapPos : GuardVisualMapPoint(guard);
+                deltaX = targetPoint.X - selfPoint.X;
             }
             else
             {
@@ -928,12 +1365,34 @@ namespace ShanhaiTD.Presentation
 
             if (state.GuardSprite != null)
             {
+                var isRunning = state.IsVisuallyMarching ||
+                                (!state.GuardIsEngaged && now < state.GuardMovingUntil);
+                var effectiveAttackAge = state.IsVisuallyMarching
+                    ? 10f
+                    : (now - (float)state.AttackAnimationStartTime);
                 state.GuardSprite.Sample(now + state.Phase,
-                    now - (float)state.AttackAnimationStartTime,
-                    !state.GuardIsEngaged && now < state.GuardMovingUntil,
+                    effectiveAttackAge,
+                    isRunning,
                     Mathf.Max(0f, (float)state.HitAnimationUntil - now),
                     state.IsDying, now - (float)state.DeathAnimationStartTime,
-                    UnitDeathAnimationDuration);
+                    UnitDeathAnimationDuration,
+                    engaged: state.GuardIsEngaged && !isRunning);
+
+                var spawnAge = now - (float)state.SpawnAnimationStartTime;
+                if (spawnAge >= 0f && spawnAge < 0.26f && !ExperienceSettings.ReducedMotion)
+                {
+                    EvaluateElasticPop(spawnAge, 0.26f, out var popSx, out var popSy);
+                    var guardScale = state.GuardVisualBaseScale;
+                    guardScale.x = Mathf.Abs(guardScale.x) * popSx * state.FacingSign;
+                    guardScale.y *= popSy;
+                    state.GuardVisual.localScale = guardScale;
+                }
+                else
+                {
+                    var guardScale = state.GuardVisualBaseScale;
+                    guardScale.x = Mathf.Abs(guardScale.x) * state.FacingSign;
+                    state.GuardVisual.localScale = guardScale;
+                }
                 return;
             }
 
@@ -1012,7 +1471,7 @@ namespace ShanhaiTD.Presentation
                 motion.TowerActionRig?.Dispose();
                 if (motion.IsPortrait && motion.PortraitMesh != null)
                 {
-                    Destroy(motion.PortraitMesh);
+                    DestroyGeneratedObject(motion.PortraitMesh);
                     motion.PortraitMesh = null;
                 }
                 _modelMotions.Remove(model);
@@ -1051,7 +1510,7 @@ namespace ShanhaiTD.Presentation
                     state.TowerActionRig?.Dispose();
                     if (state.IsPortrait && state.PortraitMesh != null)
                     {
-                        Destroy(state.PortraitMesh);
+                        DestroyGeneratedObject(state.PortraitMesh);
                         state.PortraitMesh = null;
                     }
                     _staleMotionKeys.Add(model);
@@ -1069,12 +1528,12 @@ namespace ShanhaiTD.Presentation
                     }
                     if (model.activeSelf)
                     {
-                        AnimateGuardMotion(state, now);
+                        AnimateGuardMotion(state, (float)CurrentSmoothSimulationTime());
                     }
                     continue;
                 }
 
-                state.TowerActionRig?.Tick(now);
+                state.TowerActionRig?.Tick((float)CurrentSmoothSimulationTime());
 
                 // Portrait units use a vertical card whose lower edge is the authored
                 // ground contact. Keep the root completely fixed at its tower site/path
@@ -1097,12 +1556,41 @@ namespace ShanhaiTD.Presentation
                             var scale = state.PortraitVisualBaseScale;
                             scale.x = Mathf.Abs(scale.x) * state.FacingSign;
                             state.PortraitVisual.localScale = scale;
-                            state.EnemySprite.Sample(now + state.Phase,
-                                now - (float)state.AttackAnimationStartTime,
-                                state.EnemyMovingUntil > _visualSimulationTime,
+                            var smoothNow = (float)CurrentSmoothSimulationTime();
+                            var movingNow = state.EnemyIsAdvancing || state.EnemyMovingUntil > _visualSimulationTime;
+                            state.EnemySprite.Sample(smoothNow + state.Phase,
+                                smoothNow - (float)state.AttackAnimationStartTime,
+                                movingNow,
                                 (float)(state.HitAnimationUntil - _visualSimulationTime),
-                                state.IsDying, now - (float)state.DeathAnimationStartTime,
-                                UnitDeathAnimationDuration);
+                                state.IsDying, smoothNow - (float)state.DeathAnimationStartTime,
+                                UnitDeathAnimationDuration,
+                                engaged: state.EnemyIsEngaged && !movingNow);
+
+                            if (state.Shadow != null)
+                            {
+                                if (state.EnemyKind == EnemyArchetype.MoYa && !state.IsDying)
+                                {
+                                    var wingLift = 0.5f + 0.5f * Mathf.Sin((smoothNow + state.Phase) * 7.2f);
+                                    var shadowScale = Mathf.Lerp(1.04f, 0.84f, wingLift);
+                                    state.Shadow.localScale = new Vector3(
+                                        state.ShadowBaseScale.x * shadowScale,
+                                        state.ShadowBaseScale.y,
+                                        state.ShadowBaseScale.z * shadowScale);
+                                }
+                                else
+                                {
+                                    state.Shadow.localScale = state.ShadowBaseScale;
+                                }
+                            }
+
+                            if (state.EnemyKind == EnemyArchetype.JiaXiao && movingNow && !state.IsDying &&
+                                !_paused && !_showStory && !ExperienceSettings.ReducedMotion &&
+                                _visualSimulationTime > 0.20d &&
+                                _visualSimulationTime >= state.NextFootstepDustTime)
+                            {
+                                state.NextFootstepDustTime = _visualSimulationTime + 0.44d;
+                                _combatFeedback?.SpawnFootstepDust(model.transform.position, 0.17f);
+                            }
                             continue;
                         }
                         var portraitCadence = state.IsEnemy ? 7.5f : 2.1f;
@@ -1191,7 +1679,163 @@ namespace ShanhaiTD.Presentation
             }
         }
 
-        private static void AnimatePortraitCombatState(ModelMotionState state, float now, bool attacking)
+        private double CurrentSmoothSimulationTime()
+        {
+            var subTickSeconds = !_paused && !_showStory && _battle != null &&
+                                 _battle.Outcome == PrototypeBattleOutcome.InProgress
+                ? _battleClock.InterpolationAlpha * TickSeconds
+                : 0f;
+            var raw = _visualSimulationTime + subTickSeconds;
+            if (_visualSimulationTime + (TickSeconds * 1.5d) < _maxSmoothSimulationTime)
+            {
+                _maxSmoothSimulationTime = raw;
+            }
+            else if (raw > _maxSmoothSimulationTime)
+            {
+                _maxSmoothSimulationTime = raw;
+            }
+
+            return _maxSmoothSimulationTime;
+        }
+
+        private static void EvaluateElasticPop(float age, float duration, out float scaleX, out float scaleY)
+        {
+            var t = Mathf.Clamp01(age / Mathf.Max(0.05f, duration));
+            if (t < 0.42f)
+            {
+                var p = t / 0.42f;
+                var eased = 1f - ((1f - p) * (1f - p));
+                scaleX = Mathf.Lerp(1.24f, 0.90f, eased);
+                scaleY = Mathf.Lerp(0.28f, 1.15f, eased);
+            }
+            else if (t < 0.72f)
+            {
+                var p = (t - 0.42f) / 0.30f;
+                var eased = p * p * (3f - (2f * p));
+                scaleX = Mathf.Lerp(0.90f, 1.05f, eased);
+                scaleY = Mathf.Lerp(1.15f, 0.95f, eased);
+            }
+            else
+            {
+                var p = (t - 0.72f) / 0.28f;
+                var eased = p * p * (3f - (2f * p));
+                scaleX = Mathf.Lerp(1.05f, 1f, eased);
+                scaleY = Mathf.Lerp(0.95f, 1f, eased);
+            }
+        }
+
+        private void AnimateTowerCardMotion(ModelMotionState state, float smoothNow)
+        {
+            if (state?.PortraitVisual == null || !state.TowerKind.HasValue)
+            {
+                return;
+            }
+
+            var sx = 1f;
+            var sy = 1f;
+            if (!ExperienceSettings.ReducedMotion)
+            {
+                var popAge = smoothNow - (float)state.SpawnAnimationStartTime;
+                if (popAge >= 0f && popAge < 0.34f)
+                {
+                    EvaluateElasticPop(popAge, 0.34f, out sx, out sy);
+                }
+
+                var kind = state.TowerKind.Value;
+                var duration = CombatVisualTimeline.AttackDuration(kind);
+                var attackElapsed = smoothNow - (float)state.AttackAnimationStartTime;
+                if (attackElapsed >= 0f && attackElapsed < duration && duration > 0.01f)
+                {
+                    var relPhase = CombatVisualTimeline.ReleasePhase(kind);
+                    var phase = attackElapsed / duration;
+                    if (phase < relPhase)
+                    {
+                        // Phase 1: Anticipation wind-up (coiling before release)
+                        var windup = Mathf.Sin((phase / Mathf.Max(0.01f, relPhase)) * Mathf.PI * 0.5f);
+                        switch (kind)
+                        {
+                            case TowerArchetype.SuiHuo:
+                                sx *= 1f + (0.044f * windup);
+                                sy *= 1f - (0.054f * windup);
+                                break;
+                            case TowerArchetype.JiNu:
+                                sx *= 1f - (0.024f * windup);
+                                sy *= 1f + (0.030f * windup);
+                                break;
+                            case TowerArchetype.SiLing:
+                                sx *= 1f - (0.028f * windup);
+                                sy *= 1f + (0.042f * windup);
+                                break;
+                            case TowerArchetype.SheBing:
+                                sx *= 1f + (0.018f * windup);
+                                sy *= 1f - (0.022f * windup);
+                                break;
+                        }
+                    }
+                    else
+                    {
+                        // Phases 2 & 3: Explosive release kick -> damped spring settle
+                        var postT = (phase - relPhase) / Mathf.Max(0.01f, 1f - relPhase);
+                        var kick = Mathf.Exp(-3.4f * postT) * Mathf.Sin(postT * Mathf.PI * 1.45f);
+                        switch (kind)
+                        {
+                            case TowerArchetype.SuiHuo:
+                                sx *= 1f - (0.056f * kick);
+                                sy *= 1f + (0.074f * kick);
+                                break;
+                            case TowerArchetype.JiNu:
+                                sx *= 1f + (0.036f * kick);
+                                sy *= 1f - (0.034f * kick);
+                                break;
+                            case TowerArchetype.SiLing:
+                                sx *= 1f + (0.038f * kick);
+                                sy *= 1f - (0.032f * kick);
+                                break;
+                            case TowerArchetype.SheBing:
+                                sx *= 1f + (0.028f * kick);
+                                sy *= 1f + (0.024f * kick);
+                                break;
+                        }
+                    }
+                }
+                else
+                {
+                    // Gentle idle architectural life (furnace bellows breathing / mystic spire resonance)
+                    var breath = Mathf.Sin((smoothNow + state.Phase * 4f) * 2.6f);
+                    if (kind == TowerArchetype.SuiHuo)
+                    {
+                        sx *= 1f + 0.009f * breath;
+                        sy *= 1f - 0.009f * breath;
+                    }
+                    else if (kind == TowerArchetype.SiLing)
+                    {
+                        sx *= 1f - 0.007f * breath;
+                        sy *= 1f + 0.008f * breath;
+                    }
+                }
+            }
+
+            var baseScale = state.PortraitVisualBaseScale;
+            var basePos = state.PortraitVisualBasePosition;
+            state.PortraitVisual.localScale = new Vector3(
+                Mathf.Abs(baseScale.x) * sx * state.FacingSign,
+                baseScale.y * sy,
+                baseScale.z);
+            // Lock the painted stone-pad center at board local y = 0 regardless of vertical squash/stretch.
+            state.PortraitVisual.localPosition = new Vector3(basePos.x, basePos.y * sy, basePos.z);
+
+            state.TowerActionRig?.SetElasticScale(sx, sy);
+
+            var parent = state.PortraitVisual.parent;
+            var occluder = parent != null ? parent.Find("FrontOccluder") : null;
+            if (occluder != null)
+            {
+                occluder.localScale = state.PortraitVisual.localScale;
+                occluder.localPosition = state.PortraitVisual.localPosition;
+            }
+        }
+
+        private void AnimatePortraitCombatState(ModelMotionState state, float now, bool attacking)
         {
             if (state?.PortraitVisual == null)
             {
@@ -1201,6 +1845,7 @@ namespace ShanhaiTD.Presentation
             state.PortraitVisual.localPosition = state.PortraitVisualBasePosition;
             if (!state.IsEnemy)
             {
+                AnimateTowerCardMotion(state, (float)CurrentSmoothSimulationTime());
                 return;
             }
 
@@ -1366,15 +2011,29 @@ namespace ShanhaiTD.Presentation
             // A stopped ink puppet looks at its opponent, not the next path bend.
             if (state.EnemySprite != null)
             {
-                foreach (var guard in _battle.Guards)
-                    if ((guard.IsEngaged && guard.TargetEnemyId.Equals(enemy.Id)) ||
-                        (guard.Id.Equals(state.CounterattackTarget) &&
-                         _visualSimulationTime - state.AttackAnimationStartTime < EnemyAttackAnimationDuration))
+                PrototypeGuardState focusGuard = null;
+                var counterActive = state.CounterattackTarget.IsValid &&
+                                    _visualSimulationTime - state.AttackAnimationStartTime < EnemyAttackAnimationDuration;
+                var guards = _battle.Guards;
+                for (var g = 0; g < guards.Count; g++)
+                {
+                    var candidate = guards[g];
+                    if (!candidate.IsAlive) continue;
+                    if (counterActive && candidate.Id.Equals(state.CounterattackTarget))
                     {
-                        var guardPoint = GuardVisualMapPoint(guard);
-                        deltaX = guardPoint.X - EnemyVisualMapPoint(enemy).X;
+                        focusGuard = candidate;
                         break;
                     }
+                    if (focusGuard == null && candidate.IsEngaged && candidate.TargetEnemyId.Equals(enemy.Id))
+                    {
+                        focusGuard = candidate;
+                    }
+                }
+                if (focusGuard != null)
+                {
+                    var guardPoint = GuardVisualMapPoint(focusGuard);
+                    deltaX = guardPoint.X - EnemyVisualMapPoint(enemy).X;
+                }
             }
             if (Mathf.Abs(deltaX) > 0.0002f)
             {
@@ -1386,18 +2045,44 @@ namespace ShanhaiTD.Presentation
             state.PortraitVisual.localScale = scale;
         }
 
+        private bool IsEnemyBlockedByLivingGuard(EntityId enemyId)
+        {
+            if (_battle == null) return false;
+            var guards = _battle.Guards;
+            for (var i = 0; i < guards.Count; i++)
+            {
+                if (guards[i].IsAlive && guards[i].TargetEnemyId.Equals(enemyId))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private NormalizedPoint EnemyVisualMapPoint(PrototypeEnemyState enemy)
         {
-            var center = PathMapPoint(enemy.PathIndex, enemy.PathProgress);
+            var visualProgress = enemy.PathProgress;
+            if (!_paused && !_showStory && _battle != null &&
+                _battle.Outcome == PrototypeBattleOutcome.InProgress &&
+                enemy.IsAlive && !enemy.IsStunned && !IsEnemyBlockedByLivingGuard(enemy.Id))
+            {
+                var metricLen = _pathLengths != null && enemy.PathIndex >= 0 && enemy.PathIndex < _pathLengths.Length
+                    ? Mathf.Max(0.01f, _pathLengths[enemy.PathIndex] * (9f / 16f))
+                    : 1f;
+                var speedMult = (enemy.IsSlowed ? enemy.ActiveSlowMultiplier : 1f) * (enemy.IsBossEnraged ? 1.18f : 1f);
+                var effectiveSpeed = Balance.GetEnemyDefinition(enemy.Kind).SpeedPerTick * speedMult;
+                var subTickDelta = (_battleClock.InterpolationAlpha * effectiveSpeed) / metricLen;
+                visualProgress = Mathf.Clamp01(visualProgress + subTickDelta);
+            }
+
+            var center = PathMapPoint(enemy.PathIndex, visualProgress);
             const float tangentSample = 0.006f;
             var before = PathMapPoint(enemy.PathIndex,
-                Mathf.Max(0f, enemy.PathProgress - tangentSample));
+                Mathf.Max(0f, visualProgress - tangentSample));
             var after = PathMapPoint(enemy.PathIndex,
-                Mathf.Min(1f, enemy.PathProgress + tangentSample));
+                Mathf.Min(1f, visualProgress + tangentSample));
 
-            // Build the perpendicular in authored 16:9 screen space, then convert it back
-            // to normalized map units. Three tiny deterministic lanes reduce exact sprite
-            // overlap without allowing any enemy to leave the painted road.
             const float mapAspect = 16f / 9f;
             const float laneSpacing = 0.006f;
             var tangent = new Vector2((after.X - before.X) * mapAspect,
@@ -1409,7 +2094,7 @@ namespace ShanhaiTD.Presentation
 
             tangent.Normalize();
             var normal = new Vector2(-tangent.y / mapAspect, tangent.x);
-            var lane = (int)(enemy.Id.Value % 3ul) - 1;
+            var lane = enemy.IsBoss ? 0 : ((int)(enemy.Id.Value % 3ul) - 1);
             return new NormalizedPoint(
                 Mathf.Clamp01(center.X + normal.x * lane * laneSpacing),
                 Mathf.Clamp01(center.Y + normal.y * lane * laneSpacing));
@@ -1417,32 +2102,11 @@ namespace ShanhaiTD.Presentation
 
         private NormalizedPoint GuardVisualMapPoint(PrototypeGuardState guard)
         {
-            if (!guard.IsEngaged)
-            {
-                return guard.RallyPosition;
-            }
-
-            var target = FindEnemyState(guard.TargetEnemyId);
-            var targetPoint = target != null ? EnemyVisualMapPoint(target) : guard.Position;
-            const float mapAspect = 16f / 9f;
-            var direction = new Vector2(
-                (guard.RallyPosition.X - targetPoint.X) * mapAspect,
-                guard.RallyPosition.Y - targetPoint.Y);
-            if (direction.sqrMagnitude < 0.000001f)
-            {
-                var fallbackAngle = (guard.SlotIndex - 1) * 42f * Mathf.Deg2Rad;
-                direction = new Vector2(-Mathf.Cos(fallbackAngle), Mathf.Sin(fallbackAngle));
-            }
-            direction.Normalize();
-
-            // Keep melee contact readable without moving either combatant off the route.
-            // The separation is measured in authored 16:9 screen space, not world axes.
-            const float contactGap = 0.026f;
+            var alpha = _paused || _showStory ? 1f : (float)_battleClock.InterpolationAlpha;
             return new NormalizedPoint(
-                Mathf.Clamp01(targetPoint.X + direction.x * contactGap / mapAspect),
-                Mathf.Clamp01(targetPoint.Y + direction.y * contactGap));
+                Mathf.Lerp(guard.PreviousPosition.X, guard.Position.X, alpha),
+                Mathf.Lerp(guard.PreviousPosition.Y, guard.Position.Y, alpha));
         }
-
         private PrototypeEnemyState FindEnemyState(ShanhaiTD.Core.EntityId id)
         {
             return _battle?.FindEnemyById(id);
@@ -1455,20 +2119,47 @@ namespace ShanhaiTD.Presentation
         }
 
         /// <summary>Builds a tower portrait billboard, or null when the art texture is missing.</summary>
-        private GameObject CreateTowerBillboard(TowerArchetype kind, int level, float worldHeight3D)
+        private GameObject CreateTowerBillboard(
+            TowerArchetype kind,
+            int level,
+            TowerSpecializationBranch specialization,
+            float worldHeight3D)
         {
             var portraitName = TowerPortraitName(kind, level);
+            if (level >= 4 && specialization != TowerSpecializationBranch.None)
+            {
+                var specAtlas = Resources.Load<Texture2D>(PaintedTowerCrew.SpecializationResource);
+                if (specAtlas != null)
+                {
+                    var paintedName = "Portrait_" + portraitName;
+                    const float masterTowerWorldHeight = 1.54f;
+                    var painted = CreatePortraitBillboard(specAtlas, masterTowerWorldHeight, paintedName, true);
+                    painted.transform.SetParent(_modelRoot.transform, false);
+                    var card = painted.transform.Find(paintedName + "_A");
+                    card.name = paintedName + (specialization == TowerSpecializationBranch.BranchA ? "_L4A_A" : "_L4B_A");
+                    card.localScale = Vector3.one;
+                    card.localPosition = new Vector3(0f, -0.24f, 0f);
+                    PaintedTowerCrew.BindSpecializationCard(card.GetComponent<MeshFilter>().sharedMesh, kind, specialization);
+                    new GameObject("P9 Painted Base").transform.SetParent(painted.transform, false);
+                    new GameObject("P25 Architectural Mechanism").transform.SetParent(painted.transform, false);
+                    return painted;
+                }
+            }
+
             var paintedBase = Resources.Load<Texture2D>(PaintedTowerCrew.BaseResource);
             if (paintedBase != null)
             {
                 var paintedName = "Portrait_" + portraitName;
-                var painted = CreatePortraitBillboard(paintedBase, 1.56f, paintedName, true);
+                var towerWorldHeight = 1.36f + (Mathf.Clamp(level, 1, 3) - 1) * 0.06f;
+                var painted = CreatePortraitBillboard(paintedBase, towerWorldHeight, paintedName, true);
                 painted.transform.SetParent(_modelRoot.transform, false);
                 var card = painted.transform.Find(paintedName + "_A");
-                card.name = paintedName + "_L" + level + "_A";
+                card.name = paintedName + "_L" + Mathf.Clamp(level, 1, 3) + "_A";
+                card.localScale = Vector3.one;
                 card.localPosition = new Vector3(0f, -0.24f, 0f);
-                PaintedTowerCrew.BindBaseCard(card.GetComponent<MeshFilter>().sharedMesh, kind, level);
+                PaintedTowerCrew.BindBaseCard(card.GetComponent<MeshFilter>().sharedMesh, kind, Mathf.Clamp(level, 1, 3));
                 new GameObject("P9 Painted Base").transform.SetParent(painted.transform, false);
+                new GameObject("P25 Architectural Mechanism").transform.SetParent(painted.transform, false);
                 return painted;
             }
             var stem = portraitName.Substring("sprite_tower_".Length);
@@ -1529,13 +2220,29 @@ namespace ShanhaiTD.Presentation
                 var painted = Resources.Load<Texture2D>(PaintedEnemyAnimator.ResourcePath);
                 if (painted != null)
                 {
-                    var inkBoard = CreatePortraitBillboard(painted, 0.74f, "Portrait_" + portraitName, false);
+                    var inkBoard = CreatePortraitBillboard(painted, 0.53f, "Portrait_" + portraitName, false);
                     inkBoard.transform.SetParent(_modelRoot.transform, false);
                     var visual = FindPortraitVisual(inkBoard);
                     visual.localScale = Vector3.one;
                     visual.gameObject.AddComponent<PaintedEnemyAnimator>().Initialize(
                         visual.GetComponent<MeshFilter>().sharedMesh, visual.GetComponent<MeshRenderer>());
                     return inkBoard;
+                }
+            }
+            else if (kind == EnemyArchetype.JiuWei)
+            {
+                var bossTex = Resources.Load<Texture2D>(PaintedEnemyAnimator.BossResourcePath);
+                if (bossTex != null)
+                {
+                    var bossBoard = CreatePortraitBillboard(bossTex, 0.90f, "Portrait_" + portraitName, false);
+                    bossBoard.transform.SetParent(_modelRoot.transform, false);
+                    var visual = FindPortraitVisual(bossBoard);
+                    visual.localScale = Vector3.one;
+                    visual.gameObject.AddComponent<PaintedEnemyAnimator>().InitializeBoss(
+                        visual.GetComponent<MeshFilter>().sharedMesh, visual.GetComponent<MeshRenderer>());
+                    var shadow = bossBoard.transform.Find("Shadow_Portrait_" + portraitName);
+                    if (shadow != null) shadow.localScale = new Vector3(1.38f, 1f, 0.56f);
+                    return bossBoard;
                 }
             }
             else
@@ -1545,10 +2252,10 @@ namespace ShanhaiTD.Presentation
                 {
                     var speciesScale = kind switch
                     {
-                        EnemyArchetype.JiaXiao => 1.02f,
-                        EnemyArchetype.MoYa => 0.86f,
-                        EnemyArchetype.JiYuan => 0.80f,
-                        _ => 0.78f
+                        EnemyArchetype.JiaXiao => 0.68f,
+                        EnemyArchetype.MoYa => 0.58f,
+                        EnemyArchetype.JiYuan => 0.56f,
+                        _ => 0.54f
                     };
                     var speciesBoard = CreatePortraitBillboard(speciesAtlas, speciesScale, "Portrait_" + portraitName, false);
                     speciesBoard.transform.SetParent(_modelRoot.transform, false);
@@ -1570,12 +2277,12 @@ namespace ShanhaiTD.Presentation
             // of a path segment and made adjacent enemies visually merge on phone screens.
             var height = kind switch
             {
-                EnemyArchetype.JiaXiao => 0.96f,
-                EnemyArchetype.MoYa => 0.88f,
-                EnemyArchetype.MoKui => 0.74f,
-                EnemyArchetype.JiYuan => 0.76f,
-                EnemyArchetype.ShanZao => 0.74f,
-                _ => 0.74f
+                EnemyArchetype.JiaXiao => 0.76f,
+                EnemyArchetype.MoYa => 0.63f,
+                EnemyArchetype.MoKui => 0.57f,
+                EnemyArchetype.JiYuan => 0.60f,
+                EnemyArchetype.ShanZao => 0.59f,
+                _ => 0.58f
             };
             var board = CreatePortraitBillboard(texture, height, "Portrait_" + portraitName, false);
             board.transform.SetParent(_modelRoot.transform, false);
@@ -1586,7 +2293,13 @@ namespace ShanhaiTD.Presentation
         {
             var model = new GameObject("Guard_" + guard.Id.Value);
             model.transform.SetParent(_modelRoot.transform, false);
-            model.transform.localScale = Vector3.one * 0.76f;
+            ResolveBarracksTierAndSpecialization(guard.SiteIndex, out var initialTier, out var initialSpec);
+            var guardScale = guard.IsSummonedMilitia
+                ? 0.55f
+                : (initialTier >= 4
+                    ? (initialSpec == TowerSpecializationBranch.BranchA ? 0.63f : 0.62f)
+                    : (initialTier == 3 ? 0.60f : initialTier == 2 ? 0.57f : 0.55f));
+            model.transform.localScale = Vector3.one * guardScale;
 
             var visualObject = new GameObject("GuardVisual");
             visualObject.transform.SetParent(model.transform, false);
@@ -1772,9 +2485,9 @@ namespace ShanhaiTD.Presentation
 
             // Ground shadow disc (soft dark ellipse slightly below the figure) so the
             // portrait reads as a solid object standing on the terrain, not a floating card.
-            var shadowRadius = includeStoneBase ? 0.41f : 0.29f;
-            var shadowDepth = includeStoneBase ? 0.55f : 0.44f;
-            var shadowAlpha = includeStoneBase ? 0.42f : 0.34f;
+            var shadowRadius = includeStoneBase ? 0.33f : 0.25f;
+            var shadowDepth = includeStoneBase ? 0.50f : 0.42f;
+            var shadowAlpha = includeStoneBase ? 0.30f : 0.30f;
             var shadow = CreateDisc("Shadow_" + name, shadowRadius, 24);
             shadow.transform.SetParent(board.transform, false);
             shadow.transform.localPosition = new Vector3(0f, 0.003f, 0f);
@@ -2067,7 +2780,7 @@ namespace ShanhaiTD.Presentation
 
         private static float EnemyShadowRadius(EnemyArchetype kind)
         {
-            return kind == EnemyArchetype.JiaXiao ? 0.58f : 0.44f;
+            return kind == EnemyArchetype.JiuWei ? 0.78f : (kind == EnemyArchetype.JiaXiao ? 0.58f : 0.44f);
         }
 
         private static string EnemyModelPrefabName(EnemyArchetype kind)
@@ -2303,7 +3016,7 @@ namespace ShanhaiTD.Presentation
             if (_modelRt != null)
             {
                 _modelRt.Release();
-                Destroy(_modelRt);
+                DestroyGeneratedObject(_modelRt);
             }
 
             _modelRt = new RenderTexture(rtWidth, rtHeight, 16, RenderTextureFormat.ARGB32)
@@ -2385,18 +3098,18 @@ namespace ShanhaiTD.Presentation
             if (_modelCamera != null) _modelCamera.targetTexture = null;
             if (_modelGround != null)
             {
-                Destroy(_modelGround.GetComponent<MeshFilter>().sharedMesh);
-                Destroy(_modelGround.GetComponent<MeshRenderer>().sharedMaterial);
+                DestroyGeneratedObject(_modelGround.GetComponent<MeshFilter>().sharedMesh);
+                DestroyGeneratedObject(_modelGround.GetComponent<MeshRenderer>().sharedMaterial);
             }
             if (_modelRt != null)
             {
                 _modelRt.Release();
-                Destroy(_modelRt);
+                DestroyGeneratedObject(_modelRt);
                 _modelRt = null;
             }
             if (_modelRoot != null)
             {
-                Destroy(_modelRoot);
+                DestroyGeneratedObject(_modelRoot);
                 _modelRoot = null;
             }
             _modelCamera = null;
@@ -2414,7 +3127,7 @@ namespace ShanhaiTD.Presentation
             {
                 if (pair.Value != null)
                 {
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             BillboardMaterialCache.Clear();
@@ -2423,7 +3136,7 @@ namespace ShanhaiTD.Presentation
             {
                 if (pair.Value != null)
                 {
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             SolidMaterialCache.Clear();
@@ -2432,7 +3145,7 @@ namespace ShanhaiTD.Presentation
             {
                 if (pair.Value != null)
                 {
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             DiscMeshCache.Clear();
@@ -2441,7 +3154,7 @@ namespace ShanhaiTD.Presentation
             {
                 if (pair.Value != null)
                 {
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             GuardMeshCache.Clear();
@@ -2459,7 +3172,7 @@ namespace ShanhaiTD.Presentation
                 if (pair.Value != null)
                 {
                     UnregisterModelMotion(pair.Value);
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             _towerModels.Clear();
@@ -2472,7 +3185,7 @@ namespace ShanhaiTD.Presentation
                 if (pair.Value != null)
                 {
                     UnregisterModelMotion(pair.Value);
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             _enemyModels.Clear();
@@ -2485,7 +3198,7 @@ namespace ShanhaiTD.Presentation
                 if (pair.Value != null)
                 {
                     UnregisterModelMotion(pair.Value);
-                    Destroy(pair.Value);
+                    DestroyGeneratedObject(pair.Value);
                 }
             }
             _guardModels.Clear();

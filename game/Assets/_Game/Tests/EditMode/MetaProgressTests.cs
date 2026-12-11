@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using ShanhaiTD.Content;
+using ShanhaiTD.Battle;
 using ShanhaiTD.Meta;
 
 namespace ShanhaiTD.Tests.EditMode
@@ -96,6 +97,145 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.Throws<ArgumentException>(() => progress.RecordResult(ContentId.None, true, 1, chapter));
             Assert.Throws<ArgumentOutOfRangeException>(() => progress.RecordResult(FirstId, true, 4, chapter));
             Assert.Throws<ArgumentOutOfRangeException>(() => progress.RecordResult(FirstId, true, -1, chapter));
+        }
+
+        [Test]
+        public void ScrollTalents_SpendEarnedStars_ResetFree_AndTransformBattleStats()
+        {
+            var progress = new CampaignProgress();
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            var baseLevel = PrototypeContent.CreateLevelOne();
+            var baseBalance = BalanceTable.Default;
+
+            PrototypeLevelDefinition untouchedLevel;
+            BalanceTable untouchedBalance;
+            ScrollTalentCatalog.ApplyTalents(progress, baseLevel, baseBalance, out untouchedLevel, out untouchedBalance);
+            Assert.That(untouchedLevel, Is.SameAs(baseLevel));
+            Assert.That(untouchedBalance, Is.SameAs(baseBalance));
+
+            // Earn 6 stars across Level 1 & Level 2
+            progress.RecordResult(FirstId, victory: true, stars: 3, chapter);
+            progress.RecordResult(SecondId, victory: true, stars: 3, chapter);
+            Assert.That(progress.GetAvailableTalentStars(chapter), Is.EqualTo(6));
+
+            // Max SupplyCache (1 + 2 = 3 stars) and DivineSealMastery (1 + 2 = 3 stars)
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.SupplyCache, chapter), Is.True);
+            Assert.That(progress.GetAvailableTalentStars(chapter), Is.EqualTo(5));
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.SupplyCache, chapter), Is.True);
+            Assert.That(progress.GetTalentRank(ScrollTalentId.SupplyCache), Is.EqualTo(2));
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.SupplyCache, chapter), Is.False, "Rank 2 is max.");
+
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.DivineSealMastery, chapter), Is.True);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.DivineSealMastery, chapter), Is.True);
+            Assert.That(progress.GetAvailableTalentStars(chapter), Is.Zero);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.JiNuRapid, chapter), Is.False, "No stars left.");
+
+            PrototypeLevelDefinition boostedLevel;
+            BalanceTable boostedBalance;
+            ScrollTalentCatalog.ApplyTalents(progress, baseLevel, baseBalance, out boostedLevel, out boostedBalance);
+            Assert.That(boostedLevel.StartingGold, Is.EqualTo(baseLevel.StartingGold + 75));
+            Assert.That(boostedBalance.SkyfireCooldownScale, Is.EqualTo(0.70f).Within(1e-4f));
+            Assert.That(boostedBalance.SkyfireBonusDamage, Is.EqualTo(38));
+
+            var battle = new PrototypeBattle(boostedLevel, balance: boostedBalance);
+            Assert.That(battle.Gold, Is.EqualTo(baseLevel.StartingGold + 75));
+            Assert.That(battle.EffectiveSkyfireCooldownTicks, Is.EqualTo(210));
+
+            // Free 1-click reset restores all 6 stars
+            Assert.That(progress.ResetAllTalents(), Is.True);
+            Assert.That(progress.GetTotalSpentTalentStars(), Is.Zero);
+            Assert.That(progress.GetAvailableTalentStars(chapter), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void ScrollTalents_ScaleLevelFourSpecializationsAlongsideBaseTiers()
+        {
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            var progress = new CampaignProgress();
+            progress.RecordResult(FirstId, victory: true, stars: 3, chapter);
+            progress.RecordResult(SecondId, victory: true, stars: 3, chapter);
+
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.JiNuRapid, chapter), Is.True);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.JiNuRapid, chapter), Is.True);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.SheBingBastion, chapter), Is.True);
+            Assert.That(progress.TryUpgradeTalent(ScrollTalentId.SheBingBastion, chapter), Is.True);
+
+            var baseBalance = PrototypeContent.CreateDefaultBalanceTable();
+            PrototypeLevelDefinition effectiveLevel;
+            BalanceTable effectiveBalance;
+            ScrollTalentCatalog.ApplyTalents(progress, PrototypeContent.CreateLevelOne(), baseBalance, out effectiveLevel, out effectiveBalance);
+
+            var baseJiNuB = baseBalance.GetTowerSpecialization(TowerArchetype.JiNu, TowerSpecializationBranch.BranchB);
+            var boostedJiNuB = effectiveBalance.GetTowerSpecialization(TowerArchetype.JiNu, TowerSpecializationBranch.BranchB);
+            Assert.That(boostedJiNuB.Damage, Is.GreaterThan(baseJiNuB.Damage));
+            Assert.That(boostedJiNuB.Range, Is.GreaterThan(baseJiNuB.Range));
+
+            var baseSheBingA = baseBalance.GetTowerSpecialization(TowerArchetype.SheBing, TowerSpecializationBranch.BranchA);
+            var boostedSheBingA = effectiveBalance.GetTowerSpecialization(TowerArchetype.SheBing, TowerSpecializationBranch.BranchA);
+            Assert.That(boostedSheBingA.GuardMaxHealth, Is.GreaterThan(baseSheBingA.GuardMaxHealth));
+            Assert.That(boostedSheBingA.GuardArmor, Is.GreaterThan(baseSheBingA.GuardArmor));
+        }
+
+        [Test]
+        public void ShanhaiCompendium_AutoNamesClearedStageBeasts_AndRecordsMidRunSlainBeasts()
+        {
+            var progress = new CampaignProgress();
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            Assert.That(progress.CountNamedEnemies(), Is.Zero);
+
+            progress.RecordResult(FirstId, victory: true, stars: 2, chapter);
+            Assert.That(progress.IsEnemyNamed(EnemyArchetype.MoKui), Is.True);
+            Assert.That(progress.IsEnemyNamed(EnemyArchetype.JiaXiao), Is.True);
+            Assert.That(progress.IsEnemyNamed(EnemyArchetype.MoYa), Is.False);
+            Assert.That(progress.CountNamedEnemies(), Is.EqualTo(4));
+
+            progress.RecordNamedEnemy(EnemyArchetype.MoYa);
+            Assert.That(progress.IsEnemyNamed(EnemyArchetype.MoYa), Is.True);
+            Assert.That(progress.CountNamedEnemies(), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void FullSevenStageCampaign_Earns21Stars_Unlocks14TrialSeals_NamesAllSixBeasts_AndResetsCleanly()
+        {
+            var chapter = PrototypeContent.CreateSouthChapterCatalog();
+            var progress = new CampaignProgress();
+
+            Assert.That(ShanhaiCompendiumCatalog.AllBeasts.Count, Is.EqualTo(6));
+            Assert.That(ShanhaiCompendiumCatalog.AllCrafts.Count, Is.GreaterThanOrEqualTo(4));
+
+            for (var i = 0; i < chapter.Nodes.Count; i++)
+            {
+                var levelId = chapter.Nodes[i].LevelId;
+                Assert.That(progress.IsChallengeUnlocked(levelId, BattleChallengeMode.IronTrial), Is.False);
+                Assert.That(progress.IsChallengeUnlocked(levelId, BattleChallengeMode.LoneSeal), Is.False);
+                progress.RecordResult(levelId, victory: true, stars: 3, chapter);
+                Assert.That(progress.IsChallengeUnlocked(levelId, BattleChallengeMode.IronTrial), Is.True);
+                Assert.That(progress.IsChallengeUnlocked(levelId, BattleChallengeMode.LoneSeal), Is.True);
+                progress.RecordChallengeResult(levelId, BattleChallengeMode.IronTrial, victory: true, stars: 0, chapter);
+                progress.RecordChallengeResult(levelId, BattleChallengeMode.LoneSeal, victory: true, stars: 0, chapter);
+            }
+
+            Assert.That(progress.CalculateEarnedStars(chapter), Is.EqualTo(21));
+            Assert.That(progress.CalculateEarnedChallengeSeals(chapter), Is.EqualTo(14));
+            Assert.That(progress.IsEnemyNamed(EnemyArchetype.JiuWei), Is.True);
+            Assert.That(progress.CountNamedEnemies(), Is.EqualTo(6));
+
+            // 21 earned stars is enough to max out every single talent in the 18-star pavilion with 3 stars left over.
+            foreach (ScrollTalentId talentId in Enum.GetValues(typeof(ScrollTalentId)))
+            {
+                Assert.That(progress.TryUpgradeTalent(talentId, chapter), Is.True);
+                Assert.That(progress.TryUpgradeTalent(talentId, chapter), Is.True);
+            }
+            Assert.That(progress.GetTotalSpentTalentStars(), Is.EqualTo(18));
+            Assert.That(progress.GetAvailableTalentStars(chapter), Is.EqualTo(3));
+
+            progress.ResetAllProgress(chapter);
+            Assert.That(progress.CalculateEarnedStars(chapter), Is.Zero);
+            Assert.That(progress.CalculateEarnedChallengeSeals(chapter), Is.Zero);
+            Assert.That(progress.GetTotalSpentTalentStars(), Is.Zero);
+            Assert.That(progress.CountNamedEnemies(), Is.Zero);
+            Assert.That(progress.IsUnlocked(chapter.Nodes[0].LevelId), Is.True);
+            Assert.That(progress.IsUnlocked(chapter.Nodes[1].LevelId), Is.False);
         }
     }
 }

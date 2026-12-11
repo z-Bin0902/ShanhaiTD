@@ -47,6 +47,52 @@ MonoBehaviour:
       armorPiercing: 0.2
       slowMultiplier: 1
       upgradeCost: 0
+    branchA:
+      branch: 1
+      displayName: "\u795E\u673A\u8FDE\u5F29\u9601"
+      roleTag: "\u6781\u901F\u6563\u5C04 \u00B7 \u7F1A\u8DB3\u9501\u7F51"
+      specializationCost: 110
+      damage: 34
+      range: 0.32
+      cooldownTicks: 7
+      splashRadius: 0
+      armorPiercing: 0.25
+      slowMultiplier: 1
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 1
+      skillName: "\u5929\u7F57\u7F1A\u8DB3"
+      skillSummary: "8\u79D2\u51B7\u5374\uFF1A\u629B\u5C04\u91D1\u4E1D\u5929\u7F57\u7F51\uFF0C\u7A7A\u5730\u901A\u6355\u5E76\u7F13\u901F70%"
+      skillCooldownTicks: 240
+      skillPower: 42
+      skillSecondaryPower: 0
+      skillRadius: 0.085
+      skillDurationTicks: 75
+      skillControlValue: 0.3
+    branchB:
+      branch: 2
+      displayName: "\u7834\u4E91\u795E\u81C2\u697C"
+      roleTag: "\u8D85\u8FDC\u72D9\u6740 \u00B7 \u8D2F\u65E5\u65A9\u91CD"
+      specializationCost: 120
+      damage: 64
+      range: 0.38
+      cooldownTicks: 15
+      splashRadius: 0
+      armorPiercing: 0.55
+      slowMultiplier: 1
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 2
+      skillName: "\u8D2F\u65E5\u795E\u77E2"
+      skillSummary: "9\u79D2\u51B7\u5374\uFF1A\u9501\u5B9A\u6700\u5F3A\u5F02\u517D\u8D2F\u7532\u91CD\u51FB\uFF0C\u6B8B\u8840\u65A9\u6740\u5E76\u788E\u7532"
+      skillCooldownTicks: 270
+      skillPower: 145
+      skillSecondaryPower: 55
+      skillRadius: 0.38
+      skillDurationTicks: 90
+      skillControlValue: 0.45
   - kind: 1
     displayName: "\u71E7\u706B\u53F0"
     cost: 100
@@ -75,6 +121,52 @@ MonoBehaviour:
       armorPiercing: 0
       slowMultiplier: 1
       upgradeCost: 0
+    branchA:
+      branch: 1
+      displayName: "\u8D64\u7130\u4E39\u9F0E\u53F0"
+      roleTag: "\u70BC\u72F1\u706B\u6D77 \u00B7 \u6301\u7EED\u707C\u70E7"
+      specializationCost: 130
+      damage: 86
+      range: 0.29
+      cooldownTicks: 22
+      splashRadius: 0.24
+      armorPiercing: 0
+      slowMultiplier: 1
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 3
+      skillName: "\u6D41\u706B\u711A\u539F"
+      skillSummary: "9\u79D2\u51B7\u5374\uFF1A\u503E\u6CFB\u4E39\u9F0E\u70C8\u7130\u8F70\u51FB\u7FA4\u602A\uFF0C\u6301\u7EED\u771F\u4F24\u707C\u70E74\u79D2"
+      skillCooldownTicks: 270
+      skillPower: 65
+      skillSecondaryPower: 9
+      skillRadius: 0.22
+      skillDurationTicks: 120
+      skillControlValue: 0.75
+    branchB:
+      branch: 2
+      displayName: "\u9707\u5929\u96F7\u706B\u94F3"
+      roleTag: "\u7834\u7532\u91CD\u70AE \u00B7 \u9707\u5730\u7729\u6655"
+      specializationCost: 135
+      damage: 108
+      range: 0.3
+      cooldownTicks: 26
+      splashRadius: 0.22
+      armorPiercing: 0.35
+      slowMultiplier: 1
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 4
+      skillName: "\u96F7\u9706\u9707\u5730"
+      skillSummary: "10\u79D2\u51B7\u5374\uFF1A\u91CD\u70AE\u8F70\u584C\u5C71\u5F84\uFF0C\u8303\u56F4\u91CD\u521B\u5E76\u9707\u6655\u9646\u884C\u5F02\u517D"
+      skillCooldownTicks: 300
+      skillPower: 96
+      skillSecondaryPower: 0
+      skillRadius: 0.21
+      skillDurationTicks: 48
+      skillControlValue: 0
   - kind: 2
     displayName: "\u53F8\u7075\u53F0"
     cost: 110
@@ -103,6 +195,52 @@ MonoBehaviour:
       armorPiercing: 1
       slowMultiplier: 0.78
       upgradeCost: 0
+    branchA:
+      branch: 1
+      displayName: "\u592A\u865A\u7834\u5984\u575B"
+      roleTag: "\u4E5D\u9704\u96F7\u94FE \u00B7 \u7FA4\u4F53\u788E\u7532"
+      specializationCost: 130
+      damage: 74
+      range: 0.31
+      cooldownTicks: 21
+      splashRadius: 0
+      armorPiercing: 1
+      slowMultiplier: 0.76
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 5
+      skillName: "\u4E5D\u9704\u96F7\u94FE"
+      skillSummary: "8\u79D2\u51B7\u5374\uFF1A\u7075\u96F7\u5F39\u5C044\u540D\u654C\u519B\uFF0C\u9020\u6210\u771F\u4F24\u5E76\u5F7B\u5E95\u788E\u75324\u79D2"
+      skillCooldownTicks: 240
+      skillPower: 78
+      skillSecondaryPower: 4
+      skillRadius: 0.19
+      skillDurationTicks: 120
+      skillControlValue: 1
+    branchB:
+      branch: 2
+      displayName: "\u7384\u51A5\u9547\u9B42\u9601"
+      roleTag: "\u5BD2\u9B44\u51DD\u6EDE \u00B7 \u5F52\u589F\u9000\u654C"
+      specializationCost: 125
+      damage: 64
+      range: 0.32
+      cooldownTicks: 19
+      splashRadius: 0
+      armorPiercing: 1
+      slowMultiplier: 0.65
+      guardMaxHealth: 145
+      guardArmor: 5
+      guardRespawnDurationTicks: 90
+      skillKind: 6
+      skillName: "\u5F52\u589F\u56DE\u98CE"
+      skillSummary: "9.5\u79D2\u51B7\u5374\uFF1A\u5F20\u5F00\u5F52\u589F\u6CD5\u5370\uFF0C\u5C06\u8303\u56F4\u654C\u519B\u5377\u9000\u56DE\u5C71\u9053\u4E0A\u6E38"
+      skillCooldownTicks: 285
+      skillPower: 56
+      skillSecondaryPower: 0
+      skillRadius: 0.16
+      skillDurationTicks: 75
+      skillControlValue: 0.085
   - kind: 3
     displayName: "\u793E\u5175\u8425"
     cost: 70
@@ -131,6 +269,52 @@ MonoBehaviour:
       armorPiercing: 0.25
       slowMultiplier: 0.45
       upgradeCost: 0
+    branchA:
+      branch: 1
+      displayName: "\u864E\u8D32\u9547\u5CB3\u5E9C"
+      roleTag: "\u7384\u7532\u91CD\u536B \u00B7 \u91D1\u949F\u56DE\u6625"
+      specializationCost: 115
+      damage: 24
+      range: 0.25
+      cooldownTicks: 18
+      splashRadius: 0.06
+      armorPiercing: 0.3
+      slowMultiplier: 0.45
+      guardMaxHealth: 235
+      guardArmor: 10
+      guardRespawnDurationTicks: 72
+      skillKind: 7
+      skillName: "\u9547\u5CB3\u91D1\u949F"
+      skillSummary: "8\u79D2\u51B7\u5374\uFF1A\u64C2\u9F13\u56DE\u8840+85\u3001\u62A4\u7532+6\uFF0C\u5E76\u9707\u4F24\u63A5\u6218\u7FA4\u654C"
+      skillCooldownTicks: 240
+      skillPower: 85
+      skillSecondaryPower: 38
+      skillRadius: 0.095
+      skillDurationTicks: 120
+      skillControlValue: 6
+    branchB:
+      branch: 2
+      displayName: "\u98DE\u7FBD\u6E38\u5F08\u8425"
+      roleTag: "\u8FC5\u6377\u6E38\u4FA0 \u00B7 \u5BF9\u7A7A\u98DE\u621F"
+      specializationCost: 115
+      damage: 32
+      range: 0.28
+      cooldownTicks: 14
+      splashRadius: 0.055
+      armorPiercing: 0.55
+      slowMultiplier: 0.45
+      guardMaxHealth: 175
+      guardArmor: 6
+      guardRespawnDurationTicks: 54
+      skillKind: 8
+      skillName: "\u60CA\u9E3F\u88C2\u7532\u621F"
+      skillSummary: "6.5\u79D2\u51B7\u5374\uFF1A\u5168\u961F\u9F50\u5C04\u7834\u7532\u98DE\u621F\uFF0C\u53EF\u8FDC\u7A0B\u730E\u6740\u7A7A\u4E2D\u58A8\u9E26"
+      skillCooldownTicks: 195
+      skillPower: 58
+      skillSecondaryPower: 3
+      skillRadius: 0.27
+      skillDurationTicks: 90
+      skillControlValue: 1
   guardTiers:
   - level: 1
     maxHealth: 70
@@ -185,3 +369,11 @@ MonoBehaviour:
     bounty: 9
     leakDamage: 1
     meleeDamage: 5
+  - kind: 5
+    displayName: "\u8BB9\u706B\u4E5D\u5C3E"
+    maxHealth: 1750
+    speedPerTick: 0.00142
+    armor: 26
+    bounty: 180
+    leakDamage: 10
+    meleeDamage: 20

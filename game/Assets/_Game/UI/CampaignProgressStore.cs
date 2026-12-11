@@ -9,8 +9,9 @@ using UnityEngine;
 namespace ShanhaiTD.UI
 {
     /// <summary>
-    /// Versioned local persistence for the current campaign chapter.
-    /// The store keeps one previous valid save as a recovery copy.
+    /// Versioned local persistence for the current campaign chapter, Scroll-Seal talents,
+    /// Iron Trial / Lone Seal medals, and true-named Shanhai beasts. Keeps one previous valid
+    /// save as a recovery copy and seamlessly reads older v1 save files.
     /// </summary>
     public sealed class CampaignProgressStore
     {
@@ -114,13 +115,7 @@ namespace ShanhaiTD.UI
                 return 0;
             }
 
-            var total = 0;
-            for (var index = 0; index < chapter.Nodes.Count; index++)
-            {
-                total += progress.GetBestStars(chapter.Nodes[index].LevelId);
-            }
-
-            return total;
+            return progress.CalculateEarnedStars(chapter);
         }
 
         private static CampaignProgress CreateDefaultProgress(
@@ -147,14 +142,43 @@ namespace ShanhaiTD.UI
                 {
                     levelId = levelId.Value,
                     unlocked = progress.IsUnlocked(levelId),
-                    bestStars = progress.GetBestStars(levelId)
+                    bestStars = progress.GetBestStars(levelId),
+                    ironCleared = progress.IsChallengeCleared(levelId, BattleChallengeMode.IronTrial),
+                    loneCleared = progress.IsChallengeCleared(levelId, BattleChallengeMode.LoneSeal)
                 };
+            }
+
+            var talentEntries = new List<TalentProgressEntry>();
+            var allTalents = ScrollTalentCatalog.All;
+            for (var index = 0; index < allTalents.Count; index++)
+            {
+                var rank = progress.GetTalentRank(allTalents[index].Id);
+                if (rank > 0)
+                {
+                    talentEntries.Add(new TalentProgressEntry
+                    {
+                        talentId = allTalents[index].PersistenceKey,
+                        rank = rank
+                    });
+                }
+            }
+
+            var namedKeys = new List<string>();
+            var allBeasts = ShanhaiCompendiumCatalog.AllBeasts;
+            for (var index = 0; index < allBeasts.Count; index++)
+            {
+                if (progress.IsEnemyNamed(allBeasts[index].Kind))
+                {
+                    namedKeys.Add(allBeasts[index].PersistenceKey);
+                }
             }
 
             return new SaveDataV1
             {
                 version = CurrentVersion,
-                levels = entries
+                levels = entries,
+                talents = talentEntries.ToArray(),
+                namedBeasts = namedKeys.ToArray()
             };
         }
 
@@ -234,6 +258,51 @@ namespace ShanhaiTD.UI
                     // Restore the rating without applying progression side effects.
                     progress.RecordResult(levelId, false, entry.bestStars, chapter);
                 }
+
+                if (entry.ironCleared && entry.bestStars > 0)
+                {
+                    progress.RestoreChallengeClear(levelId, BattleChallengeMode.IronTrial);
+                }
+
+                if (entry.loneCleared && entry.bestStars > 0)
+                {
+                    progress.RestoreChallengeClear(levelId, BattleChallengeMode.LoneSeal);
+                }
+            }
+
+            if (data.talents != null)
+            {
+                for (var index = 0; index < data.talents.Length; index++)
+                {
+                    var t = data.talents[index];
+                    if (t == null || t.rank <= 0)
+                    {
+                        continue;
+                    }
+
+                    ScrollTalentId talentId;
+                    if (ScrollTalentCatalog.TryResolveByKey(t.talentId, out talentId))
+                    {
+                        progress.RestoreTalentRank(talentId, t.rank);
+                    }
+                }
+
+                if (progress.GetTotalSpentTalentStars() > progress.CalculateEarnedStars(chapter))
+                {
+                    progress.ResetAllTalents();
+                }
+            }
+
+            if (data.namedBeasts != null)
+            {
+                for (var index = 0; index < data.namedBeasts.Length; index++)
+                {
+                    EnemyArchetype beastKind;
+                    if (ShanhaiCompendiumCatalog.TryResolveBeastByKey(data.namedBeasts[index], out beastKind))
+                    {
+                        progress.RecordNamedEnemy(beastKind, notify: false);
+                    }
+                }
             }
 
             return true;
@@ -241,19 +310,21 @@ namespace ShanhaiTD.UI
 
         private void WriteTemporaryFile(string json)
         {
-            using var stream = new FileStream(
+            using (var stream = new FileStream(
                 TemporaryPath,
                 FileMode.Create,
                 FileAccess.Write,
-                FileShare.None);
-            using var writer = new StreamWriter(
+                FileShare.None))
+            using (var writer = new StreamWriter(
                 stream,
                 new UTF8Encoding(false),
                 1024,
-                true);
-            writer.Write(json);
-            writer.Flush();
-            stream.Flush(true);
+                true))
+            {
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(true);
+            }
         }
 
         private void PublishTemporaryFile()
@@ -309,6 +380,8 @@ namespace ShanhaiTD.UI
         {
             public int version;
             public LevelProgressEntry[] levels;
+            public TalentProgressEntry[] talents;
+            public string[] namedBeasts;
         }
 
         [Serializable]
@@ -317,6 +390,15 @@ namespace ShanhaiTD.UI
             public string levelId;
             public bool unlocked;
             public int bestStars;
+            public bool ironCleared;
+            public bool loneCleared;
+        }
+
+        [Serializable]
+        private sealed class TalentProgressEntry
+        {
+            public string talentId;
+            public int rank;
         }
     }
 }

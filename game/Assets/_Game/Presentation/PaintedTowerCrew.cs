@@ -6,13 +6,15 @@ using UnityEngine.Rendering;
 namespace ShanhaiTD.Presentation
 {
     /// <summary>
-    /// Authored ready / load / release poses in unified 3.8-head-tall 3/4-elevated style,
-    /// paired with progressive L1 / L2 / L3 qinglv-shanshui circular-pad tower bases.
+    /// Authored ready / load / release character-only specialist poses in unified Song-dynasty
+    /// qinglv-shanshui style, scaled to true human proportion and socketed onto Lv.1-3 buildings
+    /// without obscuring primary architectural centerpieces.
     /// </summary>
     public sealed class PaintedTowerCrew : IDisposable
     {
         public const string CrewResource = "Art/Production/tower_crews_p16";
         public const string BaseResource = "Art/Production/tower_bases_p16";
+        public const string SpecializationResource = "Art/Production/tower_specializations_p24";
 
         private const float CrewAtlasWidth = 1536f;
         private const float CrewAtlasHeight = 1152f;
@@ -36,9 +38,9 @@ namespace ShanhaiTD.Presentation
         public PaintedTowerCrew(Transform parent, TowerArchetype kind, Texture2D texture)
         {
             _kind = kind;
-            var level = ResolveTowerLevel(parent != null ? parent.parent : null);
-            _socket = ResolveSocket(kind, level);
-            _height = 0.40f;
+            ResolveTowerPlacement(parent != null ? parent.parent : null, out var level, out var specBranch);
+            _socket = ResolveSocket(kind, level, specBranch);
+            _height = 0.21f;
 
             _root = new GameObject("Painted Crew - " + kind);
             _root.transform.SetParent(parent, false);
@@ -70,19 +72,29 @@ namespace ShanhaiTD.Presentation
             var release = CombatVisualTimeline.ReleasePhase(_kind);
             var pose = !attacking ? 0 : phase < release ? 1 : phase < 0.90f ? 2 : 0;
             ApplyPose(pose);
+
+            var windup = attacking && phase < release
+                ? Mathf.Sin(Mathf.Clamp01(phase / Mathf.Max(0.01f, release)) * Mathf.PI * 0.5f)
+                : 0f;
             var recoil = attacking && phase >= release
-                ? Mathf.Sin(Mathf.Clamp01((phase - release) / (1f - release)) * Mathf.PI) : 0f;
-            var idle = ExperienceSettings.ReducedMotion ? 0f : Mathf.Sin(now * 2.2f) * 0.0025f;
-            _root.transform.localPosition = _socket + new Vector3(-0.015f * recoil, idle, 0f);
+                ? Mathf.Sin(Mathf.Clamp01((phase - release) / Mathf.Max(0.01f, 1f - release)) * Mathf.PI)
+                : 0f;
+
+            var motionAllowed = !ExperienceSettings.ReducedMotion;
+            var idleY = motionAllowed ? Mathf.Sin(now * 2.8f) * 0.004f : 0f;
+            var shiftX = motionAllowed ? (0.010f * windup) - (0.020f * recoil) : (-0.010f * recoil);
+            var hopY = motionAllowed ? (0.008f * recoil) - (0.003f * windup) : 0f;
+            var tiltZ = motionAllowed ? (-2.0f * windup) + (4.2f * recoil) : 0f;
+
+            _root.transform.localPosition = _socket + new Vector3(shiftX, idleY + hopY, 0f);
             // Only the crew recoils; the stone foundation and every footing remain fixed.
-            _root.transform.localRotation = Quaternion.Euler(0f, 0f,
-                ExperienceSettings.ReducedMotion ? 0f : recoil * 2.5f);
+            _root.transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
             Muzzle.localPosition = _kind switch
             {
-                TowerArchetype.JiNu => new Vector3(0.18f, 0.19f, -0.02f),
-                TowerArchetype.SuiHuo => new Vector3(0.14f, 0.16f, -0.02f),
-                TowerArchetype.SiLing => new Vector3(pose == 2 ? 0.15f : 0.07f, 0.25f, -0.02f),
-                _ => new Vector3(0.14f, 0.24f, -0.02f)
+                TowerArchetype.JiNu => new Vector3(0.11f, 0.13f, -0.02f),
+                TowerArchetype.SuiHuo => new Vector3(0.10f, 0.13f, -0.02f),
+                TowerArchetype.SiLing => new Vector3(pose == 2 ? 0.11f : 0.08f, 0.15f, -0.02f),
+                _ => new Vector3(0.10f, 0.15f, -0.02f)
             };
         }
 
@@ -125,9 +137,25 @@ namespace ShanhaiTD.Presentation
             return new Rect(column * 0.25f, (3 - row) * 0.25f, 0.25f, 0.25f);
         }
 
+        public static Rect GetSpecializationUvRect(TowerArchetype kind, TowerSpecializationBranch branch)
+        {
+            var column = Mathf.Clamp((int)kind, 0, 3);
+            var isBranchB = branch == TowerSpecializationBranch.BranchB;
+            return new Rect(column * 0.25f, isBranchB ? 0.0f : 0.5f, 0.25f, 0.5f);
+        }
+
         public static void BindBaseCard(Mesh mesh, TowerArchetype kind, int level = 1)
         {
-            var rect = GetBaseUvRect(kind, level);
+            ApplyAtlasRect(mesh, GetBaseUvRect(kind, level));
+        }
+
+        public static void BindSpecializationCard(Mesh mesh, TowerArchetype kind, TowerSpecializationBranch branch)
+        {
+            ApplyAtlasRect(mesh, GetSpecializationUvRect(kind, branch));
+        }
+
+        private static void ApplyAtlasRect(Mesh mesh, Rect rect)
+        {
             var uv = mesh.uv;
             for (var i = 0; i < uv.Length; i++)
             {
@@ -139,40 +167,75 @@ namespace ShanhaiTD.Presentation
             mesh.colors = colors;
         }
 
-        private static int ResolveTowerLevel(Transform towerRoot)
+        private static void ResolveTowerPlacement(
+            Transform towerRoot,
+            out int level,
+            out TowerSpecializationBranch branch)
         {
-            if (towerRoot == null) return 1;
+            level = 1;
+            branch = TowerSpecializationBranch.None;
+            if (towerRoot == null) return;
             for (var i = 0; i < towerRoot.childCount; i++)
             {
                 var name = towerRoot.GetChild(i).name;
-                if (name.EndsWith("_L3_A", StringComparison.Ordinal)) return 3;
-                if (name.EndsWith("_L2_A", StringComparison.Ordinal)) return 2;
-                if (name.EndsWith("_L1_A", StringComparison.Ordinal)) return 1;
+                if (name.EndsWith("_L4A_A", StringComparison.Ordinal))
+                {
+                    level = 4;
+                    branch = TowerSpecializationBranch.BranchA;
+                    return;
+                }
+                if (name.EndsWith("_L4B_A", StringComparison.Ordinal))
+                {
+                    level = 4;
+                    branch = TowerSpecializationBranch.BranchB;
+                    return;
+                }
+                if (name.EndsWith("_L3_A", StringComparison.Ordinal)) { level = 3; return; }
+                if (name.EndsWith("_L2_A", StringComparison.Ordinal)) { level = 2; return; }
+                if (name.EndsWith("_L1_A", StringComparison.Ordinal)) { level = 1; return; }
             }
-            return 1;
         }
 
-        private static Vector3 ResolveSocket(TowerArchetype kind, int level)
+        private static Vector3 ResolveSocket(
+            TowerArchetype kind,
+            int level,
+            TowerSpecializationBranch branch)
         {
+            if (level >= 4 && branch != TowerSpecializationBranch.None)
+            {
+                var isA = branch == TowerSpecializationBranch.BranchA;
+                switch (kind)
+                {
+                    case TowerArchetype.JiNu:
+                        return isA ? new Vector3(-0.02f, 0.14f, -0.05f) : new Vector3(-0.02f, 0.19f, -0.05f);
+                    case TowerArchetype.SuiHuo:
+                        return isA ? new Vector3(0.00f, -0.09f, -0.05f) : new Vector3(-0.04f, -0.09f, -0.05f);
+                    case TowerArchetype.SiLing:
+                        return isA ? new Vector3(0.00f, -0.05f, -0.05f) : new Vector3(0.02f, 0.09f, -0.05f);
+                    default:
+                        return isA ? new Vector3(-0.04f, -0.07f, -0.06f) : new Vector3(0.02f, -0.03f, -0.06f);
+                }
+            }
+
             var tier = Mathf.Clamp(level, 1, 3);
             switch (kind)
             {
                 case TowerArchetype.JiNu:
-                    return tier == 1 ? new Vector3(0f, 0.36f, -0.05f) :
-                           tier == 2 ? new Vector3(0f, 0.45f, -0.05f) :
-                                       new Vector3(0f, 0.50f, -0.05f);
+                    return tier == 1 ? new Vector3(0.00f, 0.23f, -0.05f) :
+                           tier == 2 ? new Vector3(-0.04f, 0.23f, -0.05f) :
+                                       new Vector3(0.00f, 0.16f, -0.05f);
                 case TowerArchetype.SuiHuo:
-                    return tier == 1 ? new Vector3(-0.01f, 0.27f, -0.05f) :
-                           tier == 2 ? new Vector3(-0.03f, 0.28f, -0.05f) :
-                                       new Vector3(-0.02f, 0.31f, -0.05f);
+                    return tier == 1 ? new Vector3(-0.03f, -0.06f, -0.05f) :
+                           tier == 2 ? new Vector3(-0.03f, -0.05f, -0.05f) :
+                                       new Vector3(-0.02f, 0.10f, -0.05f);
                 case TowerArchetype.SiLing:
-                    return tier == 1 ? new Vector3(0f, 0.16f, -0.05f) :
-                           tier == 2 ? new Vector3(0f, 0.19f, -0.05f) :
-                                       new Vector3(0f, 0.22f, -0.05f);
+                    return tier == 1 ? new Vector3(-0.03f, -0.06f, -0.05f) :
+                           tier == 2 ? new Vector3(0.00f, -0.03f, -0.05f) :
+                                       new Vector3(0.00f, -0.07f, -0.05f);
                 default:
-                    return tier == 1 ? new Vector3(-0.03f, 0.04f, -0.06f) :
-                           tier == 2 ? new Vector3(-0.05f, 0.01f, -0.06f) :
-                                       new Vector3(-0.06f, -0.01f, -0.06f);
+                    return tier == 1 ? new Vector3(0.02f, -0.07f, -0.06f) :
+                           tier == 2 ? new Vector3(0.03f, -0.08f, -0.06f) :
+                                       new Vector3(0.02f, -0.09f, -0.06f);
             }
         }
 

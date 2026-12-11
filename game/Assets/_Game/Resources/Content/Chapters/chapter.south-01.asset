@@ -13,48 +13,48 @@ MonoBehaviour:
   m_Name: chapter.south-01
   m_EditorClassIdentifier: ShanhaiTD.Content.Authoring::ShanhaiTD.Content.Authoring.ChapterAsset
   chapterId: chapter.south-01
-  displayName: "\u7B2C\u4E00\u7AE0 \xB7 \u5357\u5C71"
+  displayName: "\u7B2C\u4E00\u7AE0 \u00B7 \u5357\u5C71"
   subtitle: "\u9752\u4E18\u5931\u5B57"
   nodes:
   - levelId: level.south-01.juanjiao-yi
     displayName: "\u5377\u89D2\u9A7F"
-    x: 0.253
-    y: 0.825
+    x: 0.224
+    y: 0.785
     order: 1
     isPlayable: 1
   - levelId: level.south-01.zhaoyao-caopo
     displayName: "\u62DB\u6447\u8349\u5761"
-    x: 0.208
-    y: 0.489
+    x: 0.218
+    y: 0.455
     order: 2
     isPlayable: 1
   - levelId: level.south-01.migu-lin
     displayName: "\u8FF7\u6996\u6797"
-    x: 0.471
-    y: 0.59
+    x: 0.463
+    y: 0.595
     order: 3
-    isPlayable: 0
+    isPlayable: 1
   - levelId: level.south-01.niuyang-shuikou
     displayName: "\u677B\u9633\u6C34\u53E3"
-    x: 0.536
-    y: 0.319
+    x: 0.553
+    y: 0.348
     order: 4
-    isPlayable: 0
+    isPlayable: 1
   - levelId: level.south-01.lushu-yaogu
     displayName: "\u9E7F\u8700\u8C23\u8C37"
-    x: 0.585
-    y: 0.647
+    x: 0.708
+    y: 0.768
     order: 5
-    isPlayable: 0
+    isPlayable: 1
   - levelId: level.south-01.qingqiu-sancha
     displayName: "\u9752\u4E18\u4E09\u5C94"
-    x: 0.751
-    y: 0.442
+    x: 0.768
+    y: 0.502
     order: 6
-    isPlayable: 0
+    isPlayable: 1
   - levelId: level.south-01.jiuwei-guiqiu
     displayName: "\u4E5D\u5C3E\u5F52\u4E18"
-    x: 0.834
-    y: 0.136
+    x: 0.824
+    y: 0.192
     order: 7
-    isPlayable: 0
+    isPlayable: 1

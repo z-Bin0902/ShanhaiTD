@@ -208,6 +208,104 @@ namespace ShanhaiTD.Tests.EditMode
             Assert.That(_timeline.GetDisplayedHealth(battle.Enemies[0]), Is.Zero);
         }
 
+        [Test]
+        public void PaintedEnemyAnimator_MovingHitPreservesContinuousWalkAndFlightPoses()
+        {
+            var go = new UnityEngine.GameObject("P23EnemyAnimTest");
+            try
+            {
+                var filter = go.AddComponent<UnityEngine.MeshFilter>();
+                var mesh = new UnityEngine.Mesh
+                {
+                    vertices = new[]
+                    {
+                        new UnityEngine.Vector3(-0.5f, 0f, 0f),
+                        new UnityEngine.Vector3(0.5f, 0f, 0f),
+                        new UnityEngine.Vector3(0.5f, 1f, 0f),
+                        new UnityEngine.Vector3(-0.5f, 1f, 0f)
+                    },
+                    uv = new[]
+                    {
+                        UnityEngine.Vector2.zero,
+                        UnityEngine.Vector2.right,
+                        UnityEngine.Vector2.one,
+                        UnityEngine.Vector2.up
+                    },
+                    triangles = new[] { 0, 2, 1, 0, 3, 2 }
+                };
+                filter.sharedMesh = mesh;
+                var renderer = go.AddComponent<UnityEngine.MeshRenderer>();
+                var anim = go.AddComponent<PaintedEnemyAnimator>();
+
+                anim.Initialize(mesh, renderer);
+                anim.Sample(0.15f, 10f, true, 0.12f, false, 0f, 0.46f);
+                Assert.That(anim.CurrentPose, Is.InRange(1, 3),
+                    "Advancing MoKui hit by ranged fire must stay in walk cycle instead of snapping to recoil pose 7.");
+                anim.Sample(0.15f, 10f, false, 0.12f, false, 0f, 0.46f);
+                Assert.That(anim.CurrentPose, Is.EqualTo(7),
+                    "Stationary MoKui hit while blocked must still display recoil pose 7.");
+
+                anim.InitializeSpecies(mesh, renderer, EnemyArchetype.JiYuan);
+                anim.Sample(0.20f, 10f, true, 0.12f, false, 0f, 0.46f);
+                Assert.That(anim.CurrentPose, Is.InRange(1, 3),
+                    "Advancing JiYuan hit by ranged fire must keep leaping walk pose.");
+                anim.Sample(0.60f, 0.85f, false, 0f, false, 0f, 0.46f);
+                Assert.That(anim.CurrentPose, Is.EqualTo(1),
+                    "Blocked JiYuan between melee swings must stay in combat crouch (pose 1) instead of sitting idle (pose 0).");
+
+                anim.InitializeSpecies(mesh, renderer, EnemyArchetype.MoYa);
+                anim.Sample(0.25f, 10f, true, 0.12f, false, 0f, 0.46f);
+                Assert.That(anim.CurrentPose, Is.InRange(0, 3),
+                    "Flying MoYa hit mid-air must continue wingbeat cycle instead of knockdown pose 6.");
+
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void PaintedGuardAnimator_SetVisualTier_SwitchesSingleTwinAndMilitiaPennants()
+        {
+            var go = new UnityEngine.GameObject("P23GuardTierTest");
+            var shader = UnityEngine.Shader.Find("ShanhaiTD/BattlePaint");
+            var mat = new UnityEngine.Material(shader);
+            try
+            {
+                var guardAnim = go.AddComponent<PaintedGuardAnimator>();
+                guardAnim.Initialize(mat);
+
+                guardAnim.SetVisualTier(2, false);
+                Assert.That(guardAnim.VisualTier, Is.EqualTo(2));
+                Assert.That(guardAnim.HasPrimaryPennantActive, Is.True);
+                Assert.That(guardAnim.HasSecondaryPennantActive, Is.False);
+
+                guardAnim.SetVisualTier(3, false);
+                Assert.That(guardAnim.VisualTier, Is.EqualTo(3));
+                Assert.That(guardAnim.HasPrimaryPennantActive, Is.True);
+                Assert.That(guardAnim.HasSecondaryPennantActive, Is.True);
+
+                guardAnim.SetVisualTier(1, false);
+                Assert.That(guardAnim.VisualTier, Is.EqualTo(1));
+                Assert.That(guardAnim.HasPrimaryPennantActive, Is.False);
+                Assert.That(guardAnim.HasSecondaryPennantActive, Is.False);
+
+                guardAnim.SetVisualTier(1, true);
+                Assert.That(guardAnim.HasPrimaryPennantActive, Is.True);
+                Assert.That(guardAnim.HasSecondaryPennantActive, Is.False);
+
+                guardAnim.Sample(0.35f, 10f, true, 0f, false, 0f, 0.5f);
+                Assert.That(guardAnim.CurrentPose, Is.InRange(1, 3));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(mat);
+            }
+        }
+
         private static PrototypeBattle CreateHealthBattle(TowerArchetype kind, int count)
         {
             var spawns = new EnemySpawnDefinition[count];
@@ -236,5 +334,203 @@ namespace ShanhaiTD.Tests.EditMode
                 typeof(PrototypeCombatEvent), BindingFlags.Instance | BindingFlags.NonPublic,
                 null, new object[] { cue, tick, sourceId == 0 ? EntityId.None : new EntityId(sourceId), new EntityId(id), site, tower,
                     new NormalizedPoint(0.2f, 0.5f), new NormalizedPoint(0.4f, 0.5f), 10, 0.3f, 0.1f }, null);
+        [Test]
+        public void P25ArchitecturalMechanism_BuildsZeroHumanCrewStickers_AndAnimatesCleanly()
+        {
+            foreach (TowerArchetype kind in Enum.GetValues(typeof(TowerArchetype)))
+            {
+                var towerRoot = new UnityEngine.GameObject("Portrait_sprite_tower_test");
+                var card = new UnityEngine.GameObject("Portrait_sprite_tower_test_L4A_A");
+                card.transform.SetParent(towerRoot.transform, false);
+                new UnityEngine.GameObject("P9 Painted Base").transform.SetParent(towerRoot.transform, false);
+                new UnityEngine.GameObject("P25 Architectural Mechanism").transform.SetParent(towerRoot.transform, false);
+
+                using (var rig = TowerActionRig.Create(towerRoot, kind))
+                {
+                    Assert.That(rig.UsesArchitecturalMechanism, Is.True);
+                    Assert.That(rig.UsesPaintedCrew, Is.False, "Built battlefield towers must not paste a human crew sticker.");
+                    Assert.That(rig.MuzzleAnchor, Is.Not.Null);
+                    var basePos = towerRoot.transform.position;
+                    rig.TriggerAttack(1.0f);
+                    rig.Tick(1.08f);
+                    rig.ShowReleaseFrame(1.12f);
+                    rig.AimAt(new UnityEngine.Vector3(-4f, 0f, 0f));
+                    rig.Tick(2.0f);
+                    Assert.That(towerRoot.transform.position, Is.EqualTo(basePos));
+                }
+            }
+        }
+
+        [Test]
+        public void PaintedAnimators_LeftFacingUnitsLungeForwardTowardNegativeX_AndRecoilPositiveX()
+        {
+            var prevMotion = ExperienceSettings.ReducedMotion;
+            ExperienceSettings.ReducedMotion = false;
+            var shader = UnityEngine.Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default")
+                         ?? UnityEngine.Shader.Find("Unlit/Color");
+            var mat = new UnityEngine.Material(shader);
+            var guardHost = new UnityEngine.GameObject("P26GuardAnimatorTest");
+            var enemyHost = new UnityEngine.GameObject("P26EnemyAnimatorTest", typeof(UnityEngine.MeshFilter), typeof(UnityEngine.MeshRenderer));
+            try
+            {
+                var guardAnim = guardHost.AddComponent<PaintedGuardAnimator>();
+                guardAnim.Initialize(mat);
+                guardHost.transform.localScale = new UnityEngine.Vector3(-1f, 1f, 1f);
+
+                guardAnim.Sample(1.0f, 0.14f, moving: false, hitRemaining: 0f, dying: false, deathAge: 0f, deathDuration: 0.46f);
+                Assert.That(guardHost.transform.localPosition.x, Is.LessThan(-0.02f),
+                    "Left-facing guard spear strike must lunge toward -X (into opponent), never backward.");
+                Assert.That(guardHost.transform.localScale.x, Is.EqualTo(-1f));
+
+                guardAnim.Sample(1.0f, 10f, moving: false, hitRemaining: 0.08f, dying: false, deathAge: 0f, deathDuration: 0.46f);
+                Assert.That(guardHost.transform.localPosition.x, Is.GreaterThan(0.02f),
+                    "Left-facing guard hit recoil must push toward +X (away from blow).");
+
+                guardAnim.Sample(0.45f, 10f, moving: false, hitRemaining: 0f, dying: false, deathAge: 0f, deathDuration: 0.46f, engaged: true);
+                Assert.That(guardAnim.CurrentPose, Is.Zero);
+                Assert.That(UnityEngine.Mathf.Abs(guardHost.transform.localPosition.x) + guardHost.transform.localPosition.y, Is.GreaterThan(0.002f));
+
+                var quadMesh = new UnityEngine.Mesh { name = "P26EnemyQuad" };
+                quadMesh.vertices = new UnityEngine.Vector3[8];
+                quadMesh.uv = new UnityEngine.Vector2[8];
+                quadMesh.triangles = new[] { 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7 };
+                enemyHost.GetComponent<UnityEngine.MeshFilter>().sharedMesh = quadMesh;
+                var enemyRenderer = enemyHost.GetComponent<UnityEngine.MeshRenderer>();
+                enemyRenderer.sharedMaterial = mat;
+
+                var enemyAnim = enemyHost.AddComponent<PaintedEnemyAnimator>();
+                enemyAnim.InitializeSpecies(quadMesh, enemyRenderer, EnemyArchetype.JiaXiao);
+                enemyHost.transform.localScale = new UnityEngine.Vector3(-1f, 1f, 1f);
+
+                enemyAnim.Sample(1.0f, 0.22f, moving: false, hitRemaining: 0f, dying: false, deathAge: 0f, deathDuration: 0.46f);
+                Assert.That(enemyHost.transform.localPosition.x, Is.LessThan(-0.02f),
+                    "Left-facing JiaXiao slam must lunge toward -X.");
+
+                enemyAnim.Sample(1.0f, 10f, moving: false, hitRemaining: 0.08f, dying: false, deathAge: 0f, deathDuration: 0.46f);
+                Assert.That(enemyHost.transform.localPosition.x, Is.GreaterThan(0.01f),
+                    "Left-facing JiaXiao recoil must push toward +X.");
+
+                enemyAnim.Sample(1.0f, 0.05f, moving: false, hitRemaining: 0.10f, dying: true, deathAge: 0.35f, deathDuration: 0.46f);
+                var dyingVerts = quadMesh.vertices;
+                enemyAnim.Sample(1.2f, 0.05f, moving: false, hitRemaining: 0.10f, dying: true, deathAge: 0.35f, deathDuration: 0.46f);
+                CollectionAssert.AreEqual(dyingVerts, quadMesh.vertices, "Dying pose vertices must stay completely stable.");
+                UnityEngine.Object.DestroyImmediate(quadMesh);
+            }
+            finally
+            {
+                ExperienceSettings.ReducedMotion = prevMotion;
+                UnityEngine.Object.DestroyImmediate(guardHost);
+                UnityEngine.Object.DestroyImmediate(enemyHost);
+                UnityEngine.Object.DestroyImmediate(mat);
+            }
+        }
+
+        [Test]
+        public void TowerActionRig_TrackTargetSmoothlyPitchesBallista_AndFlipsFacing()
+        {
+            var towerRoot = new UnityEngine.GameObject("P26TowerTrackFixture");
+            new UnityEngine.GameObject("P25 Architectural Mechanism").transform.SetParent(towerRoot.transform, false);
+            new UnityEngine.GameObject("Portrait_sprite_tower_jinutai_L4B_A").transform.SetParent(towerRoot.transform, false);
+            var rig = TowerActionRig.Create(towerRoot, TowerArchetype.JiNu);
+            try
+            {
+                Assert.That(rig.UsesArchitecturalMechanism, Is.True);
+                Assert.That(rig.IsTrackingTarget, Is.False);
+
+                for (var step = 0; step < 8; step++)
+                {
+                    rig.TrackTarget(new UnityEngine.Vector3(-2.4f, 1.45f, 0f), 0.05f);
+                }
+                rig.Tick(0.5f);
+                Assert.That(rig.IsTrackingTarget, Is.True);
+                Assert.That(rig.AimFacingSign, Is.EqualTo(-1f),
+                    "Ballista carriage must swivel left toward a western target.");
+                Assert.That(rig.CurrentAimPitchDegrees, Is.GreaterThan(3f),
+                    "Ballista carriage must pitch upward toward an elevated target.");
+
+                for (var step = 0; step < 15; step++)
+                {
+                    rig.TrackTarget(null, 0.08f);
+                }
+                Assert.That(rig.IsTrackingTarget, Is.False);
+                Assert.That(UnityEngine.Mathf.Abs(rig.CurrentAimPitchDegrees), Is.LessThan(1.0f));
+            }
+            finally
+            {
+                rig.Dispose();
+                UnityEngine.Object.DestroyImmediate(towerRoot);
+            }
+        }
+
+        [Test]
+        public void ThreeEngagedGuards_FanIntoDistinctCrescentPositions_AroundInterceptedBeast()
+        {
+            var host = new UnityEngine.GameObject("P26CrescentDuelFixture");
+            var controller = host.AddComponent<FirstBattleController>();
+            try
+            {
+                var level = new PrototypeLevelDefinition(
+                    new ContentId("test.p26-crescent"),
+                    "Crescent",
+                    "Fixture",
+                    startingGold: 500,
+                    startingLives: 20,
+                    path: new[] { new NormalizedPoint(0.20f, 0.50f), new NormalizedPoint(0.80f, 0.50f) },
+                    buildSites: new[] { new NormalizedPoint(0.40f, 0.42f) },
+                    waves: new[]
+                    {
+                        new WaveDefinition("W1", new[]
+                        {
+                            new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 0),
+                            new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 1),
+                            new EnemySpawnDefinition(EnemyArchetype.JiaXiao, 1)
+                        })
+                    });
+
+                controller.BeginBattle(level);
+                Assert.That(controller.Battle.TryBuildTower(0, TowerArchetype.SheBing), Is.True);
+                Assert.That(controller.Battle.TryStartNextWave(), Is.True);
+
+                for (var tick = 0; tick < 180; tick++)
+                {
+                    controller.Battle.Tick();
+                    var engagedCount = 0;
+                    for (var g = 0; g < controller.Battle.Guards.Count; g++)
+                    {
+                        if (controller.Battle.Guards[g].IsEngaged) engagedCount++;
+                    }
+                    if (engagedCount >= 3) break;
+                }
+
+                var method = typeof(FirstBattleController).GetMethod(
+                    "GuardVisualMapPoint",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(method, Is.Not.Null);
+
+                var pts = new NormalizedPoint[3];
+                for (var g = 0; g < 3; g++)
+                {
+                    Assert.That(controller.Battle.Guards[g].IsEngaged, Is.True, "All 3 guards should engage bunched JiaXiao brutes at the chokepoint.");
+                    pts[g] = (NormalizedPoint)method.Invoke(controller, new object[] { controller.Battle.Guards[g] });
+                }
+
+                for (var i = 0; i < 3; i++)
+                {
+                    for (var j = i + 1; j < 3; j++)
+                    {
+                        var dx = pts[i].X - pts[j].X;
+                        var dy = pts[i].Y - pts[j].Y;
+                        var sep = UnityEngine.Mathf.Sqrt((dx * dx) + (dy * dy));
+                        Assert.That(sep, Is.GreaterThan(0.012f),
+                            $"Engaged guards {i} and {j} must fan out in a crescent rather than stacking (sep={sep:F4}).");
+                    }
+                }
+            }
+            finally
+            {
+                controller.StopBattle();
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
     }
 }

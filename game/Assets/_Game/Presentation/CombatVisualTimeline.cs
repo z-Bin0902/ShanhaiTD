@@ -78,8 +78,10 @@ namespace ShanhaiTD.Presentation
             }
             var guardThrust = !combatEvent.TowerKind.HasValue &&
                               !combatEvent.SourceEntityId.Equals(EntityId.None);
+            var skyfireStrike = !combatEvent.TowerKind.HasValue &&
+                                combatEvent.TowerSiteIndex == PrototypeBattle.SkyfireEventSiteTag;
             _contacts.Add(new Contact { Event = combatEvent, Shot = shot,
-                ReadyAt = now + (guardContact ? EnemyContactDelay : guardThrust ? 0.10d : 0d) });
+                ReadyAt = now + (guardContact ? EnemyContactDelay : skyfireStrike ? 0.14d : guardThrust ? 0.10d : 0d) });
         }
 
         /// <summary>

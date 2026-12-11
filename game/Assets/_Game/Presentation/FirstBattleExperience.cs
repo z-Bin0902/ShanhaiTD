@@ -25,7 +25,20 @@ namespace ShanhaiTD.Presentation
         {
             if (_battle.Lives < _observedLives)
             {
+                var lostLives = _observedLives - _battle.Lives;
+                LastLeakRealtime = Time.unscaledTime;
+                TriggerImpactShake(6.5f, 0.22f);
                 _soundscape?.Play(BattleSound.Leak);
+                if (_level != null && _level.Paths != null && _level.Paths.Count > 0 && _level.Paths[0].Points.Count > 0)
+                {
+                    var gate = _level.Paths[0].Points[_level.Paths[0].Points.Count - 1];
+                    EnqueuePopup(BattlefieldPopupCue.AtMap(
+                        new ShanhaiTD.Content.NormalizedPoint(
+                            Mathf.Clamp(gate.X, 0.08f, 0.90f),
+                            Mathf.Clamp(gate.Y - 0.05f, 0.14f, 0.86f)),
+                        $"-{lostLives} 卷损",
+                        BattlefieldPopupStyle.GateLeak));
+                }
                 ShowNotice("妖物越过山门 · 卷面受损");
             }
             _observedLives = _battle.Lives;
@@ -44,10 +57,12 @@ namespace ShanhaiTD.Presentation
 
         private void CelebrateConstruction(int site, bool upgraded)
         {
+            _pendingTowerPopSites.Add(site);
             _soundscape?.Play(upgraded ? BattleSound.Upgrade : BattleSound.Build, _level.BuildSites[site].X);
+            TriggerImpactShake(upgraded ? 2.6f : 1.8f, 0.11f);
             if (_combatFeedback == null || ExperienceSettings.ReducedMotion) return;
             var point = EventWorldPoint(_level.BuildSites[site]);
-            _combatFeedback.SpawnImpact(point, upgraded ? Gold : new Color(0.58f, 0.85f, 0.65f), 0.70f, false);
+            _combatFeedback.SpawnConstructionBurst(point, upgraded);
         }
 
         private void DrawExperienceSettings(Rect panel, float scale)

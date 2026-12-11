@@ -41,6 +41,11 @@ namespace ShanhaiTD.Battle
 
         public long DroppedTickCount { get; private set; }
 
+        /// <summary>Sub-tick fractional progress in [0, 1) for smooth 60/120 Hz presentation interpolation.</summary>
+        public float InterpolationAlpha => IsPaused
+            ? 0f
+            : (float)Math.Max(0d, Math.Min(1d, _accumulatedSeconds / SecondsPerTick));
+
         public int Advance(double elapsedSeconds)
         {
             if (double.IsNaN(elapsedSeconds) || double.IsInfinity(elapsedSeconds) || elapsedSeconds < 0d)
