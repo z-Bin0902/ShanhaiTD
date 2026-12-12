@@ -67,7 +67,8 @@ namespace ShanhaiTD.Presentation
         private Texture2D _roundedRedTexture;
         private Texture2D _roundedGoldTexture;
         private Texture2D[] _battleCornerMasks;
-        private Texture2D _battleBgTexture; private string _loadedBgResource;
+        private Texture2D _battleBgTexture;
+        private string _loadedBgResource;
         private bool _legacyChromeTexturesCreated;
         private bool _debugBgLogged;
         private bool _layoutLogged;
@@ -1184,6 +1185,7 @@ namespace ShanhaiTD.Presentation
         /// </summary>
         public void StopBattle()
         {
+            var hadBattle = _battle != null;
             _confirmLeaveBattle = false;
             _battleReportedOutcome = false;
             _activeSkillPick = null;
@@ -1203,9 +1205,12 @@ namespace ShanhaiTD.Presentation
             _level = null;
             _balance = null;
             _battleClock.Reset();
-            TeardownModelLayer();
-            ReleaseStaticCaches(); _battleBgTexture = null; _loadedBgResource = null; ReleaseLegacyChromeTextures(); ClearLazyAtlasReferences(); if (Application.isPlaying) Resources.UnloadUnusedAssets();
+            ReleaseBattleResources();
             enabled = false;
+            if (hadBattle && Application.isPlaying)
+            {
+                Resources.UnloadUnusedAssets();
+            }
         }
 
         private void Update()
@@ -1577,9 +1582,39 @@ namespace ShanhaiTD.Presentation
             _roundedRedTexture = CreateRoundedRectTexture("UI Rounded Cinnabar", Hex(0xD94A32));
             _roundedGoldTexture = CreateRoundedRectTexture("UI Rounded Gold", Hex(0xF2C14E));
         }
-        private void ReleaseLegacyChromeTextures() { DestroyGeneratedObject(_paperTexture); _paperTexture = null; DestroyGeneratedObject(_paperShadowTexture); _paperShadowTexture = null; DestroyGeneratedObject(_tealLightTexture); _tealLightTexture = null; DestroyGeneratedObject(_dimTexture); _dimTexture = null; DestroyGeneratedObject(_mountainTexture); _mountainTexture = null; DestroyGeneratedObject(_roundedPaperTexture); _roundedPaperTexture = null; DestroyGeneratedObject(_roundedPaperShadowTexture); _roundedPaperShadowTexture = null; DestroyGeneratedObject(_roundedInkTexture); _roundedInkTexture = null; DestroyGeneratedObject(_roundedTealLightTexture); _roundedTealLightTexture = null; DestroyGeneratedObject(_roundedRedTexture); _roundedRedTexture = null; DestroyGeneratedObject(_roundedGoldTexture); _roundedGoldTexture = null; _legacyChromeTexturesCreated = false; }
+
+        private void ReleaseLegacyChromeTextures()
+        {
+            if (!_legacyChromeTexturesCreated) return;
+
+            // Cached GUIStyles retain the old backgrounds even when the next battle uses the same scale.
+            _styledScale = -1f;
+            _buttonStyle = _redButtonStyle = _goldButtonStyle = _ghostButtonStyle = null;
+            _panelStyle = _paperPanelStyle = _sealStyle = _noticeStyle = null;
+            ReleaseGeneratedTexture(ref _paperTexture);
+            ReleaseGeneratedTexture(ref _paperShadowTexture);
+            ReleaseGeneratedTexture(ref _tealLightTexture);
+            ReleaseGeneratedTexture(ref _dimTexture);
+            ReleaseGeneratedTexture(ref _mountainTexture);
+            ReleaseGeneratedTexture(ref _roundedPaperTexture);
+            ReleaseGeneratedTexture(ref _roundedPaperShadowTexture);
+            ReleaseGeneratedTexture(ref _roundedInkTexture);
+            ReleaseGeneratedTexture(ref _roundedTealLightTexture);
+            ReleaseGeneratedTexture(ref _roundedRedTexture);
+            ReleaseGeneratedTexture(ref _roundedGoldTexture);
+            _legacyChromeTexturesCreated = false;
+        }
+
+        private static void ReleaseGeneratedTexture(ref Texture2D texture)
+        {
+            DestroyGeneratedObject(texture);
+            texture = null;
+        }
+
         private void LoadBattleBackground(string resource)
-        { if (!string.IsNullOrWhiteSpace(resource) && resource == _loadedBgResource && _battleBgTexture != null) return; _loadedBgResource = resource;
+        {
+            if (_battleBgTexture != null && resource == _loadedBgResource) return;
+            _loadedBgResource = resource;
             _battleBgTexture = null;
             _debugBgLogged = false;
             if (string.IsNullOrWhiteSpace(resource))
@@ -1897,29 +1932,34 @@ namespace ShanhaiTD.Presentation
         {
             TeardownModelLayer();
         }
-        private void ClearLazyAtlasReferences() { _towerSpecializationAtlas = null; _moKuiAtlas = null; _speciesEnemyAtlas = null; _bossAtlas = null; _guardAtlas = null; }
-        private void OnDestroy()
+
+        private void ReleaseBattleResources()
         {
             TeardownModelLayer();
-            ReleaseStaticCaches(); _battleBgTexture = null; _loadedBgResource = null; ReleaseLegacyChromeTextures(); ClearLazyAtlasReferences();
+            ReleaseStaticCaches();
+            ReleaseLegacyChromeTextures();
+
+            // The campaign compendium can still be using these Resources assets.
+            _battleBgTexture = null;
+            _loadedBgResource = null;
+            _towerChoiceAtlas = null;
+            _towerSpecializationAtlas = null;
+            _moKuiAtlas = null;
+            _speciesEnemyAtlas = null;
+            _bossAtlas = null;
+            _guardAtlas = null;
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseBattleResources();
             DestroyGeneratedObject(_whiteTexture);
-            DestroyGeneratedObject(_paperTexture);
-            DestroyGeneratedObject(_paperShadowTexture);
             DestroyGeneratedObject(_inkTexture);
             DestroyGeneratedObject(_tealTexture);
-            DestroyGeneratedObject(_tealLightTexture);
             DestroyGeneratedObject(_redTexture);
             DestroyGeneratedObject(_goldTexture);
-            DestroyGeneratedObject(_dimTexture);
             DestroyGeneratedObject(_circleTexture);
             DestroyGeneratedObject(_ringTexture);
-            DestroyGeneratedObject(_mountainTexture);
-            DestroyGeneratedObject(_roundedPaperTexture);
-            DestroyGeneratedObject(_roundedPaperShadowTexture);
-            DestroyGeneratedObject(_roundedInkTexture);
-            DestroyGeneratedObject(_roundedTealLightTexture);
-            DestroyGeneratedObject(_roundedRedTexture);
-            DestroyGeneratedObject(_roundedGoldTexture);
             if (_battleCornerMasks != null)
             {
                 foreach (var mask in _battleCornerMasks)

@@ -531,6 +531,39 @@ namespace ShanhaiTD.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BattleExit_ReleasesHiddenHudAndMapTexturesAndRebindsOnReturn()
+        {
+            yield return LoadBootScene();
+            var flow = Object.FindFirstObjectByType<AppFlowController>();
+            var battle = Object.FindFirstObjectByType<FirstBattleController>();
+            var field = flow.BattlefieldView;
+            var hud = Object.FindFirstObjectByType<BattleHudView>();
+            for (var visit = 0; visit < 2; visit++)
+            {
+                flow.StartLevel(FirstLevelId);
+                battle.DismissStory();
+                yield return null;
+                var background = GameObject.Find("BattleBackgroundImage").GetComponent<RawImage>();
+                var models = GameObject.Find("BattleModelLayerImage").GetComponent<RawImage>();
+                Assert.That(background.texture, Is.Not.Null.And.SameAs(battle.BackgroundTexture));
+                Assert.That(models.texture, Is.Not.Null.And.SameAs(battle.ModelRenderTexture));
+                TapMapPointViaRaycast(field, battle.Level.BuildSites[0]);
+                yield return null;
+                var icon = GameObject.Find("TowerChoice_JiNu").GetComponentInChildren<RawImage>();
+                Assert.That(icon.texture, Is.Not.Null.And.SameAs(battle.TowerBaseAtlas));
+
+                flow.ReturnToCampaignMap();
+                Assert.That(background.texture, Is.Null);
+                Assert.That(models.texture, Is.Null);
+                foreach (var image in hud.Root.GetComponentsInChildren<RawImage>(true))
+                    Assert.That(image.texture, Is.Null, $"Hidden HUD retained {image.name} on visit {visit}.");
+                Assert.That(battle.TowerBaseAtlas, Is.Null);
+                Assert.That(battle.BackgroundTexture, Is.Null);
+                yield return null;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TwoLevels_ConsecutiveVictory_LoadsLevelTwoArtAndRecordsSixStars()
         {
             yield return LoadBootScene();

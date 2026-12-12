@@ -936,8 +936,9 @@ namespace ShanhaiTD.Presentation
             _sharedMaterial = new Material(shader)
             {
                 name = "Tower Action Rig Shared Material",
+                hideFlags = HideFlags.DontSave,
                 renderQueue = 3010
-            }; _sharedMaterial.hideFlags = HideFlags.DontSave;
+            };
             if (_sharedMaterial.HasProperty("_MainTex"))
             {
                 _sharedMaterial.SetTexture("_MainTex", Texture2D.whiteTexture);
@@ -946,8 +947,22 @@ namespace ShanhaiTD.Presentation
             SetMaterialColor(_sharedMaterial, "_BaseColor", Color.white);
             SetMaterialColor(_sharedMaterial, "_Color", Color.white);
             return _sharedMaterial;
-        }        public static void ReleaseStaticCaches() { if (_sharedMaterial != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(_sharedMaterial); else UnityEngine.Object.DestroyImmediate(_sharedMaterial); _sharedMaterial = null; } foreach (var mesh in MeshCache.Values) { if (mesh != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(mesh); else UnityEngine.Object.DestroyImmediate(mesh); } } MeshCache.Clear(); }
-        
+        }
+
+        public static void ReleaseStaticCaches()
+        {
+            DestroyOwnedObject(_sharedMaterial);
+            _sharedMaterial = null;
+            foreach (var mesh in MeshCache.Values) DestroyOwnedObject(mesh);
+            MeshCache.Clear();
+        }
+
+        private static void DestroyOwnedObject(UnityEngine.Object value)
+        {
+            if (value == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(value);
+            else UnityEngine.Object.DestroyImmediate(value);
+        }
 
         private static void SetMaterialColor(Material material, string property, Color color)
         {
@@ -1019,8 +1034,8 @@ namespace ShanhaiTD.Presentation
                     mesh = CreateQuadMesh();
                     break;
             }
-            if (mesh != null) mesh.hideFlags = HideFlags.DontSave;
-            
+
+            mesh.hideFlags = HideFlags.DontSave;
             MeshCache[shape] = mesh;
             return mesh;
         }
@@ -1255,19 +1270,7 @@ namespace ShanhaiTD.Presentation
         {
             _painted?.Dispose();
             _painted = null;
-            if (_rigObject == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(_rigObject);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(_rigObject);
-            }
+            DestroyOwnedObject(_rigObject);
             _rigObject = null;
         }
 

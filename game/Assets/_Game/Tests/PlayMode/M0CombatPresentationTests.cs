@@ -87,6 +87,40 @@ namespace ShanhaiTD.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BattleExit_DropsLegacyStylesAndReleasesOnlyItsOwnRenderTarget()
+        {
+            Begin();
+            // Batch mode need not dispatch OnGUI. Bind a real generated texture as the fallback UI does.
+            Invoke("EnsureLegacyChromeTextures");
+            var paper = Field<Texture2D>("_roundedPaperTexture");
+            Assert.That(paper != null, Is.True);
+            Set("_buttonStyle", new GUIStyle { normal = { background = paper } });
+            var owned = _controller.ModelRenderTexture;
+            var previous = RenderTexture.active;
+            var other = RenderTexture.GetTemporary(64, 64);
+            try
+            {
+                RenderTexture.active = owned;
+                _controller.StopBattle();
+                Assert.That(RenderTexture.active, Is.Null);
+                Assert.That(Field<GUIStyle>("_buttonStyle"), Is.Null, "Cached style still points to released artwork.");
+                yield return null;
+                Assert.That(paper == null && owned == null, Is.True);
+
+                Begin();
+                Assert.That(_controller.ModelRenderTexture != null, Is.True);
+                RenderTexture.active = other;
+                _controller.StopBattle();
+                Assert.That(RenderTexture.active, Is.SameAs(other));
+            }
+            finally
+            {
+                RenderTexture.active = previous != null ? previous : null;
+                RenderTexture.ReleaseTemporary(other);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FiveReentries_DoNotGrowOwnedMeshesOrTextureMemory()
         {
             long textureBytes = -1;

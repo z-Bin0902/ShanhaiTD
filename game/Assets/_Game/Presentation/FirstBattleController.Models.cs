@@ -2970,16 +2970,7 @@ namespace ShanhaiTD.Presentation
                 // blurred by the StretchToFill draw. A fixed 1024x576 RT got magnified ~2.5x
                 // onto a ~2600x1000 field and double-distorted (RT aspect 1.78 vs camera
                 // aspect ~2.6), which is exactly why models looked soft and warped.
-                var modelFieldRect = ComputeBattleMapRect();
-                var rtSize = ComputeModelRenderTargetSize(modelFieldRect);
-                var rtWidth = rtSize.x;
-                var rtHeight = rtSize.y;
-                _modelRt = new RenderTexture(rtWidth, rtHeight, 16, RenderTextureFormat.ARGB32)
-                {
-                    name = "Battle Model RT"
-                };
-                _modelCamera.targetTexture = _modelRt;
-                Debug.Log($"[BattleModel] RT {rtWidth}x{rtHeight} (field {modelFieldRect.width:F0}x{modelFieldRect.height:F0})");
+                RefreshModelRenderTarget(ComputeBattleMapRect());
 
                 var lightObject = new GameObject("Battle Model Light", typeof(Light));
                 lightObject.transform.SetParent(_modelRoot.transform, false);
@@ -3013,18 +3004,26 @@ namespace ShanhaiTD.Presentation
                 return;
             }
 
-            if (_modelRt != null)
-            {                if (_modelCamera != null && _modelCamera.targetTexture == _modelRt) _modelCamera.targetTexture = null; if (RenderTexture.active == _modelRt) RenderTexture.active = null;
-                _modelRt.Release();
-                DestroyGeneratedObject(_modelRt); _modelRt = null;
-            }
-
+            ReleaseModelRenderTarget();
             _modelRt = new RenderTexture(rtWidth, rtHeight, 16, RenderTextureFormat.ARGB32)
             {
-                name = "Battle Model RT"
-            }; _modelRt.hideFlags = HideFlags.DontSave;
+                name = "Battle Model RT",
+                hideFlags = HideFlags.DontSave
+            };
             _modelCamera.targetTexture = _modelRt;
-            Debug.Log($"[BattleModel] RT resized to {rtWidth}x{rtHeight} (field {modelFieldRect.width:F0}x{modelFieldRect.height:F0})");
+            Debug.Log($"[BattleModel] RT {rtWidth}x{rtHeight} (field {modelFieldRect.width:F0}x{modelFieldRect.height:F0})");
+        }
+
+        private void ReleaseModelRenderTarget()
+        {
+            if (_modelRt == null) return;
+            if (_modelCamera != null && _modelCamera.targetTexture == _modelRt)
+                _modelCamera.targetTexture = null;
+            if (RenderTexture.active == _modelRt)
+                RenderTexture.active = null;
+            _modelRt.Release();
+            DestroyGeneratedObject(_modelRt);
+            _modelRt = null;
         }
 
         private static Vector2Int ComputeModelRenderTargetSize(Rect modelFieldRect)
@@ -3095,17 +3094,11 @@ namespace ShanhaiTD.Presentation
             DestroyAllEnemyModels();
             DestroyAllGuardModels();
             _modelMotions.Clear();
-            if (_modelCamera != null) _modelCamera.targetTexture = null;
+            ReleaseModelRenderTarget();
             if (_modelGround != null)
             {
                 DestroyGeneratedObject(_modelGround.GetComponent<MeshFilter>().sharedMesh);
                 DestroyGeneratedObject(_modelGround.GetComponent<MeshRenderer>().sharedMaterial);
-            }
-            if (_modelRt != null)
-            {
-                _modelRt.Release();
-                DestroyGeneratedObject(_modelRt);
-                _modelRt = null;
             }
             if (_modelRoot != null)
             {
@@ -3158,11 +3151,17 @@ namespace ShanhaiTD.Presentation
                 }
             }
             GuardMeshCache.Clear();
-            foreach (var pair in PortraitWalkFrameCache) { if (pair.Value == null) continue; for (int i = 0; i < pair.Value.Length; i++) { if (pair.Value[i] != null) DestroyGeneratedObject(pair.Value[i]); } }
+
+            // SpriteAtlas.GetSprite returns owned clones, but the atlas texture is shared.
+            foreach (var frames in PortraitWalkFrameCache.Values)
+            {
+                foreach (var frame in frames) DestroyGeneratedObject(frame);
+            }
             PortraitCache.Clear();
             PortraitWalkFrameCache.Clear();
             ModelPrefabCache.Clear();
-            EnemyAnimationAtlas = null; TowerActionRig.ReleaseStaticCaches();
+            EnemyAnimationAtlas = null;
+            TowerActionRig.ReleaseStaticCaches();
         }
 
         private void DestroyAllTowerModels()

@@ -476,7 +476,7 @@ namespace ShanhaiTD.UI
         {
             ReleaseBoundTextures();
         }
-        
+
         private static bool ExceededTapDrift(PointerEventData eventData)
         {
             var maxDrift = Screen.dpi > 0f ? Mathf.Clamp(Screen.dpi * 0.18f, 48f, 96f) : 48f;

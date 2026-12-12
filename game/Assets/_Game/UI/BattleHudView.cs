@@ -273,6 +273,13 @@ namespace ShanhaiTD.UI
             _waveBriefCard.gameObject.SetActive(false);
             _noticeBanner.gameObject.SetActive(false);
             _root.gameObject.SetActive(false);
+
+            // The HUD survives between battles. Hidden RawImages still retain their atlases.
+            _bossPortrait.texture = null;
+            _unitInspectorPortrait.texture = null;
+            _selectedTowerPreview.texture = null;
+            foreach (var slot in _pickerSlots) slot.Icon.texture = null;
+            foreach (var card in _specCards) card.Icon.texture = null;
         }
 
         public bool BlocksGuiPoint(Vector2 guiPoint)
