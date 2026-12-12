@@ -177,7 +177,7 @@ namespace ShanhaiTD.Editor
 
             SetPlayerSettingsBoolean("gcIncremental", true);
             SetInputSystemOnly();
-            ConfigureDefaultAppIcon();
+            ConfigureAndroidAppIcon();
 
             AssetDatabase.SaveAssets();
             Debug.Log(
@@ -859,30 +859,27 @@ namespace ShanhaiTD.Editor
             SetSerializedPlayerSetting("activeInputHandler", property => property.intValue = 1);
         }
 
-        private static void ConfigureDefaultAppIcon()
+        private static void ConfigureAndroidAppIcon()
         {
             var iconTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconAssetPath);
             if (iconTexture == null)
             {
-                return;
+                throw new InvalidOperationException($"Missing application icon: {AppIconAssetPath}");
             }
 
-            SetSerializedPlayerSetting("m_BuildTargetIcons", iconsProp =>
+            // This is a single painted image, not the separate layers of an adaptive icon.
+            foreach (var kind in new[] { AndroidPlatformIconKind.Legacy, AndroidPlatformIconKind.Round })
             {
-                iconsProp.arraySize = 1;
-                var entry = iconsProp.GetArrayElementAtIndex(0);
-                entry.FindPropertyRelative("m_BuildTarget").stringValue = string.Empty;
-                var subIcons = entry.FindPropertyRelative("m_Icons");
-                subIcons.arraySize = 1;
-                var iconSlot = subIcons.GetArrayElementAtIndex(0);
-                var textures = iconSlot.FindPropertyRelative("m_Textures");
-                textures.arraySize = 1;
-                textures.GetArrayElementAtIndex(0).objectReferenceValue = iconTexture;
-                iconSlot.FindPropertyRelative("m_Width").intValue = 0;
-                iconSlot.FindPropertyRelative("m_Height").intValue = 0;
-                iconSlot.FindPropertyRelative("m_Kind").intValue = 0;
-                iconSlot.FindPropertyRelative("m_SubKind").stringValue = string.Empty;
-            });
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                var changed = false;
+                foreach (var icon in icons)
+                {
+                    if (icon.GetTexture(0) == iconTexture) continue;
+                    icon.SetTexture(iconTexture, 0);
+                    changed = true;
+                }
+                if (changed) PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
         }
 
         private static void SetPlayerSettingsBoolean(string propertyName, bool value)
